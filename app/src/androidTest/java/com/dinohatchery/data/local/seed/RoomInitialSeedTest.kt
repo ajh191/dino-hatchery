@@ -40,6 +40,7 @@ class RoomInitialSeedTest {
     private val clock = object : Clock {
         override fun nowMillis(): Long = 1_000L
         override fun zoneId(): ZoneId = ZoneId.of("Asia/Seoul")
+        override fun elapsedRealtimeMillis(): Long = 0L
     }
     private lateinit var db: DinoDatabase
 

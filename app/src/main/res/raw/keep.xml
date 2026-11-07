@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  이름으로 찾는 리소스(getIdentifier)가 릴리스 빌드 리소스 축소에서 지워지지 않게 보존한다.
+  - dino_*  : DinosaurSpecies.imageRes (공룡 이미지)
+  - roar_*, tap, crack, hatch, coin, jump, fail, bgm_* : SoundManager 효과음/BGM
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/dino_*,@raw/roar_*,@raw/tap,@raw/crack,@raw/hatch,@raw/coin,@raw/jump,@raw/fail,@raw/bgm_*" />

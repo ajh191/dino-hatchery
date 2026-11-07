@@ -1,0 +1,228 @@
+package com.dinohatchery.testutil
+
+import com.dinohatchery.core.config.GameConfig
+import com.dinohatchery.core.haptic.HapticManager
+import com.dinohatchery.core.haptic.HapticType
+import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundManager
+import com.dinohatchery.data.asset.DinosaurCatalogParser
+import com.dinohatchery.data.repository.DinosaurCatalogRepository
+import com.dinohatchery.data.repository.EggRepository
+import com.dinohatchery.data.repository.IncubatorRepository
+import com.dinohatchery.data.repository.ItemRepository
+import com.dinohatchery.data.repository.OwnedDinosaurRepository
+import com.dinohatchery.data.repository.TransactionRunner
+import com.dinohatchery.data.repository.WalletRepository
+import com.dinohatchery.domain.model.AddDinosaurResult
+import com.dinohatchery.domain.model.Currency
+import com.dinohatchery.domain.model.CurrencyAmount
+import com.dinohatchery.domain.model.DinosaurSpecies
+import com.dinohatchery.domain.model.Egg
+import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.model.EggSource
+import com.dinohatchery.domain.model.Incubator
+import com.dinohatchery.domain.model.ItemType
+import com.dinohatchery.domain.model.OwnedDinosaur
+import com.dinohatchery.domain.model.Wallet
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
+import kotlin.random.Random
+
+/**
+ * Room 대신 쓰는 메모리 게임 데이터. 저장소 구현은 Room 구현과 같은 규칙(음수 불가, 인벤토리 = 부화대 알 제외)을 따른다.
+ * [transactionRunner] 는 SQLite 처럼 한 번에 하나만 돌리고, 예외가 나면 모든 상태를 되돌린다.
+ */
+class FakeGameData(val clock: FakeClock = FakeClock()) {
+
+    val walletState = MutableStateFlow(Wallet(gold = 0, diamond = 0))
+    val eggsState = MutableStateFlow<List<Egg>>(emptyList())
+    val incubatorState = MutableStateFlow<Incubator?>(null)
+    val ownedState = MutableStateFlow<List<OwnedDinosaur>>(emptyList())
+    val itemsState = MutableStateFlow(ItemType.entries.associateWith { 0 })
+
+    /** 부화대 저장 횟수 (디바운스 검증용). */
+    var incubatorSaveCount = 0
+        private set
+
+    private var nextEggId = 1L
+
+    /** 명세 6절 신규 유저 초기 상태와 같게 채운다. 부화대 알 eggId = 1, 인벤토리 알 eggId = 2. */
+    fun seedNewUser(): FakeGameData = apply {
+        val now = clock.nowMillis()
+        walletState.value = Wallet(gold = GameConfig.NewUser.GOLD, diamond = GameConfig.NewUser.DIAMOND)
+        ownedState.value = listOf(OwnedDinosaur(GameConfig.NewUser.STARTER_SPECIES_ID, count = 1, firstObtainedAt = now))
+        itemsState.value = ItemType.entries.associateWith { GameConfig.NewUser.ITEMS[it] ?: 0 }
+        val incubatorEgg = addEggNow(EggGrade.COMMON, EggSource.START)
+        addEggNow(EggGrade.COMMON, EggSource.START)
+        putOnIncubator(incubatorEgg, GameConfig.Egg.REQUIRED_TAPS_COMMON)
+    }
+
+    fun addEggNow(grade: EggGrade, source: EggSource = EggSource.SHOP, colorVariant: Int = 0): Egg {
+        val egg = Egg(nextEggId++, grade, colorVariant, source, clock.nowMillis())
+        eggsState.value = eggsState.value + egg
+        return egg
+    }
+
+    fun putOnIncubator(egg: Egg, remainingTaps: Int) {
+        incubatorState.value = Incubator(
+            eggId = egg.eggId,
+            grade = egg.grade,
+            totalTaps = GameConfig.Egg.requiredTaps(egg.grade),
+            remainingTaps = remainingTaps,
+            autoHammerStartAt = null,
+            autoHammerEndAt = null,
+            lastSettledAt = clock.nowMillis(),
+        )
+    }
+
+    fun ownedCount(speciesId: String): Int = ownedState.value.firstOrNull { it.speciesId == speciesId }?.count ?: 0
+
+    // ─── 저장소 ───
+
+    val walletRepository = object : WalletRepository {
+        override val wallet: Flow<Wallet> = walletState
+
+        override suspend fun earn(amount: CurrencyAmount) {
+            walletState.value = walletState.value.let {
+                when (amount.currency) {
+                    Currency.GOLD -> it.copy(gold = it.gold + amount.amount)
+                    Currency.DIAMOND -> it.copy(diamond = it.diamond + amount.amount)
+                }
+            }
+        }
+
+        override suspend fun spend(amount: CurrencyAmount): Boolean {
+            val w = walletState.value
+            val balance = if (amount.currency == Currency.GOLD) w.gold else w.diamond
+            if (balance < amount.amount) return false
+            walletState.value = when (amount.currency) {
+                Currency.GOLD -> w.copy(gold = w.gold - amount.amount)
+                Currency.DIAMOND -> w.copy(diamond = w.diamond - amount.amount)
+            }
+            return true
+        }
+    }
+
+    val eggRepository = object : EggRepository {
+        override val inventoryEggs: Flow<List<Egg>> = combine(eggsState, incubatorState) { eggs, incubator ->
+            eggs.filter { it.eggId != incubator?.eggId }
+        }
+
+        override suspend fun get(eggId: Long): Egg? = eggsState.value.firstOrNull { it.eggId == eggId }
+
+        override suspend fun add(grade: EggGrade, colorVariant: Int, source: EggSource, acquiredAt: Long): Long {
+            val egg = Egg(nextEggId++, grade, colorVariant, source, acquiredAt)
+            eggsState.value = eggsState.value + egg
+            return egg.eggId
+        }
+
+        override suspend fun remove(eggId: Long): Boolean {
+            val before = eggsState.value
+            eggsState.value = before.filterNot { it.eggId == eggId }
+            return before.size != eggsState.value.size
+        }
+    }
+
+    val incubatorRepository = object : IncubatorRepository {
+        override val incubator: Flow<Incubator> = incubatorState.filterNotNull()
+        override suspend fun get(): Incubator? = incubatorState.value
+        override suspend fun save(incubator: Incubator) {
+            require(incubator.remainingTaps in 0..incubator.totalTaps)
+            incubatorSaveCount++
+            incubatorState.value = incubator
+        }
+    }
+
+    val ownedDinosaurRepository = object : OwnedDinosaurRepository {
+        override val ownedDinosaurs: Flow<List<OwnedDinosaur>> = ownedState
+
+        override suspend fun addOne(speciesId: String, now: Long): AddDinosaurResult {
+            val existing = ownedState.value.firstOrNull { it.speciesId == speciesId }
+            val updated = existing?.copy(count = existing.count + 1) ?: OwnedDinosaur(speciesId, 1, now)
+            ownedState.value = ownedState.value.filterNot { it.speciesId == speciesId } + updated
+            return AddDinosaurResult(speciesId, isNew = existing == null, count = updated.count)
+        }
+    }
+
+    val itemRepository = object : ItemRepository {
+        override val items: Flow<Map<ItemType, Int>> = itemsState
+        override suspend fun add(type: ItemType, count: Int) {
+            itemsState.value = itemsState.value + (type to (itemsState.value.getValue(type) + count))
+        }
+
+        override suspend fun consume(type: ItemType, count: Int): Boolean {
+            val current = itemsState.value.getValue(type)
+            if (current < count) return false
+            itemsState.value = itemsState.value + (type to current - count)
+            return true
+        }
+    }
+
+    val transactionRunner = object : TransactionRunner {
+        private val lock = Mutex()
+
+        override suspend fun <R> invoke(block: suspend () -> R): R = lock.withLock {
+            val snapshot = Snapshot(walletState.value, eggsState.value, incubatorState.value, ownedState.value, itemsState.value)
+            try {
+                block()
+            } catch (e: Throwable) {
+                walletState.value = snapshot.wallet
+                eggsState.value = snapshot.eggs
+                incubatorState.value = snapshot.incubator
+                ownedState.value = snapshot.owned
+                itemsState.value = snapshot.items
+                throw e
+            }
+        }
+    }
+
+    private data class Snapshot(
+        val wallet: Wallet,
+        val eggs: List<Egg>,
+        val incubator: Incubator?,
+        val owned: List<OwnedDinosaur>,
+        val items: Map<ItemType, Int>,
+    )
+}
+
+/** 실제 assets/dinosaurs.json 으로 만든 카탈로그 저장소. */
+class FakeCatalogRepository(private val species: List<DinosaurSpecies> = TestCatalog.all) : DinosaurCatalogRepository {
+    override suspend fun getAll(): List<DinosaurSpecies> = species
+    override suspend fun get(id: String): DinosaurSpecies? = species.firstOrNull { it.id == id }
+    override suspend fun getByGrade(grade: EggGrade): List<DinosaurSpecies> = species.filter { it.grade == grade }
+}
+
+object TestCatalog {
+    val all: List<DinosaurSpecies> by lazy {
+        val path = "src/main/assets/dinosaurs.json"
+        val file = listOf(File(path), File("app", path)).first { it.exists() }
+        DinosaurCatalogParser.parse(file.readText())
+    }
+
+    fun pool(grade: EggGrade): List<DinosaurSpecies> = all.filter { it.grade == grade }
+}
+
+/** nextInt(until) 이 항상 [index] % until 을 돌려주는 Random. 공룡 결정을 정해 두고 검증할 때 쓴다. */
+class FixedRandom(private val index: Int) : Random() {
+    override fun nextBits(bitCount: Int): Int = 0
+    override fun nextInt(until: Int): Int = index % until
+}
+
+class FakeSoundManager : SoundManager {
+    val played = mutableListOf<SoundEffect>()
+    override fun play(effect: SoundEffect) {
+        played += effect
+    }
+}
+
+class FakeHapticManager : HapticManager {
+    val performed = mutableListOf<HapticType>()
+    override fun perform(type: HapticType) {
+        performed += type
+    }
+}

@@ -27,6 +27,50 @@
     <string name="action_ok">확인</string>
     <string name="action_cancel">취소</string>
 
+    <!-- 등급 (명세 8절 등급 컬러와 함께 표시) -->
+    <string name="grade_common">일반</string>
+    <string name="grade_rare">희귀</string>
+    <string name="grade_legendary">전설</string>
+    <string name="egg_grade_common">일반 알</string>
+    <string name="egg_grade_rare">희귀 알</string>
+    <string name="egg_grade_legendary">전설 알</string>
+
+    <!-- 1.1 부화대 -->
+    <string name="hatch_remaining_taps">남은 탭 %1$s / %2$s</string>
+    <string name="hatch_hint_start">알을 톡톡 두드려 보세요!</string>
+    <string name="hatch_hint_keep_going">계속 두드려요!</string>
+    <string name="hatch_hint_crack_1">금이 갔어요! 조금만 더!</string>
+    <string name="hatch_hint_crack_2">곧 태어나요!</string>
+    <string name="hatch_hint_hatching">알이 깨지고 있어요!</string>
+    <string name="cd_tappable_egg">%1$s. 두드려서 깨 보세요. 남은 탭 %2$s, 전체 %3$s</string>
+    <string name="cd_hatch_gauge">부화 진행</string>
+    <string name="incubator_empty_title">부화대가 비어 있어요</string>
+    <string name="incubator_empty_has_eggs">알을 올려서 부화시켜 보세요!</string>
+    <string name="incubator_empty_no_eggs">알이 없어요. 상점에서 알을 사 보세요!</string>
+    <string name="cd_empty_incubator">빈 부화대</string>
+    <string name="action_next_egg">다음 알 올리기</string>
+    <string name="action_go_shop">상점에 가기</string>
+    <string name="action_my_eggs">내 알 보기 (%1$s개)</string>
+
+    <!-- 1.2.1 보유 알 목록 -->
+    <string name="egg_sheet_title">내 알 %1$s개</string>
+    <string name="egg_sheet_busy">부화 중인 알이 있어요. 다 깨면 다음 알을 올릴 수 있어요!</string>
+    <string name="egg_sheet_empty">아직 알이 없어요. 상점에서 알을 사 보세요!</string>
+    <string name="egg_required_taps">%1$s번 두드려요</string>
+    <string name="action_place_egg">올리기</string>
+
+    <!-- 1.3.1 부화 결과 -->
+    <string name="hatch_result_title">공룡이 태어났어요!</string>
+    <string name="hatch_result_new_badge">NEW!</string>
+    <string name="cd_hatch_result_new">처음 만난 공룡이에요</string>
+    <string name="hatch_result_new_message">도감에 새로 등록됐어요!</string>
+    <string name="hatch_result_duplicate_message">이미 있는 친구예요! 이제 %1$s마리예요.</string>
+    <string name="hatch_refund_gold">선물로 골드 %1$s개를 받았어요!</string>
+    <string name="hatch_refund_diamond">선물로 다이아 %1$s개를 받았어요!</string>
+    <string name="cd_cracking_egg">알이 깨지고 있어요</string>
+    <string name="cd_dinosaur_image">%1$s 그림</string>
+    <string name="action_view_in_dex">도감에서 보기</string>
+
     <!-- 도감 컬렉션 보상 이름 (GameConfig.Collections 의 id 와 1:1) -->
     <string name="collection_triassic_explorer">트라이아스기 탐험가</string>
     <string name="collection_jurassic_explorer">쥐라기 탐험가</string>

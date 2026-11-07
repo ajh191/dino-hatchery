@@ -54,3 +54,28 @@
 | D-041 | 이미지 | 공룡 placeholder 는 공룡별 단색 둥근 사각형 + 흰색 영문 이니셜이다. VectorDrawable 은 글자를 못 그려서 이니셜을 선(stroke) 경로로 그렸다. 같은 이니셜(A·C·D·K·P·S·T·G)은 배경색으로 구분한다. | `res/drawable/dino_*.xml` |
 | D-042 | 테스트 | JVM 단위 테스트는 Robolectric 없이 돌린다: 시드 "1회 보장" 논리는 롤백을 흉내 내는 가짜 DB 로 검증하고, 실제 Room 동작(재실행 시 중복 없음)은 `androidTest/RoomInitialSeedTest` 에서 검증한다. | `test/…/InitialDataSeederTest.kt`, `androidTest/…/RoomInitialSeedTest.kt` |
 | D-043 | 패키지 | 코루틴 디스패처/앱 스코프 주입용 `core/coroutine`, 초기 데이터 시드용 `data/local/seed` 패키지를 추가했다. | `core/coroutine`, `data/local/seed` |
+
+## 3단계 — 알 부화 (FN-MAIN-001·002·003) (2026-11-08)
+
+| # | 영역 | 결정 | 위치 |
+|---|---|---|---|
+| D-044 | 시간 | 탭 속도 제한은 벽시계가 아닌 단조 증가 시계(`Clock.elapsedRealtimeMillis`)로 잰다. 사용자가 기기 시계를 바꿔도 흔들리지 않는다. 이 값은 저장하지 않는다. | `core/time/Clock.kt` |
+| D-045 | 탭 제한 | 슬라이딩 윈도우에는 받아들인 탭만 넣는다. 무시한 탭까지 넣으면 계속 연타하는 아이가 영영 반응을 못 받기 때문. | `TapRateLimiter.kt` |
+| D-046 | 탭 입력 | 손가락이 닿는 순간(down)을 1탭으로 센다. 멀티터치는 새로 닿은 손가락마다 1탭이고, 같은 제한을 받는다. TalkBack 은 접근성 클릭으로 1탭. | `TappableEgg.kt` |
+| D-047 | 패키지 | 유스케이스가 아닌 순수 규칙 계산(`TapRateLimiter`, `HatchingEngine`)은 `domain/logic` 에 둔다. | `domain/logic` |
+| D-048 | 균열 | 균열 경계는 "완료 탭 × 100 ≥ 기준% × 전체 탭" 정수 비교로 판정한다(일반 33·66탭, 희귀 165·330탭, 전설 3,300·6,600탭). 부화한 탭에서는 균열 연출 대신 부화 연출만 한다. | `HatchingEngine.kt`, `HatchProgress.kt` |
+| D-049 | 탭 처리 | `TapEggUseCase` 는 속도 제한 창을 가진 상태 있는 UseCase 라 싱글턴이 아니다(ViewModel 마다 하나). 다 깬 알을 두드린 것은 제한 횟수를 쓰지 않는다. | `TapEggUseCase.kt` |
+| D-050 | 저장 | 탭 진행 저장은 "남은 탭이 줄어들 때만" 쓴다. 늦게 도착한 오래된 저장이나 다른 알에 대한 저장은 무시한다. 같은 이유로 DB 값이 흘러와도 메모리가 더 많이 깼으면 메모리를 따른다. | `SaveHatchProgressUseCase.kt`, `HatcheryViewModel.kt` |
+| D-051 | 저장 | 디바운스(300ms) 대기는 viewModelScope, 실제 DB 쓰기는 앱 스코프에서 한다. 화면을 떠나거나 ViewModel 이 정리돼도 쓰기가 취소되지 않는다. ON_STOP 과 onCleared 에서 즉시 저장한다. | `HatcheryViewModel.kt` |
+| D-052 | 부화 | 100% 가 되면 진행(0)을 먼저 저장하고, `HatchEggUseCase` 는 DB 의 남은 탭이 0 일 때만 부화시킨다. 그 사이에 앱이 꺼졌다면 다시 열 때 0 인 알을 보고 이어서 부화한다. 같은 알이 두 번 부화하지 않도록 eggId 로 확인한다. | `HatchEggUseCase.kt`, `HatcheryViewModel.kt` |
+| D-053 | 부화 | 에셋 IO 가 DB 트랜잭션을 붙잡지 않도록 공룡 카탈로그는 트랜잭션 밖에서 먼저 읽는다(캐시됨). | `HatchEggUseCase.kt` |
+| D-054 | 무작위 | 공룡 결정·알 색 변형은 주입받은 `kotlin.random.Random` 을 쓴다(테스트에서 고정). | `core/random/RandomModule.kt` |
+| D-055 | 보상 | 모든 보상은 `GrantRewardUseCase` 한 곳에서 지급한다(골드·다이아·아이템·알). 보상 알의 색 변형은 균등 랜덤. 호출하는 쪽 트랜잭션 안에서 부른다. | `GrantRewardUseCase.kt` |
+| D-056 | 알 그림 | 등급마다 색 조합 3개(`GameConfig.Egg.COLOR_VARIANT_COUNT`), 무늬는 일반 = 점, 희귀 = 지그재그 띠, 전설 = 별 + 반짝임. 균열 1단계는 꼭대기 금 하나, 2단계는 금이 길어지고 가지·양옆 금이 생긴다. | `core/designsystem/component/EggImage.kt` |
+| D-057 | 연출 | 탭 연출(눌림·흔들림·파티클)은 ViewModel 이 받아들인 탭에만 일회성 이펙트로 보낸다. 화면이 멈춰 있을 때 생긴 이펙트는 버린다(돌아왔을 때 몰아서 재생되지 않음). | `HatcheryViewModel.kt`, `TappableEgg.kt` |
+| D-058 | 사운드 | 효과음은 res/raw 에서 이름으로 찾고, 파일이 없으면 조용히 무시한다. 자주 쓰는 효과음은 미리 읽고, 울음소리는 처음 재생할 때 읽은 뒤 재생한다. | `core/sound/SoundManager.kt` |
+| D-059 | 진동 | Compose HapticFeedback 은 기기 "터치 진동" 설정에 묶여 있어서 Vibrator 를 쓴다(일반 권한 VIBRATE). Android 10+ 는 기본 진동 효과(TICK/HEAVY_CLICK/DOUBLE_CLICK), 그 아래는 짧은 단발 진동. | `core/haptic/HapticManager.kt` |
+| D-060 | 리소스 | 이름으로 찾는 리소스(`dino_*`, 효과음)는 `res/raw/keep.xml` 로 릴리스 축소에서 보존한다. | `res/raw/keep.xml` |
+| D-061 | 화면 | [다음 알 올리기] 는 바로 올리지 않고 보유 알 목록을 열어 아이가 고르게 한다. 알이 없으면 [상점에 가기]. | `EmptyIncubator.kt` |
+| D-062 | 화면 | 부화 결과 팝업은 알 깨짐 연출 동안 바깥 터치·뒤로 가기로 닫히지 않는다. 도감 상세 화면이 생기기 전까지 [도감에서 보기] 는 도감 탭으로 이동한다. | `HatchResultDialog.kt`, `DinoNavHost.kt` |
+| D-063 | 범위 | 가속 도구 슬롯(1.1.3, FN-MAIN-004)은 다음 단계에서 만든다. | — |

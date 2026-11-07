@@ -1,0 +1,262 @@
+package com.dinohatchery.feature.hatchery
+
+import app.cash.turbine.test
+import com.dinohatchery.core.haptic.HapticType
+import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.usecase.GrantRewardUseCase
+import com.dinohatchery.domain.usecase.HatchEggUseCase
+import com.dinohatchery.domain.usecase.PlaceEggUseCase
+import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
+import com.dinohatchery.domain.usecase.TapEggUseCase
+import com.dinohatchery.testutil.FakeCatalogRepository
+import com.dinohatchery.testutil.FakeGameData
+import com.dinohatchery.testutil.FakeHapticManager
+import com.dinohatchery.testutil.FakeSoundManager
+import com.dinohatchery.testutil.FixedRandom
+import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.TestCatalog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+/**
+ * 2단계 완료 기준을 ViewModel 수준에서 확인한다.
+ * - 일반 알 100탭 → 부화 결과 → 도감 데이터 등록
+ * - 메모리 탭은 300ms 디바운스 / ON_STOP 에 저장 → 재실행해도 진행률 유지
+ * - 1초에 10회 초과 탭은 무시
+ */
+class HatcheryViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val data = FakeGameData().seedNewUser() // 부화대 = 일반 알(eggId 1, 100탭), 인벤토리 = eggId 2
+    private val clock = data.clock
+    private val sound = FakeSoundManager()
+    private val haptic = FakeHapticManager()
+
+    /** 결정해 둔 공룡: 일반 풀 0번 = 에오랍토르(신규). */
+    private val random = FixedRandom(0)
+
+    private fun newViewModel() = HatcheryViewModel(
+        incubatorRepository = data.incubatorRepository,
+        eggRepository = data.eggRepository,
+        tapEgg = TapEggUseCase(clock),
+        saveHatchProgress = SaveHatchProgressUseCase(data.transactionRunner, data.incubatorRepository),
+        hatchEgg = HatchEggUseCase(
+            transactionRunner = data.transactionRunner,
+            incubatorRepository = data.incubatorRepository,
+            eggRepository = data.eggRepository,
+            ownedDinosaurRepository = data.ownedDinosaurRepository,
+            catalogRepository = FakeCatalogRepository(),
+            grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, clock, random),
+            clock = clock,
+            random = random,
+        ),
+        placeEgg = PlaceEggUseCase(data.transactionRunner, data.incubatorRepository, data.eggRepository, clock),
+        soundManager = sound,
+        hapticManager = haptic,
+        applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
+    )
+
+    /** uiState 는 구독자가 있어야 흐른다. */
+    private fun TestScope.subscribe(vm: HatcheryViewModel) {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+    }
+
+    private fun HatcheryViewModel.tap() = onEvent(HatcheryUiEvent.EggTapped(x = 10f, y = 10f))
+
+    private val dbRemaining get() = data.incubatorState.value!!.remainingTaps
+    private val HatcheryViewModel.shownRemaining get() = uiState.value.incubatorEgg!!.remainingTaps
+
+    @Test
+    fun `처음 열면 부화대 알과 보유 알 목록을 보여 준다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        val state = vm.uiState.value
+        assertFalse(state.isLoading)
+        assertEquals(EggGrade.COMMON, state.incubatorEgg!!.grade)
+        assertEquals(100, state.incubatorEgg!!.totalTaps)
+        assertEquals(listOf(2L), state.inventoryEggs.map { it.eggId })
+        assertFalse(state.canPlaceEgg)
+    }
+
+    @Test
+    fun `탭은 메모리에서 세고 마지막 탭 후 300ms 가 지나야 한 번 저장한다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        repeat(5) {
+            vm.tap()
+            clock.advance(150)
+            advanceTimeBy(150)
+        }
+        assertEquals(95, vm.shownRemaining)
+        assertEquals(100, dbRemaining) // 탭 사이 간격(150ms)이 디바운스(300ms)보다 짧아 아직 저장 전
+        val savesBefore = data.incubatorSaveCount
+
+        advanceTimeBy(149) // 마지막 탭 후 299ms
+        assertEquals(100, dbRemaining)
+        advanceTimeBy(2) // 301ms
+        assertEquals(95, dbRemaining)
+        assertEquals(savesBefore + 1, data.incubatorSaveCount)
+    }
+
+    @Test
+    fun `ON_STOP 이면 디바운스를 기다리지 않고 바로 저장한다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        repeat(3) { vm.tap() }
+
+        vm.onEvent(HatcheryUiEvent.ScreenStopped)
+        runCurrent()
+
+        assertEquals(97, dbRemaining)
+    }
+
+    @Test
+    fun `1초에 10번 넘는 탭은 무시하고 연출도 하지 않는다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        vm.effects.test {
+            repeat(15) { vm.tap() } // 같은 순간(멀티터치 포함) 15번
+            repeat(10) { assertTrue(awaitItem() is HatcheryEffect.TapAccepted) }
+            expectNoEvents()
+        }
+        assertEquals(90, vm.shownRemaining)
+        assertEquals(10, sound.played.count { it == SoundEffect.Tap })
+        assertEquals(10, haptic.performed.size)
+
+        // 1초가 지나면 다시 받는다.
+        clock.advance(1_000)
+        vm.tap()
+        assertEquals(89, vm.shownRemaining)
+    }
+
+    @Test
+    fun `일반 알을 100번 두드리면 부화 결과가 뜨고 도감 데이터에 등록된다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        repeat(100) {
+            vm.tap()
+            clock.advance(100) // 초당 10번: 제한에 걸리지 않는 가장 빠른 속도
+        }
+        advanceUntilIdle()
+
+        val result = vm.uiState.value.hatchResult
+        assertNotNull(result)
+        assertEquals("eoraptor", result!!.species.id)
+        assertTrue(result.isNew)
+        assertEquals(1, data.ownedCount("eoraptor")) // 도감 등록
+        assertNull(vm.uiState.value.incubatorEgg) // 부화대는 빈다
+        assertFalse(vm.uiState.value.isHatching)
+        assertEquals(listOf(2L), data.eggsState.value.map { it.eggId }) // 깬 알은 사라지고 인벤토리 알은 남는다
+
+        // 연출: 균열 2번(33·66탭) + 부화 탭 1번은 강하게, 부화 효과음·진동 1번
+        assertEquals(3, sound.played.count { it == SoundEffect.Crack })
+        assertEquals(97, sound.played.count { it == SoundEffect.Tap })
+        assertEquals(1, sound.played.count { it == SoundEffect.Hatch })
+        assertEquals(3, haptic.performed.count { it == HapticType.CRACK })
+        assertEquals(1, haptic.performed.count { it == HapticType.HATCH })
+    }
+
+    @Test
+    fun `부화 중이거나 결과 팝업이 떠 있을 때 탭은 무시된다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        repeat(100) { vm.tap(); clock.advance(100) }
+        advanceUntilIdle()
+        val ownedBefore = data.ownedState.value
+
+        repeat(5) { vm.tap(); clock.advance(100) }
+        advanceUntilIdle()
+
+        assertEquals(ownedBefore, data.ownedState.value)
+    }
+
+    @Test
+    fun `결과 팝업을 닫으면 빈 부화대에 다음 알을 올릴 수 있다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        repeat(100) { vm.tap(); clock.advance(100) }
+        advanceUntilIdle()
+
+        vm.onEvent(HatcheryUiEvent.DismissHatchResult)
+        assertTrue(vm.uiState.value.canPlaceEgg)
+        vm.onEvent(HatcheryUiEvent.OpenEggSheet)
+        vm.onEvent(HatcheryUiEvent.PlaceEgg(eggId = 2L))
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(2L, state.incubatorEgg!!.eggId)
+        assertEquals(100, state.incubatorEgg!!.remainingTaps)
+        assertTrue(state.inventoryEggs.isEmpty())
+        assertFalse(state.isEggSheetOpen)
+    }
+
+    @Test
+    fun `부화 중인 알이 있으면 알을 올려도 무시된다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        vm.onEvent(HatcheryUiEvent.PlaceEgg(eggId = 2L))
+        advanceUntilIdle()
+
+        assertEquals(1L, vm.uiState.value.incubatorEgg!!.eggId)
+    }
+
+    @Test
+    fun `앱을 강제 종료하고 다시 열어도 저장된 진행률이 그대로다`() = runTest {
+        val first = newViewModel()
+        subscribe(first)
+        repeat(40) { first.tap(); clock.advance(100) }
+        advanceTimeBy(301) // 디바운스 저장
+
+        // 강제 종료: onCleared 없이 프로세스가 사라졌다고 보고, 같은 저장소로 새 ViewModel 을 만든다.
+        val second = newViewModel()
+        subscribe(second)
+
+        assertEquals(60, second.shownRemaining)
+    }
+
+    @Test
+    fun `100퍼센트인데 부화 처리 전에 꺼졌던 알은 다시 열면 이어서 부화한다`() = runTest {
+        data.putOnIncubator(data.eggsState.value.first { it.eggId == 1L }, remainingTaps = 0)
+
+        val vm = newViewModel()
+        subscribe(vm)
+        advanceUntilIdle()
+
+        assertNotNull(vm.uiState.value.hatchResult)
+        assertEquals(1, data.ownedCount(TestCatalog.pool(EggGrade.COMMON)[0].id))
+    }
+
+    @Test
+    fun `메모리 진행이 DB 보다 앞서 있으면 DB 변경이 와도 되돌아가지 않는다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        repeat(10) { vm.tap() }
+
+        // 다른 곳에서 부화대를 다시 저장해 DB(100)가 흘러와도 메모리(90)를 따른다.
+        data.incubatorState.value = data.incubatorState.value!!.copy()
+        data.incubatorState.value = data.incubatorState.value!!.copy(lastSettledAt = 1)
+
+        assertEquals(90, vm.shownRemaining)
+    }
+}

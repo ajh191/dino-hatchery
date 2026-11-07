@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- 알 탭·균열·부화 진동 (일반 권한, 설정에서 끌 수 있음). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:name=".DinoHatcheryApp"
         android:allowBackup="true"

@@ -23,7 +23,11 @@ fun DinoNavHost(
         startDestination = HatcheryRoute,
         modifier = modifier,
     ) {
-        hatcheryScreen()
+        hatcheryScreen(
+            // 결정: 도감 상세 화면이 생기기 전까지 [도감에서 보기] 는 도감 탭으로 이동한다.
+            onOpenDex = { navController.navigateToTopLevel(TopLevelDestination.DEX) },
+            onOpenShop = { navController.navigateToTopLevel(TopLevelDestination.SHOP) },
+        )
         dexScreen()
         miniGameScreen()
         shopScreen()

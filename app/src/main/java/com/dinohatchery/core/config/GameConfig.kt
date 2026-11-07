@@ -41,6 +41,15 @@ object GameConfig {
         /** 진행률 100% = 부화. */
         const val HATCH_PERCENT = 100
 
+        /** 알 터치 1회에 줄어드는 탭 수. */
+        const val TAPS_PER_TOUCH = 1
+
+        /**
+         * 결정: 등급마다 알 색·무늬 변형을 3가지 둔다(EggEntity.colorVariant = 0 until 3).
+         * 화면의 EggPalettes 는 등급마다 이 수 이상의 색 조합을 가져야 한다.
+         */
+        const val COLOR_VARIANT_COUNT = 3
+
         fun requiredTaps(grade: EggGrade): Int = when (grade) {
             EggGrade.COMMON -> REQUIRED_TAPS_COMMON
             EggGrade.RARE -> REQUIRED_TAPS_RARE
