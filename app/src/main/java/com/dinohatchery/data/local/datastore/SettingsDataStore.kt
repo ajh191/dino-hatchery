@@ -1,0 +1,73 @@
+package com.dinohatchery.data.local.datastore
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
+import com.dinohatchery.domain.model.GameSettings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * 환경 설정 저장 (FN-SYS-002, DataStore Preferences).
+ * 저장된 값이 없으면 GameSettings 기본값(= GameConfig.SettingsDefault)을 쓴다.
+ */
+@Singleton
+class SettingsDataStore @Inject constructor(
+    private val dataStore: DataStore<Preferences>,
+) {
+    val settings: Flow<GameSettings> = dataStore.data
+        // 결정: 설정 파일이 깨져 읽을 수 없으면 앱을 멈추지 않고 기본값으로 동작한다.
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { prefs ->
+            val default = GameSettings()
+            GameSettings(
+                bgmEnabled = prefs[Keys.BGM_ENABLED] ?: default.bgmEnabled,
+                bgmVolume = prefs[Keys.BGM_VOLUME] ?: default.bgmVolume,
+                sfxEnabled = prefs[Keys.SFX_ENABLED] ?: default.sfxEnabled,
+                sfxVolume = prefs[Keys.SFX_VOLUME] ?: default.sfxVolume,
+                vibrationEnabled = prefs[Keys.VIBRATION_ENABLED] ?: default.vibrationEnabled,
+                notificationEnabled = prefs[Keys.NOTIFICATION_ENABLED] ?: default.notificationEnabled,
+            )
+        }
+
+    suspend fun setBgmEnabled(enabled: Boolean) = put(Keys.BGM_ENABLED, enabled)
+
+    suspend fun setBgmVolume(volume: Float) = put(Keys.BGM_VOLUME, volume.coerceVolume())
+
+    suspend fun setSfxEnabled(enabled: Boolean) = put(Keys.SFX_ENABLED, enabled)
+
+    suspend fun setSfxVolume(volume: Float) = put(Keys.SFX_VOLUME, volume.coerceVolume())
+
+    suspend fun setVibrationEnabled(enabled: Boolean) = put(Keys.VIBRATION_ENABLED, enabled)
+
+    suspend fun setNotificationEnabled(enabled: Boolean) = put(Keys.NOTIFICATION_ENABLED, enabled)
+
+    private suspend fun <T> put(key: Preferences.Key<T>, value: T) {
+        dataStore.edit { it[key] = value }
+    }
+
+    private fun Float.coerceVolume(): Float = coerceIn(MIN_VOLUME, MAX_VOLUME)
+
+    private object Keys {
+        val BGM_ENABLED = booleanPreferencesKey("bgm_enabled")
+        val BGM_VOLUME = floatPreferencesKey("bgm_volume")
+        val SFX_ENABLED = booleanPreferencesKey("sfx_enabled")
+        val SFX_VOLUME = floatPreferencesKey("sfx_volume")
+        val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
+        val NOTIFICATION_ENABLED = booleanPreferencesKey("notification_enabled")
+    }
+
+    companion object {
+        /** 실제 파일 이름은 "$FILE_NAME.preferences_pb" (filesDir/datastore/ 아래). */
+        const val FILE_NAME = "settings"
+        private const val MIN_VOLUME = 0f
+        private const val MAX_VOLUME = 1f
+    }
+}

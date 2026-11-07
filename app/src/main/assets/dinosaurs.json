@@ -1,0 +1,585 @@
+{
+  "version": 1,
+  "dinosaurs": [
+    {
+      "id": "eoraptor",
+      "nameKo": "에오랍토르",
+      "nameEn": "Eoraptor",
+      "grade": "COMMON",
+      "period": "TRIASSIC",
+      "periodDetail": "후기 트라이아스기",
+      "diet": "OMNIVORE",
+      "lengthM": 1.0,
+      "region": "아르헨티나",
+      "isKorean": false,
+      "facts": [
+        "이름은 '새벽의 약탈자'라는 뜻이에요.",
+        "약 2억 3천만 년 전에 살았던, 가장 오래된 공룡 중 하나예요.",
+        "몸집이 작고 두 다리로 재빠르게 걸어 다녔어요."
+      ],
+      "imageRes": "dino_eoraptor",
+      "soundRes": "roar_eoraptor"
+    },
+    {
+      "id": "coelophysis",
+      "nameKo": "코엘로피시스",
+      "nameEn": "Coelophysis",
+      "grade": "COMMON",
+      "period": "TRIASSIC",
+      "periodDetail": "후기 트라이아스기",
+      "diet": "CARNIVORE",
+      "lengthM": 3.0,
+      "region": "미국",
+      "isKorean": false,
+      "facts": [
+        "이름은 '속이 빈 모양'이라는 뜻이에요. 뼛속이 비어 있어서 몸이 가벼웠어요.",
+        "미국 뉴멕시코주의 한 장소에서 화석이 아주 많이 한꺼번에 발견됐어요.",
+        "두 다리로 빠르게 달리는 날씬한 사냥꾼이었어요."
+      ],
+      "imageRes": "dino_coelophysis",
+      "soundRes": "roar_coelophysis"
+    },
+    {
+      "id": "plateosaurus",
+      "nameKo": "플라테오사우루스",
+      "nameEn": "Plateosaurus",
+      "grade": "COMMON",
+      "period": "TRIASSIC",
+      "periodDetail": "후기 트라이아스기",
+      "diet": "HERBIVORE",
+      "lengthM": 5.0,
+      "lengthMaxM": 10.0,
+      "region": "독일, 스위스",
+      "isKorean": false,
+      "facts": [
+        "트라이아스기에 살았던 공룡 중에서 몸집이 큰 편이었어요.",
+        "긴 목을 쭉 뻗어 높은 곳의 나뭇잎을 먹었어요.",
+        "독일에서 화석이 아주 많이 발견된 공룡이에요."
+      ],
+      "imageRes": "dino_plateosaurus",
+      "soundRes": "roar_plateosaurus"
+    },
+    {
+      "id": "herrerasaurus",
+      "nameKo": "헤레라사우루스",
+      "nameEn": "Herrerasaurus",
+      "grade": "RARE",
+      "period": "TRIASSIC",
+      "periodDetail": "후기 트라이아스기",
+      "diet": "CARNIVORE",
+      "lengthM": 4.0,
+      "lengthMaxM": 6.0,
+      "region": "아르헨티나",
+      "isKorean": false,
+      "facts": [
+        "화석을 처음 찾은 아르헨티나 목동 '에레라'의 이름을 따서 지었어요.",
+        "가장 오래된 육식 공룡 중 하나예요.",
+        "날카로운 이빨과 발톱을 가진 사냥꾼이었어요."
+      ],
+      "imageRes": "dino_herrerasaurus",
+      "soundRes": "roar_herrerasaurus"
+    },
+    {
+      "id": "stegosaurus",
+      "nameKo": "스테고사우루스",
+      "nameEn": "Stegosaurus",
+      "grade": "COMMON",
+      "period": "JURASSIC",
+      "periodDetail": "후기 쥐라기",
+      "diet": "HERBIVORE",
+      "lengthM": 9.0,
+      "region": "미국, 포르투갈",
+      "isKorean": false,
+      "facts": [
+        "등에 커다란 골판이 두 줄로 솟아 있었어요.",
+        "꼬리 끝에 뾰족한 가시가 있어서 적을 막아 냈어요.",
+        "몸집에 비해 머리가 아주 작았어요."
+      ],
+      "imageRes": "dino_stegosaurus",
+      "soundRes": "roar_stegosaurus"
+    },
+    {
+      "id": "archaeopteryx",
+      "nameKo": "아르카이옵테릭스(시조새)",
+      "nameEn": "Archaeopteryx",
+      "grade": "COMMON",
+      "period": "JURASSIC",
+      "periodDetail": "후기 쥐라기",
+      "diet": "CARNIVORE",
+      "lengthM": 0.5,
+      "region": "독일",
+      "isKorean": false,
+      "facts": [
+        "깃털과 날개가 있어서 우리말로 '시조새'라고도 불러요.",
+        "새처럼 깃털이 있지만, 입에 이빨이 있고 꼬리뼈가 길었어요.",
+        "독일 졸른호펜 지역의 돌 속에서 화석이 발견됐어요."
+      ],
+      "imageRes": "dino_archaeopteryx",
+      "soundRes": "roar_archaeopteryx"
+    },
+    {
+      "id": "compsognathus",
+      "nameKo": "콤프소그나투스",
+      "nameEn": "Compsognathus",
+      "grade": "COMMON",
+      "period": "JURASSIC",
+      "periodDetail": "후기 쥐라기",
+      "diet": "CARNIVORE",
+      "lengthM": 1.0,
+      "region": "독일, 프랑스",
+      "isKorean": false,
+      "facts": [
+        "닭 정도 크기의 아주 작은 공룡이에요.",
+        "이름은 '예쁜 턱'이라는 뜻이에요.",
+        "배 속에서 도마뱀 뼈가 발견되어, 도마뱀을 잡아먹었다는 것을 알 수 있어요."
+      ],
+      "imageRes": "dino_compsognathus",
+      "soundRes": "roar_compsognathus"
+    },
+    {
+      "id": "kentrosaurus",
+      "nameKo": "켄트로사우루스",
+      "nameEn": "Kentrosaurus",
+      "grade": "COMMON",
+      "period": "JURASSIC",
+      "periodDetail": "후기 쥐라기",
+      "diet": "HERBIVORE",
+      "lengthM": 4.5,
+      "region": "탄자니아",
+      "isKorean": false,
+      "facts": [
+        "이름은 '뾰족한 가시 도마뱀'이라는 뜻이에요.",
+        "스테고사우루스의 친척으로, 등과 꼬리에 날카로운 가시가 있었어요.",
+        "아프리카의 탄자니아에서 발견됐어요."
+      ],
+      "imageRes": "dino_kentrosaurus",
+      "soundRes": "roar_kentrosaurus"
+    },
+    {
+      "id": "dilophosaurus",
+      "nameKo": "딜로포사우루스",
+      "nameEn": "Dilophosaurus",
+      "grade": "RARE",
+      "period": "JURASSIC",
+      "periodDetail": "전기 쥐라기",
+      "diet": "CARNIVORE",
+      "lengthM": 7.0,
+      "region": "미국",
+      "isKorean": false,
+      "facts": [
+        "머리 위에 얇은 볏 두 개가 나란히 솟아 있었어요.",
+        "이름은 '볏이 두 개 달린 도마뱀'이라는 뜻이에요.",
+        "쥐라기 초기에 살았던 몸집 큰 육식 공룡이에요."
+      ],
+      "imageRes": "dino_dilophosaurus",
+      "soundRes": "roar_dilophosaurus"
+    },
+    {
+      "id": "allosaurus",
+      "nameKo": "알로사우루스",
+      "nameEn": "Allosaurus",
+      "grade": "RARE",
+      "period": "JURASSIC",
+      "periodDetail": "후기 쥐라기",
+      "diet": "CARNIVORE",
+      "lengthM": 8.5,
+      "region": "미국, 포르투갈",
+      "isKorean": false,
+      "facts": [
+        "쥐라기 후기 북아메리카에서 가장 흔한 큰 육식 공룡이었어요.",
+        "눈 위에 작은 뿔 같은 돌기가 있었어요.",
+        "앞발에 날카로운 발톱이 세 개씩 있었어요."
+      ],
+      "imageRes": "dino_allosaurus",
+      "soundRes": "roar_allosaurus"
+    },
+    {
+      "id": "diplodocus",
+      "nameKo": "디플로도쿠스",
+      "nameEn": "Diplodocus",
+      "grade": "RARE",
+      "period": "JURASSIC",
+      "periodDetail": "후기 쥐라기",
+      "diet": "HERBIVORE",
+      "lengthM": 25.0,
+      "region": "미국",
+      "isKorean": false,
+      "facts": [
+        "목과 꼬리가 아주 길어서 몸길이가 25m쯤 됐어요.",
+        "꼬리 끝이 채찍처럼 가늘고 길었어요.",
+        "연필처럼 가느다란 이빨로 나뭇잎을 훑어 먹었어요."
+      ],
+      "imageRes": "dino_diplodocus",
+      "soundRes": "roar_diplodocus"
+    },
+    {
+      "id": "mamenchisaurus",
+      "nameKo": "마멘키사우루스",
+      "nameEn": "Mamenchisaurus",
+      "grade": "RARE",
+      "period": "JURASSIC",
+      "periodDetail": "후기 쥐라기",
+      "diet": "HERBIVORE",
+      "lengthM": 20.0,
+      "lengthAtLeast": true,
+      "region": "중국",
+      "isKorean": false,
+      "facts": [
+        "몸길이의 거의 절반이 목일 만큼 목이 아주 길었어요.",
+        "중국에서 처음 발견됐고, 이름도 발견된 곳의 지명에서 따왔어요.",
+        "긴 목 덕분에 몸을 움직이지 않고도 넓은 곳의 잎을 먹었을 것으로 추정돼요."
+      ],
+      "imageRes": "dino_mamenchisaurus",
+      "soundRes": "roar_mamenchisaurus"
+    },
+    {
+      "id": "brachiosaurus",
+      "nameKo": "브라키오사우루스",
+      "nameEn": "Brachiosaurus",
+      "grade": "LEGENDARY",
+      "period": "JURASSIC",
+      "periodDetail": "후기 쥐라기",
+      "diet": "HERBIVORE",
+      "lengthM": 20.0,
+      "region": "미국",
+      "isKorean": false,
+      "facts": [
+        "이름은 '팔 도마뱀'이라는 뜻이에요.",
+        "앞다리가 뒷다리보다 길어서 기린처럼 몸 앞쪽이 높이 솟아 있었어요.",
+        "아주 높은 나무의 잎도 쉽게 먹을 수 있었어요."
+      ],
+      "imageRes": "dino_brachiosaurus",
+      "soundRes": "roar_brachiosaurus"
+    },
+    {
+      "id": "velociraptor",
+      "nameKo": "벨로키랍토르",
+      "nameEn": "Velociraptor",
+      "grade": "COMMON",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "CARNIVORE",
+      "lengthM": 2.0,
+      "region": "몽골, 중국",
+      "isKorean": false,
+      "facts": [
+        "이름은 '날쌘 도둑'이라는 뜻이에요.",
+        "실제로는 칠면조 정도 크기였고, 몸에 깃털이 있었어요.",
+        "뒷발에 갈고리처럼 휜 커다란 발톱이 있었어요."
+      ],
+      "imageRes": "dino_velociraptor",
+      "soundRes": "roar_velociraptor"
+    },
+    {
+      "id": "iguanodon",
+      "nameKo": "이구아노돈",
+      "nameEn": "Iguanodon",
+      "grade": "COMMON",
+      "period": "CRETACEOUS",
+      "periodDetail": "전기 백악기",
+      "diet": "HERBIVORE",
+      "lengthM": 10.0,
+      "region": "벨기에, 영국",
+      "isKorean": false,
+      "facts": [
+        "이빨이 이구아나 이빨과 닮아서 이런 이름이 붙었어요.",
+        "엄지손가락에 뾰족한 가시가 있었어요.",
+        "세상에서 두 번째로 이름이 붙은 공룡이에요."
+      ],
+      "imageRes": "dino_iguanodon",
+      "soundRes": "roar_iguanodon"
+    },
+    {
+      "id": "protoceratops",
+      "nameKo": "프로토케라톱스",
+      "nameEn": "Protoceratops",
+      "grade": "COMMON",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "HERBIVORE",
+      "lengthM": 2.0,
+      "region": "몽골",
+      "isKorean": false,
+      "facts": [
+        "머리 뒤에 부채처럼 넓은 장식(프릴)이 있었어요.",
+        "벨로키랍토르와 엉켜 싸우던 모습 그대로 화석이 된 채 발견됐어요.",
+        "몽골의 고비 사막에서 화석이 많이 발견됐어요."
+      ],
+      "imageRes": "dino_protoceratops",
+      "soundRes": "roar_protoceratops"
+    },
+    {
+      "id": "oviraptor",
+      "nameKo": "오비랍토르",
+      "nameEn": "Oviraptor",
+      "grade": "COMMON",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "OMNIVORE",
+      "lengthM": 2.0,
+      "region": "몽골",
+      "isKorean": false,
+      "facts": [
+        "이름은 '알 도둑'이라는 뜻이에요.",
+        "처음엔 다른 공룡의 알을 훔친다고 오해받았지만, 사실은 자기 무리의 알 곁에 있었던 것으로 밝혀졌어요.",
+        "이빨이 없고 새처럼 단단한 부리가 있었어요."
+      ],
+      "imageRes": "dino_oviraptor",
+      "soundRes": "roar_oviraptor"
+    },
+    {
+      "id": "gallimimus",
+      "nameKo": "갈리미무스",
+      "nameEn": "Gallimimus",
+      "grade": "COMMON",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "OMNIVORE",
+      "lengthM": 6.0,
+      "region": "몽골",
+      "isKorean": false,
+      "facts": [
+        "이름은 '닭을 닮은 동물'이라는 뜻이에요.",
+        "타조처럼 긴 다리로 아주 빠르게 달렸어요.",
+        "이빨이 없는 부리를 가지고 있었어요."
+      ],
+      "imageRes": "dino_gallimimus",
+      "soundRes": "roar_gallimimus"
+    },
+    {
+      "id": "pachycephalosaurus",
+      "nameKo": "파키케팔로사우루스",
+      "nameEn": "Pachycephalosaurus",
+      "grade": "COMMON",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "HERBIVORE",
+      "lengthM": 4.5,
+      "region": "미국",
+      "isKorean": false,
+      "facts": [
+        "이름은 '두꺼운 머리 도마뱀'이라는 뜻이에요.",
+        "정수리 뼈가 아주 두껍고 둥글게 솟아 있었어요.",
+        "머리를 서로 부딪치며 겨뤘을 것으로 추정되지만, 아직 연구 중이에요."
+      ],
+      "imageRes": "dino_pachycephalosaurus",
+      "soundRes": "roar_pachycephalosaurus"
+    },
+    {
+      "id": "koreanosaurus",
+      "nameKo": "코리아노사우루스",
+      "nameEn": "Koreanosaurus",
+      "grade": "COMMON",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "HERBIVORE",
+      "lengthM": 2.0,
+      "region": "대한민국(전남 보성)",
+      "isKorean": true,
+      "facts": [
+        "우리나라 전라남도 보성에서 발견된 공룡이에요.",
+        "이름은 '한국의 도마뱀'이라는 뜻이에요.",
+        "앞다리가 튼튼해서 땅을 팠을 것으로 추정돼요."
+      ],
+      "imageRes": "dino_koreanosaurus",
+      "soundRes": "roar_koreanosaurus"
+    },
+    {
+      "id": "triceratops",
+      "nameKo": "트리케라톱스",
+      "nameEn": "Triceratops",
+      "grade": "RARE",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "HERBIVORE",
+      "lengthM": 8.0,
+      "lengthMaxM": 9.0,
+      "region": "미국, 캐나다",
+      "isKorean": false,
+      "facts": [
+        "얼굴에 뿔이 세 개 있어서 '뿔이 세 개 달린 얼굴'이라는 이름이 붙었어요.",
+        "머리 뒤에 방패처럼 커다란 프릴이 있었어요.",
+        "티라노사우루스와 같은 시대, 같은 곳에 살았어요."
+      ],
+      "imageRes": "dino_triceratops",
+      "soundRes": "roar_triceratops"
+    },
+    {
+      "id": "ankylosaurus",
+      "nameKo": "안킬로사우루스",
+      "nameEn": "Ankylosaurus",
+      "grade": "RARE",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "HERBIVORE",
+      "lengthM": 7.0,
+      "lengthMaxM": 8.0,
+      "region": "미국, 캐나다",
+      "isKorean": false,
+      "facts": [
+        "등이 단단한 뼈 갑옷으로 덮여 있었어요.",
+        "꼬리 끝에 무거운 뼈 곤봉이 달려 있었어요.",
+        "몸이 낮고 넓적해서 땅에 바짝 붙어 다녔어요."
+      ],
+      "imageRes": "dino_ankylosaurus",
+      "soundRes": "roar_ankylosaurus"
+    },
+    {
+      "id": "parasaurolophus",
+      "nameKo": "파라사우롤로푸스",
+      "nameEn": "Parasaurolophus",
+      "grade": "RARE",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "HERBIVORE",
+      "lengthM": 9.5,
+      "region": "캐나다, 미국",
+      "isKorean": false,
+      "facts": [
+        "머리 뒤로 길게 뻗은 관 모양의 볏이 있었어요.",
+        "볏 속이 비어 있어서 나팔처럼 소리를 냈을 것으로 추정돼요.",
+        "오리처럼 넓적한 주둥이를 가진 '오리주둥이 공룡'이에요."
+      ],
+      "imageRes": "dino_parasaurolophus",
+      "soundRes": "roar_parasaurolophus"
+    },
+    {
+      "id": "therizinosaurus",
+      "nameKo": "테리지노사우루스",
+      "nameEn": "Therizinosaurus",
+      "grade": "RARE",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "HERBIVORE",
+      "dietNote": "추정",
+      "lengthM": 9.0,
+      "lengthMaxM": 10.0,
+      "region": "몽골",
+      "isKorean": false,
+      "facts": [
+        "이름은 '낫 도마뱀'이라는 뜻이에요.",
+        "앞발에 길이가 50cm가 넘는 아주 긴 발톱이 있었어요.",
+        "무시무시한 발톱과 달리 주로 식물을 먹었을 것으로 추정돼요."
+      ],
+      "imageRes": "dino_therizinosaurus",
+      "soundRes": "roar_therizinosaurus"
+    },
+    {
+      "id": "deinonychus",
+      "nameKo": "데이노니쿠스",
+      "nameEn": "Deinonychus",
+      "grade": "RARE",
+      "period": "CRETACEOUS",
+      "periodDetail": "전기 백악기",
+      "diet": "CARNIVORE",
+      "lengthM": 3.4,
+      "region": "미국",
+      "isKorean": false,
+      "facts": [
+        "이름은 '무서운 발톱'이라는 뜻이에요.",
+        "뒷발에 낫처럼 휜 커다란 발톱이 있었어요.",
+        "이 공룡을 연구하면서 공룡이 새와 가까운 친척이라는 생각이 널리 알려졌어요."
+      ],
+      "imageRes": "dino_deinonychus",
+      "soundRes": "roar_deinonychus"
+    },
+    {
+      "id": "koreaceratops",
+      "nameKo": "코리아케라톱스",
+      "nameEn": "Koreaceratops",
+      "grade": "RARE",
+      "period": "CRETACEOUS",
+      "periodDetail": "전기 백악기",
+      "diet": "HERBIVORE",
+      "lengthM": 1.7,
+      "region": "대한민국(경기 화성)",
+      "isKorean": true,
+      "facts": [
+        "우리나라 경기도 화성에서 발견된 공룡이에요.",
+        "이름은 '한국의 뿔 달린 얼굴'이라는 뜻으로, 트리케라톱스와 같은 뿔공룡 무리예요.",
+        "꼬리가 위아래로 넓적해서 헤엄을 쳤을 것으로 추정돼요."
+      ],
+      "imageRes": "dino_koreaceratops",
+      "soundRes": "roar_koreaceratops"
+    },
+    {
+      "id": "tyrannosaurus",
+      "nameKo": "티라노사우루스",
+      "nameEn": "Tyrannosaurus",
+      "grade": "LEGENDARY",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "CARNIVORE",
+      "lengthM": 12.0,
+      "region": "미국, 캐나다",
+      "isKorean": false,
+      "facts": [
+        "이름은 '폭군 도마뱀'이라는 뜻이에요.",
+        "무는 힘이 아주 세서 뼈까지 부술 수 있었어요.",
+        "앞발은 짧았지만, 손가락이 두 개씩 있었어요."
+      ],
+      "imageRes": "dino_tyrannosaurus",
+      "soundRes": "roar_tyrannosaurus"
+    },
+    {
+      "id": "spinosaurus",
+      "nameKo": "스피노사우루스",
+      "nameEn": "Spinosaurus",
+      "grade": "LEGENDARY",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "CARNIVORE",
+      "dietNote": "주로 물고기",
+      "lengthM": 14.0,
+      "region": "모로코, 이집트",
+      "isKorean": false,
+      "facts": [
+        "등에 돛처럼 생긴 커다란 등뼈 장식이 있었어요.",
+        "악어처럼 길쭉한 주둥이로 물고기를 잡아먹었어요.",
+        "물속과 물가를 오가며 살았을 것으로 추정돼요."
+      ],
+      "imageRes": "dino_spinosaurus",
+      "soundRes": "roar_spinosaurus"
+    },
+    {
+      "id": "giganotosaurus",
+      "nameKo": "기가노토사우루스",
+      "nameEn": "Giganotosaurus",
+      "grade": "LEGENDARY",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "CARNIVORE",
+      "lengthM": 12.0,
+      "lengthMaxM": 13.0,
+      "region": "아르헨티나",
+      "isKorean": false,
+      "facts": [
+        "이름은 '거대한 남쪽 도마뱀'이라는 뜻이에요.",
+        "티라노사우루스만큼 커다란 육식 공룡이었어요.",
+        "티라노사우루스보다 훨씬 먼저 살아서, 둘은 서로 만난 적이 없어요."
+      ],
+      "imageRes": "dino_giganotosaurus",
+      "soundRes": "roar_giganotosaurus"
+    },
+    {
+      "id": "argentinosaurus",
+      "nameKo": "아르헨티노사우루스",
+      "nameEn": "Argentinosaurus",
+      "grade": "LEGENDARY",
+      "period": "CRETACEOUS",
+      "periodDetail": "후기 백악기",
+      "diet": "HERBIVORE",
+      "lengthM": 30.0,
+      "lengthMaxM": 35.0,
+      "region": "아르헨티나",
+      "isKorean": false,
+      "facts": [
+        "지금까지 알려진 가장 큰 공룡 중 하나예요.",
+        "이름은 화석이 발견된 나라 '아르헨티나'에서 따왔어요.",
+        "등뼈 하나의 높이가 어른 키만큼 컸어요."
+      ],
+      "imageRes": "dino_argentinosaurus",
+      "soundRes": "roar_argentinosaurus"
+    }
+  ]
+}

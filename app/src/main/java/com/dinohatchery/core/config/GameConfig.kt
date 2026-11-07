@@ -279,5 +279,8 @@ object GameConfig {
         val INCUBATOR_EGG: EggGrade = EggGrade.COMMON
         val INVENTORY_EGGS: List<EggGrade> = listOf(EggGrade.COMMON)
         val ITEMS: Map<ItemType, Int> = mapOf(ItemType.POTION to 1)
+
+        /** 결정: 시작 알은 무작위 없이 기본 무늬(0)로 준다 → 시드 결과가 항상 같아 테스트하기 쉽다. */
+        const val EGG_COLOR_VARIANT = 0
     }
 }

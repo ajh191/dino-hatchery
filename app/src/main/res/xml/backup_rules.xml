@@ -1,13 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Android Auto Backup 규칙 (Android 11 이하). FN-SYS-001.
+   진행 데이터(Room DB)와 설정(DataStore)만 백업한다. 개인정보는 저장하지 않는다(명세 9절).
+   DB 파일 이름은 DinoDatabase.NAME, DataStore 파일 이름은 SettingsDataStore.FILE_NAME 과 맞춘다.
+   백업에서 복원되면 DB 에 지갑 행이 이미 있으므로 초기 데이터 시드는 다시 실행되지 않는다.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <include domain="database" path="dino_hatchery.db" />
+    <include domain="database" path="dino_hatchery.db-wal" />
+    <include domain="database" path="dino_hatchery.db-shm" />
+    <include domain="file" path="datastore/settings.preferences_pb" />
 </full-backup-content>

@@ -2,6 +2,7 @@ package com.dinohatchery.navigation
 
 import app.cash.turbine.test
 import com.dinohatchery.data.repository.WalletRepository
+import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.testutil.MainDispatcherRule
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -18,6 +19,8 @@ class DinoAppViewModelTest {
 
     private class FakeWalletRepository : WalletRepository {
         override val wallet = MutableSharedFlow<Wallet>(replay = 1)
+        override suspend fun earn(amount: CurrencyAmount) = Unit
+        override suspend fun spend(amount: CurrencyAmount): Boolean = false
     }
 
     @Test
