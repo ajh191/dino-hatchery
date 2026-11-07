@@ -3,6 +3,7 @@ package com.dinohatchery.feature.hatchery
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -161,7 +162,11 @@ fun HatcheryContent(
     }
 }
 
-/** 1.1.1~1.1.2: 등급 뱃지 + 큰 알 + 안내 문구 + 남은 탭·게이지. */
+/**
+ * 1.1.1~1.1.2: 남은 탭·게이지 → 등급 뱃지 → 큰 알 → 안내 문구.
+ * 남은 탭·게이지는 제목과 등급 뱃지 사이 빈 공간의 가운데에 온다(위·아래 빈칸 weight 가 같음).
+ * 알의 weight 가 커서 알이 빈 공간을 먼저 쓴다 → 작은 화면에서는 알이 줄어들고 글자는 잘리지 않는다.
+ */
 @Composable
 private fun IncubatorEggSection(
     egg: IncubatorEggUi,
@@ -174,8 +179,12 @@ private fun IncubatorEggSection(
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM, Alignment.CenterVertically),
+        // 남는 공간은 아래로 보낸다(위쪽 두 빈칸이 정확히 같아야 가운데가 맞는다).
+        verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
     ) {
+        Spacer(Modifier.weight(GAP_WEIGHT))
+        HatchProgressPanel(grade = egg.grade, progress = egg.progress, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.weight(GAP_WEIGHT))
         GradeBadge(grade = egg.grade, label = eggLabel)
         TappableEgg(
             grade = egg.grade,
@@ -192,7 +201,7 @@ private fun IncubatorEggSection(
             enabled = !isHatching,
             modifier = Modifier
                 .fillMaxWidth(EGG_WIDTH_FRACTION)
-                .weight(1f, fill = false)
+                .weight(EGG_WEIGHT, fill = false)
                 .aspectRatio(EGG_ASPECT_RATIO),
         )
         Text(
@@ -200,7 +209,7 @@ private fun IncubatorEggSection(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
         )
-        HatchProgressPanel(grade = egg.grade, progress = egg.progress, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.weight(GAP_WEIGHT))
     }
 }
 
@@ -215,6 +224,10 @@ private fun hintRes(egg: IncubatorEggUi, isHatching: Boolean): Int = when {
 /** 알 영역 폭 = 화면 폭의 이 비율. 세로는 [EGG_ASPECT_RATIO] 로 정해진다. */
 private const val EGG_WIDTH_FRACTION = 0.62f
 private const val EGG_ASPECT_RATIO = 0.8f
+
+/** 빈칸(제목 아래 / 게이지 아래 / 안내 문구 아래)과 알이 남는 세로 공간을 나누는 비율. */
+private const val GAP_WEIGHT = 1f
+private const val EGG_WEIGHT = 10f
 
 // ─── 미리보기 (가짜 UiState) ───
 
