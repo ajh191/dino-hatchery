@@ -1,0 +1,9 @@
+<resources>
+    <!--
+        Compose 가 실제 테마(DinoTheme)를 담당한다. 여기서는 스플래시/창 배경만 맞춘다.
+        결정: 다크모드 미지원(라이트 고정) → values-night 없음.
+    -->
+    <style name="Theme.DinoHatchery" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>

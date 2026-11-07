@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 다이아 (원본 색 유지) -->
+    <path
+        android:fillColor="#FF29B6F6"
+        android:pathData="M7,3h10l5,6l-10,12L2,9Z" />
+    <path
+        android:fillColor="#FFB3E5FC"
+        android:pathData="M2,9h20l-5,-6H7Z" />
+    <path
+        android:fillColor="#FF81D4FA"
+        android:pathData="M8,9l4,12l4,-12Z" />
+</vector>

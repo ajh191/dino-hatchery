@@ -1,0 +1,48 @@
+<resources>
+    <string name="app_name">공룡알 부화장</string>
+
+    <!-- 하단 탭 -->
+    <string name="tab_hatchery">부화장</string>
+    <string name="tab_dex">도감</string>
+    <string name="tab_minigame">미니게임</string>
+    <string name="tab_shop">상점</string>
+
+    <!-- 화면 제목 -->
+    <string name="screen_hatchery">알 부화장</string>
+    <string name="screen_dex">공룡 도감</string>
+    <string name="screen_minigame">미니게임 센터</string>
+    <string name="screen_shop">상점</string>
+    <string name="screen_settings">설정</string>
+    <string name="screen_coming_soon">곧 만나요!</string>
+
+    <!-- 상단 바 / 재화 -->
+    <string name="cd_settings">설정 열기</string>
+    <string name="cd_back">뒤로 가기</string>
+    <string name="cd_gold">골드</string>
+    <string name="cd_diamond">다이아</string>
+    <string name="currency_gold_amount">골드 %1$s개</string>
+    <string name="currency_diamond_amount">다이아 %1$s개</string>
+
+    <!-- 공통 버튼 -->
+    <string name="action_ok">확인</string>
+    <string name="action_cancel">취소</string>
+
+    <!-- 도감 컬렉션 보상 이름 (GameConfig.Collections 의 id 와 1:1) -->
+    <string name="collection_triassic_explorer">트라이아스기 탐험가</string>
+    <string name="collection_jurassic_explorer">쥐라기 탐험가</string>
+    <string name="collection_cretaceous_explorer">백악기 탐험가</string>
+    <string name="collection_herbivore_friends">초식 친구들 5마리</string>
+    <string name="collection_carnivore_hunters">육식 사냥꾼 5마리</string>
+    <string name="collection_korean_dinosaurs">우리나라 공룡</string>
+    <string name="collection_legendary_collector">전설의 수집가</string>
+
+    <!-- 탐험지 이름 (GameConfig.Expedition.DESTINATION_IDS 와 1:1) -->
+    <string name="expedition_volcano">화산 지대</string>
+    <string name="expedition_ancient_forest">고대 숲</string>
+    <string name="expedition_coastal_cliff">해안 절벽</string>
+
+    <!-- 디자인 시스템 미리보기용 예시 문구 -->
+    <string name="preview_popup_title">골드가 조금 모자라요!</string>
+    <string name="preview_popup_message">미니게임에서 골드를 모아 보세요!</string>
+    <string name="preview_popup_confirm">미니게임 하러 가기</string>
+</resources>

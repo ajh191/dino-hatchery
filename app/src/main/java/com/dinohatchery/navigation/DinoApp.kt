@@ -1,0 +1,126 @@
+package com.dinohatchery.navigation
+
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.dinohatchery.core.designsystem.DinoDimens
+import com.dinohatchery.core.designsystem.DinoTheme
+import com.dinohatchery.core.designsystem.component.DinoMainTopBar
+import com.dinohatchery.domain.model.Wallet
+import com.dinohatchery.feature.settings.navigateToSettings
+
+/** 앱 루트. ViewModel 을 연결하고 상태 없는 [DinoAppContent] 에 넘긴다. */
+@Composable
+fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    DinoAppContent(uiState = uiState)
+}
+
+/**
+ * 공통 Scaffold: 상단 재화바 + 설정 아이콘, 하단 탭 4개 (명세 4절).
+ * 결정: 상단/하단 바는 하단 탭 화면에서만 보이고, 설정처럼 탭 밖 화면은 자체 상단 바를 가진다.
+ */
+@Composable
+fun DinoAppContent(
+    uiState: DinoAppUiState,
+    navController: NavHostController = rememberNavController(),
+) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
+    val currentTab = currentDestination?.topLevelDestination()
+    // 첫 프레임(백스택 준비 전)에도 바가 깜빡이지 않도록 null 이면 탭 화면으로 본다.
+    val showAppBars = currentDestination == null || currentTab != null
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            if (showAppBars) {
+                DinoMainTopBar(
+                    gold = uiState.wallet?.gold,
+                    diamond = uiState.wallet?.diamond,
+                    onSettingsClick = navController::navigateToSettings,
+                )
+            }
+        },
+        bottomBar = {
+            if (showAppBars) {
+                DinoBottomBar(
+                    currentTab = currentTab ?: TopLevelDestination.HATCHERY,
+                    onTabSelected = navController::navigateToTopLevel,
+                )
+            }
+        },
+    ) { padding ->
+        DinoNavHost(
+            navController = navController,
+            modifier = Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding),
+        )
+    }
+}
+
+@Composable
+private fun DinoBottomBar(
+    currentTab: TopLevelDestination,
+    onTabSelected: (TopLevelDestination) -> Unit,
+) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        TopLevelDestination.entries.forEach { tab ->
+            val label = stringResource(tab.labelRes)
+            NavigationBarItem(
+                selected = tab == currentTab,
+                onClick = { onTabSelected(tab) },
+                // 아이콘 + 짧은 텍스트 병기. 라벨이 읽히므로 아이콘은 장식용.
+                icon = {
+                    Icon(
+                        painter = painterResource(tab.iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(DinoDimens.Icon),
+                    )
+                },
+                label = { Text(text = label, style = MaterialTheme.typography.labelLarge) },
+                alwaysShowLabel = true,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                    indicatorColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                ),
+            )
+        }
+    }
+}
+
+private fun NavDestination.topLevelDestination(): TopLevelDestination? =
+    TopLevelDestination.entries.firstOrNull { tab ->
+        hierarchy.any { it.hasRoute(tab.routeClass) }
+    }
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun DinoAppContentPreview() {
+    DinoTheme {
+        DinoAppContent(uiState = DinoAppUiState(wallet = Wallet(gold = 1_000, diamond = 50)))
+    }
+}
