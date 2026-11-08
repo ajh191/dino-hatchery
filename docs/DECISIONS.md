@@ -27,7 +27,7 @@
 | D-019 | 밸런스 | 탐험 공룡 추가 보너스(+20%/마리)는 골드에만 적용하고, 알 확률·개수는 그대로 둔다. | `GameConfig.Expedition` |
 | D-020 | 밸런스 | 운석 균열 이미지는 알과 같은 3단계로 한다. | `GameConfig.Meteor` |
 | D-021 | 밸런스 | BGM·효과음 기본 음량은 0.7(70%)이다. | `GameConfig.SettingsDefault` |
-| D-022 | 밸런스 | 러너의 물리 수치(중력·점프력·속도 증가율)는 러너 엔진을 만들 때 플레이 테스트로 정해 `GameConfig.Runner` 에 추가한다. | `GameConfig.Runner` |
+| D-022 | 밸런스 | ~~러너의 물리 수치(중력·점프력·속도 증가율)는 러너 엔진을 만들 때 플레이 테스트로 정해 `GameConfig.Runner` 에 추가한다.~~ → 5단계에서 `GameConfig.Runner.Physics·Speed·Spawn·Size` 로 정했다(D-080). | `GameConfig.Runner` |
 
 ## 2단계 — 데이터 계층 (2026-11-08)
 
@@ -100,3 +100,25 @@
 | D-077 | 접근성 | 카드·수집 현황은 TalkBack 이 한 문장으로 읽게 합친다("14번 벨로키랍토르. 일반 등급", "3번 공룡. 아직 만나지 못했어요"). "???" 는 "물음표…" 로 읽히지 않게 숨긴다. | `DexCard.kt`, `CollectionProgressHeader.kt`, `DexDetailScreen.kt` |
 | D-078 | 숫자 | 몸길이는 소수 한 자리까지 쓰고 0 이면 뺀다(8.0 → "8", 반올림 HALF_UP). "약 ~m", "~ 이상" 같은 글자는 strings.xml 에 둔다. | `AmountFormat.kt`, `DinosaurLabels.kt` |
 | D-079 | 리소스 | 맨 앞이 `?` 인 문자열은 테마 속성 참조로 읽히므로 `\?\?\?` 로 쓴다. | `strings.xml` |
+
+## 5단계 — 미니게임 로비·공룡 러닝·결과 (FN-GAME-001, 3.1, 3.4) (2026-11-09)
+
+| # | 영역 | 결정 | 위치 |
+|---|---|---|---|
+| D-080 | 러너 | 월드 단위는 미터·초, 땅 = 0, 위쪽 +. 화면 가로에는 항상 땅 10m 가 보인다(기기 크기와 상관없이 앞을 볼 수 있는 거리가 같다). 물리·속도·배치·크기 수치는 `GameConfig.Runner.Physics·Speed·Spawn·Size` 에 둔다(점프 최고 약 1.6m, 체공 약 0.7초, 속도 6 → 12m/s, 1초마다 +0.08). | `GameConfig.kt` |
+| D-081 | 게임 루프 | 물리는 1/120초 고정 타임스텝으로 돌리고, 그릴 때는 직전·현재 스텝 사이를 보간한다 → 60·90·120Hz 화면에서 결과가 같고 움직임이 끊기지 않는다. 한 프레임 간격은 0.1초까지만 계산한다(멈췄다 돌아와도 순간이동 없음). | `FixedTimestep.kt` |
+| D-082 | 게임 루프 | `withFrameNanos` 루프는 달리는 동안에만 돈다. 프레임 시각을 그리기 단계에서만 읽어서 프레임마다 화면 구성(recomposition)을 하지 않고 그리기만 다시 한다. HUD 숫자(거리·코인)는 바뀔 때만 StateFlow 로 내보낸다. | `RunnerScreen.kt`, `RunnerGameCanvas.kt`, `RunnerViewModel.kt` |
+| D-083 | 아키텍처 | 러너 엔진은 순수 Kotlin(`domain/logic/runner`)이고 ViewModel 이 들고 있다(글자 크기 변경 등 구성 변경에도 판이 이어짐). 그리기는 엔진을 복사하지 않고 직접 읽는다(물리·그리기 모두 메인 스레드). 진행 중인 판은 저장하지 않는다. | `RunnerEngine.kt`, `RunnerViewModel.kt` |
+| D-084 | 장애물 배치 | 간격은 거리 대신 "공룡에 닿는 시각" 의 차이로 정한다. 운석(+1.5m/s)·익룡(+1m/s)은 땅보다 빨리 다가와서 거리로 정하면 준비 시간이 줄기 때문. 첫 장애물 3초, 초반 20초 간격 2.4~3.4초, 그 뒤 1.3~2.2초. 종류 비중 운석 35·나무 35·익룡 30. | `RunnerSpawner.kt`, `RunnerEngine.kt` |
+| D-085 | 코인 | 장애물 뒤 땅 위 코인 줄(50%, 3~5개)과 나무 위 점프 아치(60%, 3개). 코인 줄은 다음 장애물 2m 앞에서 끝나도록 개수를 줄인다(코인을 먹으려다 부딪히지 않게). | `RunnerEngine.kt` |
+| D-086 | 충돌 | 히트박스는 그림보다 사방 15% 작게, 코인은 반대로 그림 둘레 0.15m 더 넓게 먹는다(아동 배려). | `GameConfig.Runner`, `RunnerEngine.kt` |
+| D-087 | 입력 | 톡(점프)은 손을 뗄 때, 아래로 쓸기(슬라이딩)는 24dp 를 넘는 순간 처리한다. 위로 쓸기도 점프. 0.2초 누르고 있으면 점프하고 그대로 아래로 쓸면 이어서 슬라이딩. 착지 0.12초 전에 누른 점프는 착지하자마자 뛰고, 공중에서 아래로 쓸면 빠르게 내려와 착지하자마자 슬라이딩, 슬라이딩 중 톡 = 점프. | `RunnerGestures.kt`, `RunnerEngine.kt` |
+| D-088 | 일시정지 | 일시정지 버튼·앱 백그라운드(ON_PAUSE)·뒤로 가기로 멈춘다. [계속하기] 후 3, 2, 1(0.6초씩) 뒤 이어 달리고, 쉬는 시간은 계산하지 않는다. 일시정지 중 뒤로 가기 = 계속하기, 시작 전·결과 팝업에서 뒤로 가기 = 로비. | `RunnerViewModel.kt`, `RunnerScreen.kt` |
+| D-089 | 게임 끝 | 부딪히면 0.8초 동안 멈춘 화면(흔들림 + "쿵" 별)을 보여 준 뒤 결과 팝업. 일시정지의 [그만하기] 도 여기까지 달린 만큼 정산한다(아이가 손해 보지 않게). | `RunnerViewModel.kt`, `RunnerDrawing.kt` |
+| D-090 | 정산 | 점수 = 달린 거리(m, 버림), 최고 기록도 거리로 저장. 골드·부화 망치·최고 기록을 한 트랜잭션으로 저장하고, 한 판에 한 번만 정산한다(ViewModel 단계 확인). 정산은 앱 스코프에서 해서 화면을 떠나도 취소되지 않는다. 저장에 실패하면 보상 없이 점수와 "다시 해 볼까요?" 를 보여 준다. 최고 기록은 트랜잭션 안에서 Flow 대신 한 번 읽기(`getBestScore`)로 읽는다. | `SettleRunnerGameUseCase.kt`, `MiniGameRecordDao.kt` |
+| D-091 | 결과 팝업 | 바깥을 눌러도 닫히지 않는다. 합계 골드는 0 부터 카운트업, 500m 를 못 넘었으면 "500m 까지 달리면 부화 망치를 받아요!" 로 다음 목표를 알려 준다. 처음 기록이나 기록 경신이면 제목이 "최고 기록이에요!" + NEW!. | `RunnerResultDialog.kt`, `CountUpText.kt` |
+| D-092 | 로비 | 플레이 캐릭터는 `ObservePlayCharacterUseCase`(지금은 벨로키랍토르 고정)로 로비·러너가 함께 읽는다 → 캐릭터 선택(Step 8)은 이 UseCase 만 바꾸면 된다. 운석 부수기 카드는 "곧 만나요!" 로 누를 수 없게 둔다. | `ObservePlayCharacterUseCase.kt`, `MiniGameLobbyScreen.kt` |
+| D-093 | 그림 | 장애물·코인·하늘·언덕·땅은 Canvas 로 직접 그린다(그림 파일 불필요). 공룡만 도감 그림을 쓰고, 슬라이딩은 같은 그림을 납작하고 길게 그린다. | `RunnerDrawing.kt` |
+| D-094 | 화면 | 상단 숫자 칸과 시작 안내는 Surface 대신 Box 로 그려 터치를 막지 않는다 → 화면 어디를 눌러도 시작·점프. 러너는 탭 밖 전체 화면(하단 탭·재화바 없음). | `RunnerHud.kt`, `RunnerOverlays.kt` |
+| D-095 | 접근성 | 게임 화면은 TalkBack 두 번 탭 = 점프, 사용자 동작 메뉴 = 슬라이딩. 카운트다운은 실시간 안내(live region), 결과 합계는 올라가는 숫자 대신 최종 합계만 읽는다. | `RunnerGameCanvas.kt`, `RunnerOverlays.kt`, `RunnerResultDialog.kt` |
+| D-096 | 진동·패키지 | 부딪힘 진동 `HapticType.BUMP` 를 추가했다. 미니게임은 `feature/minigame/{lobby, runner, result}` 로 나눴다(명세 3절). | `HapticManager.kt`, `feature/minigame` |

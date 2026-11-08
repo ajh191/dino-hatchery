@@ -108,6 +108,52 @@
     <string name="diet_carnivore_desc">고기를 먹어요</string>
     <string name="diet_omnivore_desc">풀도 고기도 먹어요</string>
 
+    <!-- 3.1 미니게임 로비 -->
+    <string name="minigame_character_title">함께 뛸 친구</string>
+    <string name="cd_play_character">함께 뛸 친구는 %1$s예요</string>
+    <string name="minigame_runner_title">공룡 러닝</string>
+    <string name="minigame_runner_desc">톡 누르면 점프, 아래로 쓸면 슬라이딩! 장애물을 피하고 코인을 모아요.</string>
+    <string name="minigame_meteor_title">운석 부수기</string>
+    <string name="minigame_meteor_desc">15초 안에 운석을 톡톡 두드려 부숴요!</string>
+    <string name="minigame_best_record">최고 기록 %1$sm</string>
+    <string name="minigame_no_record">아직 기록이 없어요</string>
+    <string name="action_play">시작하기</string>
+
+    <!-- 3.2 공룡 러닝 -->
+    <string name="cd_runner_game">공룡 러닝 게임 화면. 누르면 점프하고, 아래로 쓸면 슬라이딩해요</string>
+    <string name="action_jump">점프</string>
+    <string name="action_slide">슬라이딩</string>
+    <string name="runner_distance">%1$sm</string>
+    <string name="cd_runner_distance">%1$s미터 달렸어요</string>
+    <string name="runner_best">최고 %1$sm</string>
+    <string name="cd_runner_coins">코인 %1$s개</string>
+    <string name="cd_pause">잠깐 멈추기</string>
+    <string name="runner_ready_jump">톡! 누르면 점프해요</string>
+    <string name="runner_ready_slide">아래로 쓱! 쓸면 슬라이딩해요</string>
+    <string name="runner_ready_start">화면을 누르면 시작해요!</string>
+    <string name="cd_runner_countdown">%1$s초 뒤에 다시 달려요</string>
+    <string name="runner_paused_title">잠깐 쉬고 있어요</string>
+    <string name="runner_paused_message">준비되면 계속 달려요!</string>
+    <string name="action_resume">계속하기</string>
+    <string name="action_quit">그만하기</string>
+
+    <!-- 3.4 게임 결과 -->
+    <string name="runner_result_title">게임 끝!</string>
+    <string name="runner_result_new_best_title">최고 기록이에요!</string>
+    <string name="runner_result_score">%1$sm 달렸어요</string>
+    <string name="runner_result_best">최고 기록 %1$sm</string>
+    <string name="runner_result_reward_title">받은 선물</string>
+    <string name="runner_reward_distance">달린 거리 %1$sm</string>
+    <string name="runner_reward_coins">코인 %1$s개</string>
+    <string name="runner_reward_total">모두 합쳐서</string>
+    <string name="runner_reward_gold">골드 %1$s</string>
+    <string name="runner_reward_hammer">부화 망치 %1$s개</string>
+    <string name="runner_hammer_earned">%1$sm 넘게 달려서 받았어요!</string>
+    <string name="runner_hammer_hint">%1$sm까지 달리면 부화 망치를 받아요!</string>
+    <string name="runner_settle_failed">선물을 저장하지 못했어요. 다시 한 번 해 볼까요?</string>
+    <string name="action_retry">다시하기</string>
+    <string name="action_to_lobby">로비로</string>
+
     <!-- 도감 컬렉션 보상 이름 (GameConfig.Collections 의 id 와 1:1) -->
     <string name="collection_triassic_explorer">트라이아스기 탐험가</string>
     <string name="collection_jurassic_explorer">쥐라기 탐험가</string>

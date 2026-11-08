@@ -10,7 +10,9 @@ import com.dinohatchery.feature.dex.dexScreen
 import com.dinohatchery.feature.dex.navigateToDexDetail
 import com.dinohatchery.feature.hatchery.HatcheryRoute
 import com.dinohatchery.feature.hatchery.hatcheryScreen
-import com.dinohatchery.feature.minigame.miniGameScreen
+import com.dinohatchery.feature.minigame.lobby.miniGameScreen
+import com.dinohatchery.feature.minigame.runner.navigateToRunner
+import com.dinohatchery.feature.minigame.runner.runnerScreen
 import com.dinohatchery.feature.settings.settingsScreen
 import com.dinohatchery.feature.shop.shopScreen
 
@@ -36,7 +38,9 @@ fun DinoNavHost(
         )
         dexScreen(onOpenDetail = navController::navigateToDexDetail)
         dexDetailScreen(onBackClick = { navController.navigateUp() })
-        miniGameScreen()
+        miniGameScreen(onOpenRunner = navController::navigateToRunner)
+        // 결과 팝업의 [로비로]·시작 전 뒤로 가기 → 로비(미니게임 탭)로 돌아간다.
+        runnerScreen(onExit = { navController.navigateUp() })
         shopScreen()
         // navigateUp 은 시작 화면에서 더 뒤로 가지 않아 뒤로 가기 연타에도 안전하다.
         settingsScreen(onBackClick = { navController.navigateUp() })

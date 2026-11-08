@@ -10,6 +10,7 @@ import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.data.repository.EggRepository
 import com.dinohatchery.data.repository.IncubatorRepository
 import com.dinohatchery.data.repository.ItemRepository
+import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
 import com.dinohatchery.data.repository.TransactionRunner
 import com.dinohatchery.data.repository.WalletRepository
@@ -22,12 +23,14 @@ import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.Incubator
 import com.dinohatchery.domain.model.ItemType
+import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.OwnedDinosaur
 import com.dinohatchery.domain.model.Wallet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
@@ -44,6 +47,12 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
     val incubatorState = MutableStateFlow<Incubator?>(null)
     val ownedState = MutableStateFlow<List<OwnedDinosaur>>(emptyList())
     val itemsState = MutableStateFlow(ItemType.entries.associateWith { 0 })
+
+    /** 미니게임 최고 기록. 기록이 없는 게임은 키가 없다(= 0). */
+    val recordsState = MutableStateFlow<Map<MiniGameType, Long>>(emptyMap())
+
+    /** true 면 최고 기록 저장이 예외를 던진다(정산 롤백 검증용). */
+    var failRecordSubmit = false
 
     /** 부화대 저장 횟수 (디바운스 검증용). */
     var incubatorSaveCount = 0
@@ -163,11 +172,31 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         }
     }
 
+    val miniGameRecordRepository = object : MiniGameRecordRepository {
+        override fun bestScore(gameType: MiniGameType): Flow<Long> = recordsState.map { it[gameType] ?: 0L }
+        override suspend fun getBestScore(gameType: MiniGameType): Long = recordsState.value[gameType] ?: 0L
+
+        override suspend fun submit(gameType: MiniGameType, score: Long): Boolean {
+            check(!failRecordSubmit) { "기록 저장 실패(테스트)" }
+            val best = recordsState.value[gameType] ?: 0L
+            if (score <= best) return false
+            recordsState.value = recordsState.value + (gameType to score)
+            return true
+        }
+    }
+
     val transactionRunner = object : TransactionRunner {
         private val lock = Mutex()
 
         override suspend fun <R> invoke(block: suspend () -> R): R = lock.withLock {
-            val snapshot = Snapshot(walletState.value, eggsState.value, incubatorState.value, ownedState.value, itemsState.value)
+            val snapshot = Snapshot(
+                walletState.value,
+                eggsState.value,
+                incubatorState.value,
+                ownedState.value,
+                itemsState.value,
+                recordsState.value,
+            )
             try {
                 block()
             } catch (e: Throwable) {
@@ -176,6 +205,7 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 incubatorState.value = snapshot.incubator
                 ownedState.value = snapshot.owned
                 itemsState.value = snapshot.items
+                recordsState.value = snapshot.records
                 throw e
             }
         }
@@ -187,6 +217,7 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         val incubator: Incubator?,
         val owned: List<OwnedDinosaur>,
         val items: Map<ItemType, Int>,
+        val records: Map<MiniGameType, Long>,
     )
 }
 

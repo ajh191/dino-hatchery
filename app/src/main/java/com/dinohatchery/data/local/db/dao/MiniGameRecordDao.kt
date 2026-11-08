@@ -14,6 +14,9 @@ abstract class MiniGameRecordDao {
     @Query("SELECT bestScore FROM mini_game_record WHERE gameType = :gameType")
     abstract fun observeBestScore(gameType: MiniGameType): Flow<Long?>
 
+    @Query("SELECT bestScore FROM mini_game_record WHERE gameType = :gameType")
+    abstract suspend fun getBestScore(gameType: MiniGameType): Long?
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     protected abstract suspend fun insertIgnore(entity: MiniGameRecordEntity): Long
 

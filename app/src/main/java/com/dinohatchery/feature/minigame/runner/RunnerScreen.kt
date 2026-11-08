@@ -1,0 +1,244 @@
+package com.dinohatchery.feature.minigame.runner
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.dinohatchery.core.designsystem.DinoTheme
+import com.dinohatchery.domain.logic.runner.ObstacleKind
+import com.dinohatchery.domain.logic.runner.RunnerEngine
+import com.dinohatchery.domain.logic.runner.RunnerWorldView
+import com.dinohatchery.domain.model.RunnerRunResult
+import com.dinohatchery.feature.minigame.result.RunnerResultDialog
+import com.dinohatchery.feature.minigame.runner.component.GROUND_LEVEL
+import com.dinohatchery.feature.minigame.runner.component.RunnerCountdownOverlay
+import com.dinohatchery.feature.minigame.runner.component.RunnerGameCanvas
+import com.dinohatchery.feature.minigame.runner.component.RunnerHud
+import com.dinohatchery.feature.minigame.runner.component.RunnerPauseDialog
+import com.dinohatchery.feature.minigame.runner.component.RunnerReadyOverlay
+import kotlinx.coroutines.isActive
+import kotlinx.serialization.Serializable
+import kotlin.random.Random
+
+/** 3.2 공룡 러닝. 탭 밖 전체 화면(하단 탭·재화바 없음, D-008). */
+@Serializable
+data object RunnerRoute
+
+/** [시작하기] 를 연타해도 게임 화면이 두 겹 쌓이지 않는다. */
+fun NavController.navigateToRunner() {
+    navigate(RunnerRoute) { launchSingleTop = true }
+}
+
+fun NavGraphBuilder.runnerScreen(onExit: () -> Unit) {
+    composable<RunnerRoute> { RunnerScreen(onExit = onExit) }
+}
+
+@Composable
+fun RunnerScreen(
+    onExit: () -> Unit,
+    viewModel: RunnerViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val frameTick = remember { mutableLongStateOf(0L) }
+
+    // 게임 루프: 달리는 동안에만 돈다(멈춰 있을 때는 프레임을 요청하지 않아 배터리를 아낀다).
+    // 프레임 시각을 같은 프레임 안에서 기록 → 그 프레임의 그리기에 바로 반영된다.
+    val isPlaying = uiState.phase == RunnerPhase.Playing
+    LaunchedEffect(isPlaying) {
+        if (!isPlaying) return@LaunchedEffect
+        while (isActive) {
+            withFrameNanos { frameTimeNanos ->
+                viewModel.onFrame(frameTimeNanos)
+                frameTick.longValue = frameTimeNanos
+            }
+        }
+    }
+    // 앱이 백그라운드로 가면(홈 버튼, 전화 등) 자동으로 일시정지한다.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        viewModel.onEvent(RunnerUiEvent.AppPaused)
+    }
+    // 결정: 달리는 중 뒤로 가기 = 일시정지, 일시정지 중 = 계속하기 → 실수로 게임에서 나가지 않는다.
+    BackHandler {
+        when (uiState.phase) {
+            RunnerPhase.Playing, is RunnerPhase.Countdown -> viewModel.onEvent(RunnerUiEvent.PauseClicked)
+            RunnerPhase.Paused -> viewModel.onEvent(RunnerUiEvent.ResumeClicked)
+            RunnerPhase.Finishing -> Unit
+            RunnerPhase.Ready, is RunnerPhase.Result -> onExit()
+        }
+    }
+
+    RunnerContent(
+        uiState = uiState,
+        worldProvider = { viewModel.world },
+        alphaProvider = { viewModel.renderAlpha },
+        frameTick = { frameTick.longValue },
+        onEvent = viewModel::onEvent,
+        onExit = onExit,
+    )
+}
+
+/** 게임 화면 + 상단 표시 + 단계별 안내·팝업. 상태 없는 화면이라 미리보기·테스트에 쓴다. */
+@Composable
+fun RunnerContent(
+    uiState: RunnerUiState,
+    worldProvider: () -> RunnerWorldView,
+    alphaProvider: () -> Float,
+    frameTick: () -> Long,
+    onEvent: (RunnerUiEvent) -> Unit,
+    onExit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val phase = uiState.phase
+    // 부딪히면 화면이 살짝 흔들린다.
+    val shake = remember { Animatable(0f) }
+    val crashed = phase == RunnerPhase.Finishing && worldProvider().crashedObstacleId != null
+    LaunchedEffect(crashed) {
+        if (!crashed) return@LaunchedEffect
+        repeat(SHAKE_COUNT) {
+            shake.animateTo(SHAKE_PX, tween(SHAKE_STEP_MILLIS))
+            shake.animateTo(-SHAKE_PX, tween(SHAKE_STEP_MILLIS))
+        }
+        shake.animateTo(0f, tween(SHAKE_STEP_MILLIS))
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        // 다시하기(runId 변경) → 멈춰 있던 그림을 새 판으로 다시 그린다.
+        key(uiState.runId) {
+            RunnerGameCanvas(
+                worldProvider = worldProvider,
+                alphaProvider = alphaProvider,
+                frameTick = frameTick,
+                characterImageRes = uiState.characterImageRes,
+                onJump = { onEvent(RunnerUiEvent.Jump) },
+                onSlide = { onEvent(RunnerUiEvent.Slide) },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { translationX = shake.value },
+            )
+        }
+        RunnerHud(
+            distanceMeters = uiState.distanceMeters,
+            coins = uiState.coins,
+            bestScore = uiState.bestScore,
+            canPause = uiState.canPause,
+            onPause = { onEvent(RunnerUiEvent.PauseClicked) },
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+        // 안내는 하늘 가운데(땅 위)에 띄운다.
+        val overlayCenter = Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = maxHeight * OVERLAY_TOP)
+        when (phase) {
+            RunnerPhase.Ready -> RunnerReadyOverlay(overlayCenter)
+            is RunnerPhase.Countdown -> RunnerCountdownOverlay(phase.secondsLeft, overlayCenter)
+            RunnerPhase.Paused -> RunnerPauseDialog(
+                onResume = { onEvent(RunnerUiEvent.ResumeClicked) },
+                onQuit = { onEvent(RunnerUiEvent.QuitClicked) },
+            )
+            is RunnerPhase.Result -> RunnerResultDialog(
+                run = phase.run,
+                settlement = phase.settlement,
+                onRetry = { onEvent(RunnerUiEvent.RetryClicked) },
+                onLobby = onExit,
+            )
+            RunnerPhase.Playing, RunnerPhase.Finishing -> Unit
+        }
+    }
+}
+
+/** 안내 패널 위쪽 위치(화면 높이 대비). 땅([GROUND_LEVEL]) 위 하늘에 온다. */
+private const val OVERLAY_TOP = GROUND_LEVEL * 0.3f
+private const val SHAKE_COUNT = 3
+private const val SHAKE_PX = 14f
+private const val SHAKE_STEP_MILLIS = 40
+
+// ─── 미리보기 (가짜 월드·UiState) ───
+
+/** 나무 위 코인 아치, 다가오는 익룡과 운석이 있는 장면. */
+private fun previewWorld(): RunnerWorldView = RunnerEngine(Random(PREVIEW_SEED), autoSpawn = false).apply {
+    placeObstacle(ObstacleKind.TREE, x = 5.0)
+    placeCoin(centerX = 5.0, centerY = 1.35)
+    placeCoin(centerX = 5.7, centerY = 1.85)
+    placeCoin(centerX = 6.4, centerY = 1.35)
+    placeObstacle(ObstacleKind.PTEROSAUR, x = 8.4)
+    placeObstacle(ObstacleKind.METEOR, x = 10.2)
+    repeat(PREVIEW_STEPS) { step(1.0 / 120) }
+}
+
+private const val PREVIEW_SEED = 7
+private const val PREVIEW_STEPS = 6
+
+@Composable
+private fun RunnerPreview(uiState: RunnerUiState) {
+    val world = remember { previewWorld() }
+    DinoTheme {
+        RunnerContent(
+            uiState = uiState,
+            worldProvider = { world },
+            alphaProvider = { 1f },
+            frameTick = { 0L },
+            onEvent = {},
+            onExit = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun RunnerPlayingPreview() {
+    RunnerPreview(
+        RunnerUiState(
+            phase = RunnerPhase.Playing,
+            distanceMeters = 123,
+            coins = 7,
+            bestScore = 456,
+            characterImageRes = "dino_velociraptor",
+        ),
+    )
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun RunnerReadyPreview() {
+    RunnerPreview(RunnerUiState(phase = RunnerPhase.Ready, characterImageRes = "dino_velociraptor"))
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun RunnerCountdownPreview() {
+    RunnerPreview(
+        RunnerUiState(phase = RunnerPhase.Countdown(2), distanceMeters = 87, coins = 3, characterImageRes = "dino_velociraptor"),
+    )
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun RunnerSettleFailedPreview() {
+    RunnerPreview(
+        RunnerUiState(
+            phase = RunnerPhase.Result(RunnerRunResult(distanceMeters = 87, coins = 3), settlement = null),
+            characterImageRes = "dino_velociraptor",
+        ),
+    )
+}

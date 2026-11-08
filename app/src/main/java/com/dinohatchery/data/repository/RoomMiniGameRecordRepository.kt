@@ -13,6 +13,9 @@ class RoomMiniGameRecordRepository @Inject constructor(
     override fun bestScore(gameType: MiniGameType): Flow<Long> =
         miniGameRecordDao.observeBestScore(gameType).map { it ?: 0L }
 
+    override suspend fun getBestScore(gameType: MiniGameType): Long =
+        miniGameRecordDao.getBestScore(gameType) ?: 0L
+
     override suspend fun submit(gameType: MiniGameType, score: Long): Boolean =
         miniGameRecordDao.submit(gameType, score)
 }

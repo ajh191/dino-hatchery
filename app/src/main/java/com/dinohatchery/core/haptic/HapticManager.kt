@@ -27,6 +27,9 @@ enum class HapticType {
 
     /** 부화: 두 번 톡톡. */
     HATCH,
+
+    /** 미니게임에서 장애물에 부딪혔을 때: 강하게 한 번. */
+    BUMP,
 }
 
 /** 진동. 설정에서 진동을 끄면 아무 일도 하지 않는다. */
@@ -74,6 +77,7 @@ class VibratorHapticManager @Inject constructor(
                     HapticType.TAP -> VibrationEffect.EFFECT_TICK
                     HapticType.CRACK -> VibrationEffect.EFFECT_HEAVY_CLICK
                     HapticType.HATCH -> VibrationEffect.EFFECT_DOUBLE_CLICK
+                    HapticType.BUMP -> VibrationEffect.EFFECT_HEAVY_CLICK
                 },
             )
         } else {
@@ -81,6 +85,7 @@ class VibratorHapticManager @Inject constructor(
                 HapticType.TAP -> TAP_MILLIS
                 HapticType.CRACK -> CRACK_MILLIS
                 HapticType.HATCH -> HATCH_MILLIS
+                HapticType.BUMP -> BUMP_MILLIS
             }
             VibrationEffect.createOneShot(millis, VibrationEffect.DEFAULT_AMPLITUDE)
         }
@@ -89,6 +94,7 @@ class VibratorHapticManager @Inject constructor(
         const val TAP_MILLIS = 10L
         const val CRACK_MILLIS = 40L
         const val HATCH_MILLIS = 80L
+        const val BUMP_MILLIS = 60L
     }
 }
 

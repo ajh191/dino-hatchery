@@ -140,7 +140,7 @@ object GameConfig {
 
         /** 이 거리 이상 달리면 부화 망치 보너스. */
         const val HATCH_HAMMER_BONUS_DISTANCE_METERS = 500
-        val HATCH_HAMMER_BONUS: Reward = Reward.Item(ItemType.HATCH_HAMMER, 1)
+        val HATCH_HAMMER_BONUS: Reward.Item = Reward.Item(ItemType.HATCH_HAMMER, 1)
 
         /** 아래 스와이프 슬라이딩 지속시간. */
         const val SLIDE_DURATION_MILLIS = 600L
@@ -150,7 +150,118 @@ object GameConfig {
 
         /** 충돌 몇 번이면 게임 오버인지. */
         const val MAX_COLLISIONS = 1
-        // 결정: 중력·점프력·속도 증가율 등 물리 수치는 러너 엔진 구현 단계에서 플레이 테스트하며 이 블록에 추가한다.
+
+        /**
+         * 결정(D-022): 물리·속도·장애물 수치. 단위는 미터(m)·초(s), 땅 높이 = 0, 위쪽이 +.
+         * 점프 최고 높이 = 점프 속도² / (2 × 중력) ≈ 1.6m, 체공 시간 = 2 × 점프 속도 / 중력 ≈ 0.7초.
+         */
+        object Physics {
+            /** 고정 타임스텝. 화면 주사율(60/90/120Hz)과 상관없이 물리 결과가 같다. */
+            const val STEP_SECONDS = 1.0 / 120
+
+            /** 한 프레임이 이보다 길면(앱 멈춤 등) 잘라서 계산한다 → 장애물을 순간이동으로 지나치지 않는다. */
+            const val MAX_FRAME_SECONDS = 0.1
+
+            const val GRAVITY = 26.0
+            const val JUMP_VELOCITY = 9.1
+
+            /** 공중에서 아래로 쓸면 이 속도로 빠르게 내려와 착지하자마자 슬라이딩한다. */
+            const val FAST_FALL_VELOCITY = 12.0
+
+            /** 착지 직전에 누른 점프를 이 시간 동안 기억했다가 착지하자마자 뛴다(아이가 조금 일찍 눌러도 됨). */
+            const val JUMP_BUFFER_SECONDS = 0.12
+        }
+
+        /** 달리기 속도(m/s): 시작 속도에서 1초마다 조금씩 빨라지다가 최고 속도에서 멈춘다. */
+        object Speed {
+            const val START = 6.0
+            const val GAIN_PER_SECOND = 0.08
+            const val MAX = 12.0
+        }
+
+        /**
+         * 장애물·코인 배치. 간격은 "앞 장애물이 공룡에 닿는 시각 → 다음 장애물이 닿는 시각" 의 차이(초)다.
+         * 체공 시간(0.7초)보다 넉넉해야 착지 후 다음 장애물을 준비할 수 있다.
+         */
+        object Spawn {
+            /** 첫 장애물이 공룡에 닿는 시각. */
+            const val FIRST_OBSTACLE_SECONDS = 3.0
+
+            /** 초반([EASY_PHASE_MILLIS]) 간격: 넉넉하게. */
+            const val EASY_GAP_MIN_SECONDS = 2.4
+            const val EASY_GAP_MAX_SECONDS = 3.4
+
+            const val NORMAL_GAP_MIN_SECONDS = 1.3
+            const val NORMAL_GAP_MAX_SECONDS = 2.2
+
+            /** 장애물 종류별 나올 비중. */
+            const val METEOR_WEIGHT = 35
+            const val TREE_WEIGHT = 35
+            const val PTEROSAUR_WEIGHT = 30
+
+            /** 장애물 뒤 땅 위에 코인 줄을 놓을 확률(%)과 개수. */
+            const val COIN_ROW_CHANCE_PERCENT = 50
+            const val COIN_ROW_MIN = 3
+            const val COIN_ROW_MAX = 5
+
+            /** 쓰러진 나무 위에 점프하면 먹는 코인 아치를 놓을 확률(%). */
+            const val COIN_ARC_CHANCE_PERCENT = 60
+        }
+
+        /** 크기·위치(m). 그림 크기이고, 충돌은 [HITBOX_INSET_PERCENT] 만큼 작은 히트박스로 판정한다. */
+        object Size {
+            /** 화면 가로에 보이는 땅의 길이. */
+            const val VIEW_WIDTH = 10.0
+
+            /** 장애물은 화면 오른쪽 밖 이만큼에서 나타나고, 왼쪽 밖 이만큼 지나가면 지운다. */
+            const val OFFSCREEN_MARGIN = 1.0
+
+            /** 화면 왼쪽 끝에서 공룡 왼쪽 끝까지. */
+            const val PLAYER_X = 1.5
+            const val PLAYER_WIDTH = 0.9
+            const val PLAYER_HEIGHT = 1.2
+            const val PLAYER_SLIDE_WIDTH = 1.2
+            const val PLAYER_SLIDE_HEIGHT = 0.6
+
+            /** 굴러오는 운석: 땅 위, 땅보다 이만큼(m/s) 더 빨리 다가온다. 점프로 피한다. */
+            const val METEOR_DIAMETER = 0.8
+            const val METEOR_ROLL_SPEED = 1.5
+
+            /** 쓰러진 나무: 땅 위에 가만히 있다. 점프로 피한다. */
+            const val TREE_WIDTH = 1.4
+            const val TREE_HEIGHT = 0.7
+
+            /** 날아오는 익룡: 서 있는 공룡 머리 높이로 날아온다. 슬라이딩으로 피한다(슬라이딩 높이 0.6m < 0.8m). */
+            const val PTEROSAUR_WIDTH = 1.1
+            const val PTEROSAUR_HEIGHT = 0.55
+            const val PTEROSAUR_ALTITUDE = 0.8
+            const val PTEROSAUR_FLY_SPEED = 1.0
+
+            const val COIN_DIAMETER = 0.45
+            const val COIN_SPACING = 0.9
+            const val COIN_ROW_Y = 0.45
+            const val COIN_ARC_LOW_Y = 1.35
+            const val COIN_ARC_HIGH_Y = 1.85
+
+            /** 코인 줄은 장애물 뒤 이만큼 떨어져서 시작한다(착지할 자리). */
+            const val COIN_ROW_OFFSET = 1.8
+
+            /** 코인 줄 끝과 다음 장애물 사이에 남길 거리 → 코인을 먹으려다 부딪히지 않는다. */
+            const val COIN_ROW_CLEARANCE = 2.0
+
+            /** 결정: 코인은 반대로 그림보다 넓게 먹는다(공룡 그림 둘레로 이만큼 더). */
+            const val COIN_PICKUP_MARGIN = 0.15
+        }
+
+        /** [FN-GAME-001] 아동 배려: 히트박스는 그림보다 사방으로 이만큼(%) 작다 → 살짝 스쳐도 괜찮다. */
+        const val HITBOX_INSET_PERCENT = 15
+
+        /** 부딪힌 뒤 결과 팝업이 뜨기까지 잠깐 멈춰서 무엇에 부딪혔는지 보여 준다. */
+        const val CRASH_PAUSE_MILLIS = 800L
+
+        /** 일시정지에서 [계속하기] 를 누르면 3, 2, 1 을 센 뒤 다시 달린다. */
+        const val RESUME_COUNTDOWN = 3
+        const val RESUME_COUNTDOWN_STEP_MILLIS = 600L
     }
 
     /** [FN-GAME-002] 운석 부수기. */

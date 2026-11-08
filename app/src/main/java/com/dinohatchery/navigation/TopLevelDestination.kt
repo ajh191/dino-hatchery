@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 import com.dinohatchery.R
 import com.dinohatchery.feature.dex.DexRoute
 import com.dinohatchery.feature.hatchery.HatcheryRoute
-import com.dinohatchery.feature.minigame.MiniGameRoute
+import com.dinohatchery.feature.minigame.lobby.MiniGameRoute
 import com.dinohatchery.feature.shop.ShopRoute
 import kotlin.reflect.KClass
 

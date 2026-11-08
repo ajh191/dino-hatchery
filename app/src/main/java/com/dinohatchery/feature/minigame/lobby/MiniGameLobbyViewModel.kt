@@ -1,0 +1,57 @@
+package com.dinohatchery.feature.minigame.lobby
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.dinohatchery.data.repository.MiniGameRecordRepository
+import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.model.MiniGameType
+import com.dinohatchery.domain.usecase.ObservePlayCharacterUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+
+/** 로비에 보여 줄 플레이 캐릭터. */
+data class PlayCharacterUi(
+    val name: String,
+    val imageRes: String,
+    val grade: EggGrade,
+)
+
+/** 3.1 게임 로비 화면 상태. */
+data class MiniGameLobbyUiState(
+    val isLoading: Boolean = true,
+    /** null 이면 캐릭터 정보를 찾지 못했다(카탈로그 오류). 게임은 할 수 있다. */
+    val character: PlayCharacterUi? = null,
+    /** 공룡 러닝 최고 기록(m). 0 이면 기록 없음. */
+    val runnerBestScore: Long = 0,
+)
+
+/** 3.1 게임 로비. 상태를 바꾸지 않는 조회라 저장소를 바로 구독한다(D-013). */
+@HiltViewModel
+class MiniGameLobbyViewModel @Inject constructor(
+    observePlayCharacter: ObservePlayCharacterUseCase,
+    miniGameRecordRepository: MiniGameRecordRepository,
+) : ViewModel() {
+
+    val uiState: StateFlow<MiniGameLobbyUiState> = combine(
+        observePlayCharacter(),
+        miniGameRecordRepository.bestScore(MiniGameType.RUNNER),
+    ) { species, runnerBest ->
+        MiniGameLobbyUiState(
+            isLoading = false,
+            character = species?.let { PlayCharacterUi(name = it.nameKo, imageRes = it.imageRes, grade = it.grade) },
+            runnerBestScore = runnerBest,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        initialValue = MiniGameLobbyUiState(),
+    )
+
+    private companion object {
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}

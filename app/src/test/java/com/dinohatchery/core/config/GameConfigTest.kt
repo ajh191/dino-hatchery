@@ -82,6 +82,45 @@ class GameConfigTest {
     }
 
     @Test
+    fun `공룡 러닝 보상과 규칙은 명세 기본값과 같다`() {
+        with(GameConfig.Runner) {
+            assertEquals(10, METERS_PER_GOLD)
+            assertEquals(5, GOLD_PER_COIN)
+            assertEquals(500, HATCH_HAMMER_BONUS_DISTANCE_METERS)
+            assertEquals(Reward.Item(ItemType.HATCH_HAMMER, 1), HATCH_HAMMER_BONUS)
+            assertEquals(600L, SLIDE_DURATION_MILLIS)
+            assertEquals(20_000L, EASY_PHASE_MILLIS)
+            assertEquals(1, MAX_COLLISIONS)
+        }
+    }
+
+    @Test
+    fun `점프하면 운석과 나무를 넘을 만큼 높이 뛴다`() {
+        val physics = GameConfig.Runner.Physics
+        val size = GameConfig.Runner.Size
+        val apex = physics.JUMP_VELOCITY * physics.JUMP_VELOCITY / (2 * physics.GRAVITY)
+        // 가장 높은 땅 장애물보다 0.5m 이상 여유 있게 뛴다.
+        val tallest = maxOf(size.TREE_HEIGHT, size.METEOR_DIAMETER)
+        assertTrue("최고 높이 $apex", apex > tallest + 0.5)
+    }
+
+    @Test
+    fun `익룡은 서 있으면 부딪히고 슬라이딩하면 밑으로 지나간다`() {
+        with(GameConfig.Runner.Size) {
+            assertTrue(PLAYER_HEIGHT > PTEROSAUR_ALTITUDE)
+            assertTrue(PLAYER_SLIDE_HEIGHT < PTEROSAUR_ALTITUDE)
+        }
+    }
+
+    @Test
+    fun `속도는 시작보다 빨라지고 최고 속도가 있다`() {
+        with(GameConfig.Runner.Speed) {
+            assertTrue(GAIN_PER_SECOND > 0)
+            assertTrue(MAX > START)
+        }
+    }
+
+    @Test
     fun `신규 유저는 기본 캐릭터 공룡을 받는다`() {
         assertEquals(GameConfig.Character.DEFAULT_SPECIES_ID, GameConfig.NewUser.STARTER_SPECIES_ID)
         assertEquals(1_000L, GameConfig.NewUser.GOLD)
