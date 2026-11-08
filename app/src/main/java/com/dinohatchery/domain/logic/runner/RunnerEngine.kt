@@ -13,11 +13,13 @@ import kotlin.random.Random
  * 공룡 러닝 물리·규칙 엔진 (FN-GAME-001). 순수 Kotlin.
  *
  * 한 판 = 엔진 하나. 화면은 고정 타임스텝([Physics.STEP_SECONDS])마다 [step] 을 부르고,
- * 입력은 [jump]·[slide] 로 넣는다(다음 스텝에 반영). 끝나면 [isOver] 가 true 가 된다.
+ * 입력은 [jump]·[pressSlide]·[releaseSlide] 로 넣는다(다음 스텝에 반영). 끝나면 [isOver] 가 true 가 된다.
  *
- * - 탭 = 점프(중력 적용). 착지 직전 [Physics.JUMP_BUFFER_SECONDS] 안에 누른 점프는 착지하자마자 뛴다.
- * - 아래로 쓸기 = 슬라이딩 0.6초. 공중에서 쓸면 빠르게 내려와 착지하자마자 슬라이딩한다.
- * - 슬라이딩 중 탭 = 슬라이딩을 멈추고 점프.
+ * - 점프(중력 적용). 착지 직전 [Physics.JUMP_BUFFER_SECONDS] 안에 누른 점프는 착지하자마자 뛴다.
+ * - 슬라이딩: 누르고 있는 동안 계속 숙이고, 떼면 일어난다. 결정: 짧게 눌러도 0.6초
+ *   ([Runner.SLIDE_DURATION_MILLIS])는 숙인다 → 아이가 톡 눌러도 익룡 밑을 지나갈 수 있다.
+ *   공중에서 누르면 빠르게 내려와 착지하자마자 숙인다.
+ * - 슬라이딩 중 점프 = 일어나서 점프. 슬라이딩 버튼을 계속 누르고 있으면 착지한 뒤 다시 숙인다.
  * - 속도는 시간이 지날수록 빨라지고([Speed]), 충돌 1번이면 끝난다.
  * - 충돌은 그림보다 작은 히트박스([Runner.HITBOX_INSET_PERCENT]), 코인은 그림보다 넓게 먹는다.
  *
@@ -68,8 +70,16 @@ class RunnerEngine(
         if (!isOver) jumpRequested = true
     }
 
-    fun slide() {
-        if (!isOver) slideRequested = true
+    /** 슬라이딩 버튼을 눌렀다. [releaseSlide] 할 때까지(최소 0.6초) 숙인다. */
+    fun pressSlide() {
+        if (isOver) return
+        slideRequested = true
+        _player.slideHeld = true
+    }
+
+    /** 슬라이딩 버튼에서 손을 뗐다. 0.6초가 안 됐으면 채운 뒤 일어난다. */
+    fun releaseSlide() {
+        _player.slideHeld = false
     }
 
     /** 그만하기: 부딪히지 않고 끝낸다. 여기까지 달린 만큼 보상을 받는다. */
@@ -234,12 +244,17 @@ class RunnerEngine(
         override var y = 0.0
         override var prevY = 0.0
         var vy = 0.0
+        /** 짧게 눌렀을 때 채워야 하는 남은 최소 슬라이딩 시간. */
         var slideLeft = 0.0
         var slideQueued = false
+
+        /** 슬라이딩 버튼을 누르고 있다. 땅에 있는 동안 계속 숙인다. */
+        var slideHeld = false
         var jumpBuffer = 0.0
 
         override val isOnGround: Boolean get() = y <= 0.0 && vy <= 0.0
-        override val isSliding: Boolean get() = slideLeft > 0.0
+        // 공중에서는 숙이지 않는다(점프 중에 버튼을 누르고 있어도 착지한 뒤에 숙인다).
+        override val isSliding: Boolean get() = isOnGround && (slideLeft > 0.0 || slideHeld)
         override val width: Double get() = if (isSliding) Size.PLAYER_SLIDE_WIDTH else Size.PLAYER_WIDTH
         override val height: Double get() = if (isSliding) Size.PLAYER_SLIDE_HEIGHT else Size.PLAYER_HEIGHT
     }

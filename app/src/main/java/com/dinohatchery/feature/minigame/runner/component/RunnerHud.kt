@@ -37,7 +37,7 @@ const val RUNNER_PAUSE_TAG = "runner_pause"
 
 /**
  * 러너 상단 표시: 달린 거리(+ 최고 기록), 모은 코인, 일시정지 버튼.
- * 결정: 숫자 칸은 Surface 대신 Box 로 그려 터치를 막지 않는다 → 숫자 위를 눌러도 점프한다.
+ * 숫자 칸은 누를 수 없는 표시라 Surface 대신 가벼운 Box 로 그린다.
  */
 @Composable
 fun RunnerHud(

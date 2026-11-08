@@ -41,15 +41,21 @@ data class RunnerUiState(
 ) {
     /** 일시정지 버튼을 보여 줄 때. */
     val canPause: Boolean get() = phase == RunnerPhase.Playing || phase is RunnerPhase.Countdown
+
+    /** [점프]·[슬라이딩] 버튼을 누를 수 있을 때. 시작 전에는 어느 버튼이든 누르면 시작한다. */
+    val canControl: Boolean get() = phase == RunnerPhase.Ready || phase == RunnerPhase.Playing
 }
 
 /** 화면 → ViewModel. */
 sealed interface RunnerUiEvent {
-    /** 톡 누르기(또는 위로 쓸기). 시작 전이면 달리기 시작. */
+    /** [점프] 버튼. 시작 전이면 달리기 시작(점프는 하지 않음). */
     data object Jump : RunnerUiEvent
 
-    /** 아래로 쓸기. 시작 전이면 달리기 시작. */
-    data object Slide : RunnerUiEvent
+    /** [슬라이딩] 버튼을 눌렀다 → 누르고 있는 동안 숙인다. 시작 전이면 달리기 시작(숙이지는 않음). */
+    data object SlidePressed : RunnerUiEvent
+
+    /** [슬라이딩] 버튼에서 손을 뗐다(또는 팝업이 떠서 손가락이 취소됐다). */
+    data object SlideReleased : RunnerUiEvent
 
     data object PauseClicked : RunnerUiEvent
     data object ResumeClicked : RunnerUiEvent

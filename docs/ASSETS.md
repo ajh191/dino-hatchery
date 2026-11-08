@@ -47,8 +47,8 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 | `ic_game_meteor.xml` | 불꼬리 운석 (색 포함) | 로비 "운석 부수기" 카드 |
 | `ic_item_hatch_hammer.xml` | 부화 망치 (색 포함) | 결과 팝업 보너스 (나중에 가속 아이템 슬롯에도) |
 | `ic_pause.xml` | 일시정지 (tint) | 러너 상단 버튼 |
-| `ic_gesture_tap.xml` | 톡 누르기 (tint) | 시작 안내 |
-| `ic_gesture_swipe_down.xml` | 아래로 쓸기 (tint) | 시작 안내 |
+| `ic_control_jump.xml` | 위 화살표 (tint) | 러너 [점프] 버튼, 시작 안내 |
+| `ic_control_slide.xml` | 아래 화살표 (tint) | 러너 [슬라이딩] 버튼, 시작 안내 |
 
 ## 사운드
 

@@ -5,6 +5,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -21,7 +24,9 @@ import com.dinohatchery.data.local.db.DinoDatabase
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.feature.minigame.result.RUNNER_RESULT_TOTAL_TAG
 import com.dinohatchery.feature.minigame.runner.component.RUNNER_CANVAS_TAG
+import com.dinohatchery.feature.minigame.runner.component.RUNNER_JUMP_BUTTON_TAG
 import com.dinohatchery.feature.minigame.runner.component.RUNNER_PAUSE_TAG
+import com.dinohatchery.feature.minigame.runner.component.RUNNER_SLIDE_BUTTON_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -83,11 +88,38 @@ class RunnerScreenTest {
     }
 
     @Test
+    fun 왼쪽에는_점프_버튼_오른쪽에는_슬라이딩_버튼이_있다() {
+        openRunner()
+        val screen = composeRule.onRoot().getBoundsInRoot()
+        val jump = composeRule.onNodeWithTag(RUNNER_JUMP_BUTTON_TAG).assertIsDisplayed().getBoundsInRoot()
+        val slide = composeRule.onNodeWithTag(RUNNER_SLIDE_BUTTON_TAG).assertIsDisplayed().getBoundsInRoot()
+        val middle = (screen.left + screen.right) / 2
+
+        assertTrue("점프 버튼은 왼쪽 절반", jump.right <= middle)
+        assertTrue("슬라이딩 버튼은 오른쪽 절반", slide.left >= middle)
+        assertTrue("버튼은 화면 아래쪽", jump.top > (screen.top + screen.bottom) / 2)
+        composeRule.onNodeWithTag(RUNNER_JUMP_BUTTON_TAG).assertTextEquals(str(R.string.action_jump))
+        composeRule.onNodeWithTag(RUNNER_SLIDE_BUTTON_TAG).assertTextEquals(str(R.string.action_slide))
+    }
+
+    @Test
+    fun 슬라이딩_버튼을_눌러도_시작한다() {
+        openRunner()
+        composeRule.mainClock.autoAdvance = false // 달리기 시작 후 부딪힐 때까지 시계가 흐르지 않게
+
+        composeRule.onNodeWithTag(RUNNER_SLIDE_BUTTON_TAG).performClick()
+        composeRule.mainClock.advanceTimeBy(FRAME_MILLIS * 2)
+
+        composeRule.onNodeWithText(str(R.string.runner_ready_start)).assertDoesNotExist()
+        composeRule.onNodeWithTag(RUNNER_PAUSE_TAG).assertIsDisplayed() // 달리는 중에만 보인다
+    }
+
+    @Test
     fun 부딪혀서_끝나면_결과_팝업의_골드가_정확히_지갑에_들어온다() {
         openRunner()
         val goldBefore = goldInDb()
 
-        composeRule.onNodeWithTag(RUNNER_CANVAS_TAG).performClick() // 시작
+        composeRule.onNodeWithTag(RUNNER_JUMP_BUTTON_TAG).performClick() // 시작(아무 버튼이나)
         waitForResult()
 
         val shown = shownTotalGold()
@@ -102,7 +134,7 @@ class RunnerScreenTest {
         // 게임 루프는 매 프레임 다음 프레임을 요청해서 "한가해질 때까지" 기다리면 시계가 계속 흘러 부딪힐 때까지 달린다.
         // 달리는 동안에는 시계를 직접 움직인다.
         composeRule.mainClock.autoAdvance = false
-        composeRule.onNodeWithTag(RUNNER_CANVAS_TAG).performClick() // 시작
+        composeRule.onNodeWithTag(RUNNER_JUMP_BUTTON_TAG).performClick() // 시작(아무 버튼이나)
         composeRule.mainClock.advanceTimeBy(RUN_BEFORE_PAUSE_MILLIS) // 첫 장애물(약 3초) 전
 
         composeRule.onNodeWithTag(RUNNER_PAUSE_TAG).performClick()
@@ -124,5 +156,6 @@ class RunnerScreenTest {
         const val LOAD_TIMEOUT = 5_000L
         const val RUN_TIMEOUT = 15_000L
         const val RUN_BEFORE_PAUSE_MILLIS = 1_000L
+        const val FRAME_MILLIS = 16L
     }
 }

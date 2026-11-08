@@ -102,10 +102,11 @@ class RunnerEngineTest {
     }
 
     @Test
-    fun `슬라이딩은 0점6초 동안 몸을 낮춘다`() {
+    fun `슬라이딩 버튼을 짧게 눌러도 0점6초 동안 몸을 낮춘다`() {
         val e = engine()
-        e.slide()
+        e.pressSlide()
         e.step(dt)
+        e.releaseSlide()
         assertTrue(e.player.isSliding)
         assertEquals(Size.PLAYER_SLIDE_HEIGHT, e.player.height, 0.0)
 
@@ -117,23 +118,54 @@ class RunnerEngineTest {
     }
 
     @Test
-    fun `슬라이딩 중에 누르면 슬라이딩을 멈추고 점프한다`() {
+    fun `슬라이딩 버튼을 꾹 누르고 있으면 뗄 때까지 계속 숙인다`() {
         val e = engine()
-        e.slide()
+        e.pressSlide()
+
+        e.run(2.0) // 최소 시간(0.6초)보다 훨씬 오래
+        assertTrue(e.player.isSliding)
+
+        e.releaseSlide()
+        e.step(dt)
+        assertFalse("0.6초가 지났으면 떼자마자 일어나요", e.player.isSliding)
+    }
+
+    @Test
+    fun `0점6초 전에 떼면 0점6초까지 채우고 일어난다`() {
+        val e = engine()
+        e.pressSlide()
+        e.run(0.2)
+        e.releaseSlide()
+
+        e.run(0.35) // 누른 지 0.55초
+        assertTrue(e.player.isSliding)
+        e.run(0.1) // 누른 지 0.65초
+        assertFalse(e.player.isSliding)
+    }
+
+    @Test
+    fun `슬라이딩 중에 점프하면 일어나서 뛰고 계속 누르고 있으면 착지한 뒤 다시 숙인다`() {
+        val e = engine()
+        e.pressSlide()
         e.run(0.2)
         e.jump()
         e.step(dt)
 
-        assertFalse(e.player.isSliding)
+        assertFalse("공중에서는 숙이지 않아요", e.player.isSliding)
         assertTrue(e.player.y > 0)
+
+        e.run(1.0) // 착지(약 0.7초)
+        assertTrue(e.player.isOnGround)
+        assertTrue("버튼을 아직 누르고 있으니 다시 숙여요", e.player.isSliding)
     }
 
     @Test
-    fun `공중에서 아래로 쓸면 빨리 내려와 착지하자마자 슬라이딩한다`() {
+    fun `공중에서 슬라이딩을 누르면 빨리 내려와 착지하자마자 슬라이딩한다`() {
         val e = engine()
         e.jump()
         e.run(0.15)
-        e.slide()
+        e.pressSlide()
+        e.releaseSlide() // 짧게 눌러도 착지 후 0.6초 숙인다
         var fallSeconds = 0.0
         while (!e.player.isOnGround) {
             e.step(dt)
@@ -181,7 +213,7 @@ class RunnerEngineTest {
 
         val sliding = engine()
         val ptero = sliding.placeObstacle(ObstacleKind.PTEROSAUR, sliding.ahead(1.0))
-        sliding.slide()
+        sliding.pressSlide()
         sliding.run(1.0)
         assertFalse(sliding.isOver)
         assertTrue(sliding.passed(ptero))
@@ -289,8 +321,12 @@ class RunnerEngineTest {
         val next = obstacles.filter { it.x + it.kind.width > distance + Size.PLAYER_X }.minByOrNull { it.x } ?: return
         val timeToReach = (next.x - front) / (speed + next.kind.ownSpeed)
         when (next.kind) {
-            ObstacleKind.PTEROSAUR -> if (timeToReach < BOT_SLIDE_SECONDS && !player.isSliding) slide()
-            ObstacleKind.TREE, ObstacleKind.METEOR -> if (timeToReach < BOT_JUMP_SECONDS && player.isOnGround) jump()
+            // 익룡이 다가오면 슬라이딩 버튼을 꾹 누르고, 다 지나갈 때까지 누르고 있다.
+            ObstacleKind.PTEROSAUR -> if (timeToReach < BOT_SLIDE_SECONDS && !player.isSliding) pressSlide()
+            ObstacleKind.TREE, ObstacleKind.METEOR -> {
+                releaseSlide()
+                if (timeToReach < BOT_JUMP_SECONDS && player.isOnGround) jump()
+            }
         }
     }
 

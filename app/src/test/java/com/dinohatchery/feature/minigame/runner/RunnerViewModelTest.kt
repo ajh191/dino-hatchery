@@ -139,6 +139,55 @@ class RunnerViewModelTest {
     }
 
     @Test
+    fun `슬라이딩 버튼을 꾹 누르고 있는 동안 숙이고 떼면 일어난다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        vm.onEvent(RunnerUiEvent.Jump) // 시작
+        vm.frames(0.1)
+
+        vm.onEvent(RunnerUiEvent.SlidePressed)
+        vm.frames(1.5) // 첫 장애물(약 3초) 전, 최소 0.6초보다 길게
+        assertTrue(vm.world.player.isSliding)
+
+        vm.onEvent(RunnerUiEvent.SlideReleased)
+        vm.frames(0.05)
+        assertTrue(!vm.world.player.isSliding)
+    }
+
+    @Test
+    fun `시작 전 슬라이딩 버튼은 시작만 하고 숙이지 않는다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        vm.onEvent(RunnerUiEvent.SlidePressed)
+        vm.frames(0.1)
+
+        assertEquals(RunnerPhase.Playing, vm.phase)
+        assertTrue(!vm.world.player.isSliding)
+    }
+
+    @Test
+    fun `일시정지 중에 손을 떼면 다시 달릴 때 숙이고 있지 않는다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        vm.onEvent(RunnerUiEvent.Jump) // 시작
+        vm.frames(0.1)
+        vm.onEvent(RunnerUiEvent.SlidePressed)
+        vm.frames(0.8)
+
+        // 일시정지 팝업이 뜨면 버튼의 손가락이 취소돼 SlideReleased 가 온다.
+        vm.onEvent(RunnerUiEvent.PauseClicked)
+        vm.onEvent(RunnerUiEvent.SlideReleased)
+        vm.onEvent(RunnerUiEvent.ResumeClicked)
+        advanceTimeBy(GameConfig.Runner.RESUME_COUNTDOWN_STEP_MILLIS * GameConfig.Runner.RESUME_COUNTDOWN)
+        runCurrent()
+        assertEquals(RunnerPhase.Playing, vm.phase)
+
+        vm.frames(0.1)
+        assertTrue(!vm.world.player.isSliding)
+    }
+
+    @Test
     fun `일시정지하면 멈추고 계속하기를 누르면 3 2 1 뒤에 이어서 달린다`() = runTest {
         val vm = newViewModel()
         subscribe(vm)

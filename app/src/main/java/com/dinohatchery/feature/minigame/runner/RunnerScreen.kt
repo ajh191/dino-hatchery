@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.domain.logic.runner.ObstacleKind
 import com.dinohatchery.domain.logic.runner.RunnerEngine
@@ -32,6 +33,7 @@ import com.dinohatchery.domain.logic.runner.RunnerWorldView
 import com.dinohatchery.domain.model.RunnerRunResult
 import com.dinohatchery.feature.minigame.result.RunnerResultDialog
 import com.dinohatchery.feature.minigame.runner.component.GROUND_LEVEL
+import com.dinohatchery.feature.minigame.runner.component.RunnerControls
 import com.dinohatchery.feature.minigame.runner.component.RunnerCountdownOverlay
 import com.dinohatchery.feature.minigame.runner.component.RunnerGameCanvas
 import com.dinohatchery.feature.minigame.runner.component.RunnerHud
@@ -130,13 +132,21 @@ fun RunnerContent(
                 alphaProvider = alphaProvider,
                 frameTick = frameTick,
                 characterImageRes = uiState.characterImageRes,
-                onJump = { onEvent(RunnerUiEvent.Jump) },
-                onSlide = { onEvent(RunnerUiEvent.Slide) },
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { translationX = shake.value },
             )
         }
+        // 조작 버튼은 땅 아래 빈 흙 부분에 둔다 → 버튼이 공룡·장애물을 가리지 않는다.
+        RunnerControls(
+            enabled = uiState.canControl,
+            onJump = { onEvent(RunnerUiEvent.Jump) },
+            onSlidePress = { onEvent(RunnerUiEvent.SlidePressed) },
+            onSlideRelease = { onEvent(RunnerUiEvent.SlideReleased) },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = DinoDimens.SpaceXL),
+        )
         RunnerHud(
             distanceMeters = uiState.distanceMeters,
             coins = uiState.coins,

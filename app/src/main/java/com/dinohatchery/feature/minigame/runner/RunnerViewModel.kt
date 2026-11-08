@@ -103,11 +103,13 @@ class RunnerViewModel @Inject constructor(
                 RunnerPhase.Playing -> engine.jump()
                 else -> Unit
             }
-            RunnerUiEvent.Slide -> when (phase) {
+            RunnerUiEvent.SlidePressed -> when (phase) {
                 RunnerPhase.Ready -> startRun()
-                RunnerPhase.Playing -> engine.slide()
+                RunnerPhase.Playing -> engine.pressSlide()
                 else -> Unit
             }
+            // 결정: 뗀 것은 단계와 상관없이 전한다 → 일시정지 중에 손을 떼도 "누르고 있음" 이 남지 않는다.
+            RunnerUiEvent.SlideReleased -> engine.releaseSlide()
             RunnerUiEvent.PauseClicked, RunnerUiEvent.AppPaused -> pause()
             RunnerUiEvent.ResumeClicked -> resume()
             RunnerUiEvent.QuitClicked -> if (phase == RunnerPhase.Paused) finishRun(crashed = false)
