@@ -5,7 +5,9 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import com.dinohatchery.feature.dex.dexDetailScreen
 import com.dinohatchery.feature.dex.dexScreen
+import com.dinohatchery.feature.dex.navigateToDexDetail
 import com.dinohatchery.feature.hatchery.HatcheryRoute
 import com.dinohatchery.feature.hatchery.hatcheryScreen
 import com.dinohatchery.feature.minigame.miniGameScreen
@@ -24,11 +26,16 @@ fun DinoNavHost(
         modifier = modifier,
     ) {
         hatcheryScreen(
-            // 결정: 도감 상세 화면이 생기기 전까지 [도감에서 보기] 는 도감 탭으로 이동한다.
-            onOpenDex = { navController.navigateToTopLevel(TopLevelDestination.DEX) },
+            // 결정: [도감에서 보기] 는 도감 탭으로 옮긴 뒤 그 위에 상세를 연다
+            // → 상세에서 뒤로 가면 방금 컬러로 바뀐 도감 목록과 늘어난 수집률이 보인다.
+            onOpenDexDetail = { speciesId ->
+                navController.navigateToTopLevel(TopLevelDestination.DEX)
+                navController.navigateToDexDetail(speciesId)
+            },
             onOpenShop = { navController.navigateToTopLevel(TopLevelDestination.SHOP) },
         )
-        dexScreen()
+        dexScreen(onOpenDetail = navController::navigateToDexDetail)
+        dexDetailScreen(onBackClick = { navController.navigateUp() })
         miniGameScreen()
         shopScreen()
         // navigateUp 은 시작 화면에서 더 뒤로 가지 않아 뒤로 가기 연타에도 안전하다.

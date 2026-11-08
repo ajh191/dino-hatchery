@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 소리: 스피커 + 소리 물결 (Compose 에서 글자색으로 tint) -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M3,9h4l5,-5v16l-5,-5H3Z" />
+    <path
+        android:pathData="M15.5,8.5a5,5 0,0 1,0 7M18.5,5.5a9,9 0,0 1,0 13"
+        android:strokeWidth="2"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round" />
+</vector>

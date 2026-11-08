@@ -71,6 +71,43 @@
     <string name="cd_dinosaur_image">%1$s 그림</string>
     <string name="action_view_in_dex">도감에서 보기</string>
 
+    <!-- 2.1 도감 메인 -->
+    <string name="dex_progress_title">모은 공룡</string>
+    <string name="dex_progress">%1$s / %2$s마리 (%3$s%%)</string>
+    <string name="cd_dex_progress">공룡 %2$s마리 중에 %1$s마리를 모았어요. %3$s퍼센트예요</string>
+    <!-- 맨 앞 ? 는 테마 속성 참조로 읽히므로 \? 로 쓴다. 화면에는 "???" 로 보인다. -->
+    <string name="dex_unknown_name">\?\?\?</string>
+    <string name="cd_dex_card_discovered">%1$s번 %2$s. %3$s 등급</string>
+    <string name="cd_dex_card_locked">%1$s번 공룡. 아직 만나지 못했어요</string>
+    <string name="action_view_detail">자세히 보기</string>
+
+    <!-- 2.2 공룡 상세 -->
+    <string name="dex_number">%1$s번</string>
+    <string name="dex_owned_count">%1$s마리 있어요</string>
+    <string name="dex_tap_to_roar">공룡을 눌러 보세요!</string>
+    <string name="action_roar">울음소리 듣기</string>
+    <string name="cd_dex_silhouette">아직 만나지 못한 공룡의 그림자</string>
+    <string name="dex_label_period">시대</string>
+    <string name="dex_label_diet">먹이</string>
+    <string name="dex_label_length">몸길이</string>
+    <string name="dex_label_region">발견된 곳</string>
+    <string name="dex_facts_title">재미있는 이야기</string>
+    <string name="dex_hint_title">힌트</string>
+    <string name="dex_locked_message">부화시키면 알 수 있어요!</string>
+    <string name="dex_not_found">이 공룡은 도감에 없어요</string>
+    <string name="dex_diet_with_note">%1$s (%2$s)</string>
+    <string name="dex_length_about">약 %1$sm</string>
+    <string name="dex_length_range">약 %1$s~%2$sm</string>
+    <string name="dex_length_at_least">약 %1$sm 이상</string>
+
+    <!-- 식성 -->
+    <string name="diet_herbivore">초식</string>
+    <string name="diet_carnivore">육식</string>
+    <string name="diet_omnivore">잡식</string>
+    <string name="diet_herbivore_desc">풀과 나뭇잎을 먹어요</string>
+    <string name="diet_carnivore_desc">고기를 먹어요</string>
+    <string name="diet_omnivore_desc">풀도 고기도 먹어요</string>
+
     <!-- 도감 컬렉션 보상 이름 (GameConfig.Collections 의 id 와 1:1) -->
     <string name="collection_triassic_explorer">트라이아스기 탐험가</string>
     <string name="collection_jurassic_explorer">쥐라기 탐험가</string>

@@ -52,15 +52,15 @@ import kotlinx.serialization.Serializable
 data object HatcheryRoute
 
 fun NavGraphBuilder.hatcheryScreen(
-    onOpenDex: () -> Unit,
+    onOpenDexDetail: (speciesId: String) -> Unit,
     onOpenShop: () -> Unit,
 ) {
-    composable<HatcheryRoute> { HatcheryScreen(onOpenDex = onOpenDex, onOpenShop = onOpenShop) }
+    composable<HatcheryRoute> { HatcheryScreen(onOpenDexDetail = onOpenDexDetail, onOpenShop = onOpenShop) }
 }
 
 @Composable
 fun HatcheryScreen(
-    onOpenDex: () -> Unit,
+    onOpenDexDetail: (speciesId: String) -> Unit,
     onOpenShop: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HatcheryViewModel = hiltViewModel(),
@@ -87,9 +87,9 @@ fun HatcheryScreen(
         uiState = uiState,
         feedbackState = feedbackState,
         onEvent = viewModel::onEvent,
-        onViewInDex = {
+        onViewInDex = { speciesId ->
             viewModel.onEvent(HatcheryUiEvent.DismissHatchResult)
-            onOpenDex()
+            onOpenDexDetail(speciesId)
         },
         onOpenShop = onOpenShop,
         modifier = modifier,
@@ -101,7 +101,8 @@ fun HatcheryContent(
     uiState: HatcheryUiState,
     feedbackState: EggTapFeedbackState,
     onEvent: (HatcheryUiEvent) -> Unit,
-    onViewInDex: () -> Unit,
+    /** 부화 결과 팝업의 [도감에서 보기]: 방금 태어난 공룡의 도감 상세로 간다. */
+    onViewInDex: (speciesId: String) -> Unit,
     onOpenShop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -157,7 +158,7 @@ fun HatcheryContent(
         HatchResultDialog(
             result = result,
             onConfirm = { onEvent(HatcheryUiEvent.DismissHatchResult) },
-            onViewInDex = onViewInDex,
+            onViewInDex = { onViewInDex(result.species.id) },
         )
     }
 }

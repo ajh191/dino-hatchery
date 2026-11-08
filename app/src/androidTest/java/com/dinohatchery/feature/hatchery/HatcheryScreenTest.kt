@@ -4,12 +4,21 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +26,11 @@ import com.dinohatchery.MainActivity
 import com.dinohatchery.R
 import com.dinohatchery.data.asset.DinosaurCatalogParser
 import com.dinohatchery.data.local.db.DinoDatabase
+import com.dinohatchery.domain.model.DinosaurSpecies
+import com.dinohatchery.feature.dex.DEX_GRID_TAG
+import com.dinohatchery.feature.dex.component.DEX_DETAIL_IMAGE_TAG
+import com.dinohatchery.feature.dex.component.DEX_PROGRESS_TAG
+import com.dinohatchery.feature.dex.component.dexCardTag
 import com.dinohatchery.feature.hatchery.component.REMAINING_TAPS_TAG
 import com.dinohatchery.feature.hatchery.component.TAPPABLE_EGG_TAG
 import kotlinx.coroutines.runBlocking
@@ -79,8 +93,11 @@ class HatcheryScreenTest {
         assertEquals(before - 10, remainingTaps())
     }
 
-    @Test
-    fun 일반_알을_끝까지_두드리면_결과_팝업이_뜨고_도감에_등록된다() {
+    /**
+     * 부화대의 일반 알을 끝까지 두드려 결과 팝업을 띄우고, 팝업에 보이는 공룡을 돌려준다.
+     * 일반 알이 아니면(100탭 초과) 테스트를 건너뛴다.
+     */
+    private fun hatchCommonEgg(): DinosaurSpecies {
         ensureEggOnIncubator()
         val remaining = remainingTaps()
         assumeTrue("일반 알(100탭 이하)일 때만 실행", remaining <= COMMON_TAPS)
@@ -94,13 +111,20 @@ class HatcheryScreenTest {
             composeRule.onAllNodesWithText(str(R.string.hatch_result_title)).fetchSemanticsNodes().isNotEmpty()
         }
 
-        // 팝업에 보이는 공룡 이름으로 종을 찾고, 앱 DB 에 등록됐는지 확인한다.
+        // 팝업에 보이는 공룡 이름으로 종을 찾는다.
         val catalog = composeRule.activity.assets.open("dinosaurs.json").bufferedReader().use {
             DinosaurCatalogParser.parse(it.readText())
         }
-        val shown = catalog.first { species ->
+        return catalog.first { species ->
             composeRule.onAllNodesWithText(species.nameKo).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    @Test
+    fun 일반_알을_끝까지_두드리면_결과_팝업이_뜨고_도감에_등록된다() {
+        val shown = hatchCommonEgg()
+
+        // 앱 DB 에 등록됐는지 확인한다.
         val db = Room.databaseBuilder(composeRule.activity, DinoDatabase::class.java, DinoDatabase.NAME).build()
         try {
             val owned = runBlocking { db.ownedDinosaurDao().get(shown.id) }
@@ -114,6 +138,32 @@ class HatcheryScreenTest {
             assertTrue("부화 후 부화대가 비어야 해요", it.isNotEmpty())
         }
     }
+
+    @Test
+    fun 부화_결과에서_도감에서_보기를_누르면_그_공룡_상세가_열리고_뒤로_가면_도감_목록이다() {
+        val hatched = hatchCommonEgg()
+
+        composeRule.onNode(hasText(str(R.string.action_view_in_dex))).performClick()
+
+        // 상세: 이름(한/영)과 공룡 그림이 보이고, 하단 탭은 없다.
+        composeRule.waitUntil(LOAD_TIMEOUT) {
+            composeRule.onAllNodes(hasTestTag(DEX_DETAIL_IMAGE_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(hatched.nameKo).assertIsDisplayed()
+        composeRule.onNodeWithText(hatched.nameEn).assertIsDisplayed()
+        composeRule.onNodeWithTag(DEX_DETAIL_IMAGE_TAG).assertHasClickAction()
+        dexTab().assertDoesNotExist()
+
+        // 뒤로 가면 도감 목록: 도감 탭이 선택돼 있고 방금 태어난 공룡 카드는 이름이 보이는 컬러 카드다.
+        composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
+        dexTab().assertIsSelected()
+        composeRule.onNodeWithTag(DEX_PROGRESS_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(DEX_GRID_TAG).performScrollToKey(hatched.id)
+        composeRule.onNodeWithTag(dexCardTag(hatched.id))
+            .assert(hasContentDescription(hatched.nameKo, substring = true))
+    }
+
+    private fun dexTab() = composeRule.onNode(hasText(str(R.string.tab_dex)) and isSelectable())
 
     private companion object {
         const val LOAD_TIMEOUT = 5_000L

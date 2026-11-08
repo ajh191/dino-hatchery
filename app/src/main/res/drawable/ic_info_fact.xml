@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 도감 상세 "재미있는 이야기": 전구 (원본 색 유지: tint = Color.Unspecified) -->
+    <path
+        android:fillColor="#FFF4B400"
+        android:pathData="M12,2A7,7 0,0 0,8 14.7V16a1,1 0,0 0,1 1h6a1,1 0,0 0,1 -1v-1.3A7,7 0,0 0,12 2Z" />
+    <path
+        android:fillColor="#FF8D7B6A"
+        android:pathData="M9,18.5h6V20a2,2 0,0 1,-2 2h-2a2,2 0,0 1,-2 -2Z" />
+    <path
+        android:pathData="M9.2,8.2A3.5,3.5 0,0 1,12 5.6"
+        android:strokeWidth="1.5"
+        android:strokeColor="#99FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

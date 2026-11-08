@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 식성 픽토그램: 초식 = 초록 잎 (원본 색 유지: tint = Color.Unspecified) -->
+    <path
+        android:pathData="M4.5,19.5L2.5,21.5"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FF3FA66B"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FF4CAF50"
+        android:pathData="M4,20C4,11 10,4 20,4C20,13 14,20 4,20Z" />
+    <path
+        android:pathData="M5.8,18.2L14.5,9.5"
+        android:strokeWidth="1.6"
+        android:strokeColor="#FFD5F2E1"
+        android:strokeLineCap="round" />
+</vector>

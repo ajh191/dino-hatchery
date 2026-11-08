@@ -1,31 +1,170 @@
 package com.dinohatchery.feature.dex
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.dinohatchery.R
+import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
-import com.dinohatchery.core.designsystem.component.ScreenPlaceholder
+import com.dinohatchery.domain.model.CollectionProgress
+import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.feature.dex.component.CollectionProgressHeader
+import com.dinohatchery.feature.dex.component.DexCard
 import kotlinx.serialization.Serializable
 
 /** 2.0 공룡 도감 (하단 탭 2). */
 @Serializable
 data object DexRoute
 
-fun NavGraphBuilder.dexScreen() {
-    composable<DexRoute> { DexScreen() }
+/** 2.2 공룡 상세. 탭 밖 화면이라 하단 탭 없이 자체 상단 바(뒤로 가기)를 가진다 (D-008). */
+@Serializable
+data class DexDetailRoute(val speciesId: String)
+
+/**
+ * 상세 열기. 결정: 도감 목록 위에는 상세를 하나만 둔다(popUpTo 도감 목록).
+ * 카드를 빠르게 두 번 눌러도 상세가 두 겹 쌓이지 않아 뒤로 가기 한 번이면 목록으로 돌아온다.
+ * launchSingleTop 은 쓰지 않는다: 다른 공룡을 열 때 이전 ViewModel(이전 공룡 id)이 재사용되기 때문.
+ */
+fun NavController.navigateToDexDetail(speciesId: String) {
+    navigate(DexDetailRoute(speciesId)) { popUpTo<DexRoute>() }
+}
+
+fun NavGraphBuilder.dexScreen(onOpenDetail: (speciesId: String) -> Unit) {
+    composable<DexRoute> { DexScreen(onOpenDetail = onOpenDetail) }
+}
+
+fun NavGraphBuilder.dexDetailScreen(onBackClick: () -> Unit) {
+    composable<DexDetailRoute> { entry ->
+        val speciesId = entry.toRoute<DexDetailRoute>().speciesId
+        DexDetailScreen(
+            onBackClick = onBackClick,
+            viewModel = hiltViewModel<DexDetailViewModel, DexDetailViewModel.Factory>(
+                creationCallback = { factory -> factory.create(speciesId) },
+            ),
+        )
+    }
 }
 
 @Composable
-fun DexScreen(modifier: Modifier = Modifier) {
-    ScreenPlaceholder(title = stringResource(R.string.screen_dex), modifier = modifier)
+fun DexScreen(
+    onOpenDetail: (speciesId: String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DexViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    DexContent(uiState = uiState, onCardClick = onOpenDetail, modifier = modifier)
 }
 
-@Preview(showBackground = true)
+/** 2.1 도감 메인: 제목 → 수집 현황(고정) → 3열 그리드(스크롤). */
 @Composable
-private fun DexScreenPreview() {
-    DinoTheme { DexScreen() }
+fun DexContent(
+    uiState: DexUiState,
+    onCardClick: (speciesId: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = DinoDimens.SpaceL),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
+    ) {
+        Text(
+            text = stringResource(R.string.screen_dex),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = DinoDimens.SpaceM),
+        )
+        if (uiState.isLoading) {
+            // 결정: 불러오기 전에는 "0 / 0마리" 가 깜빡이지 않게 비워 둔다 (D-014 와 같은 이유).
+            Box(Modifier.weight(1f))
+            return@Column
+        }
+        CollectionProgressHeader(progress = uiState.progress)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(GRID_COLUMNS),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .testTag(DEX_GRID_TAG),
+            contentPadding = PaddingValues(bottom = DinoDimens.SpaceL),
+            horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
+            verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
+        ) {
+            items(uiState.cards, key = { it.speciesId }) { card ->
+                DexCard(card = card, onClick = { onCardClick(card.speciesId) })
+            }
+        }
+    }
+}
+
+/** 명세 2.1.3: 3열 카드. */
+private const val GRID_COLUMNS = 3
+
+/** 테스트에서 도감 그리드를 찾을 때 쓰는 태그(카드 key = 공룡 id 로 스크롤). */
+const val DEX_GRID_TAG = "dex_grid"
+
+// ─── 미리보기 (가짜 UiState) ───
+
+private val PreviewCards = listOf(
+    DexCardUi.Discovered("eoraptor", 1, "dino_eoraptor", "에오랍토르", EggGrade.COMMON),
+    DexCardUi.Locked("coelophysis", 2, "dino_coelophysis"),
+    DexCardUi.Discovered("plateosaurus", 3, "dino_plateosaurus", "플라테오사우루스", EggGrade.COMMON),
+    DexCardUi.Discovered("herrerasaurus", 4, "dino_herrerasaurus", "헤레라사우루스", EggGrade.RARE),
+    DexCardUi.Locked("stegosaurus", 5, "dino_stegosaurus"),
+    DexCardUi.Discovered(
+        "archaeopteryx",
+        6,
+        "dino_archaeopteryx",
+        "아르카이옵테릭스(시조새)",
+        EggGrade.COMMON,
+    ),
+    DexCardUi.Locked("compsognathus", 7, "dino_compsognathus"),
+    DexCardUi.Locked("kentrosaurus", 8, "dino_kentrosaurus"),
+    DexCardUi.Locked("dilophosaurus", 9, "dino_dilophosaurus"),
+    DexCardUi.Discovered("brachiosaurus", 13, "dino_brachiosaurus", "브라키오사우루스", EggGrade.LEGENDARY),
+    DexCardUi.Discovered("velociraptor", 14, "dino_velociraptor", "벨로키랍토르", EggGrade.COMMON),
+    DexCardUi.Locked("iguanodon", 15, "dino_iguanodon"),
+)
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun DexContentPreview() {
+    DinoTheme {
+        DexContent(
+            uiState = DexUiState(
+                isLoading = false,
+                progress = CollectionProgress(discovered = 6, total = 30),
+                cards = PreviewCards,
+            ),
+            onCardClick = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun DexContentLoadingPreview() {
+    DinoTheme { DexContent(uiState = DexUiState(), onCardClick = {}) }
 }

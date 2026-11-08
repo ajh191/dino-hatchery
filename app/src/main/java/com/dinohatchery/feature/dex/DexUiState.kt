@@ -1,0 +1,91 @@
+package com.dinohatchery.feature.dex
+
+import com.dinohatchery.domain.model.CollectionProgress
+import com.dinohatchery.domain.model.Dex
+import com.dinohatchery.domain.model.DexEntry
+import com.dinohatchery.domain.model.DinosaurSpecies
+import com.dinohatchery.domain.model.EggGrade
+
+/** 2.1.3 도감 그리드의 카드 한 장. */
+sealed interface DexCardUi {
+    val speciesId: String
+    val number: Int
+
+    /** 그림 리소스 이름. 미획득이면 같은 그림을 검은 실루엣으로 그린다 (FN-DOCK-001). */
+    val imageRes: String
+
+    /** 부화시킨 공룡: 원본 그림 + 이름 + 등급 색. */
+    data class Discovered(
+        override val speciesId: String,
+        override val number: Int,
+        override val imageRes: String,
+        val name: String,
+        val grade: EggGrade,
+    ) : DexCardUi
+
+    /** 아직 못 만난 공룡: 실루엣 + "???". 결정: 이름·등급은 아예 들고 있지 않는다 → 화면에 새어 나갈 수 없다. */
+    data class Locked(
+        override val speciesId: String,
+        override val number: Int,
+        override val imageRes: String,
+    ) : DexCardUi
+}
+
+/** 2.1 도감 메인 화면 상태. */
+data class DexUiState(
+    val isLoading: Boolean = true,
+    val progress: CollectionProgress = CollectionProgress(discovered = 0, total = 0),
+    val cards: List<DexCardUi> = emptyList(),
+)
+
+fun Dex.toUiState(): DexUiState = DexUiState(
+    isLoading = false,
+    progress = progress,
+    cards = entries.map { it.toCardUi() },
+)
+
+fun DexEntry.toCardUi(): DexCardUi = if (isDiscovered) {
+    DexCardUi.Discovered(
+        speciesId = species.id,
+        number = number,
+        imageRes = species.imageRes,
+        name = species.nameKo,
+        grade = species.grade,
+    )
+} else {
+    DexCardUi.Locked(speciesId = species.id, number = number, imageRes = species.imageRes)
+}
+
+/** 2.2 공룡 상세 화면 상태. */
+sealed interface DexDetailUiState {
+    data object Loading : DexDetailUiState
+
+    /** 도감에 없는 id (예: 나중에 빠진 종). */
+    data object NotFound : DexDetailUiState
+
+    /** 부화시킨 공룡: 모든 생태 정보를 보여 준다 (FN-DOCK-002). */
+    data class Discovered(
+        val number: Int,
+        val species: DinosaurSpecies,
+        val ownedCount: Int,
+    ) : DexDetailUiState
+
+    /** 미획득 공룡: 실루엣 + 시대만 힌트로 공개 (2.2 ※). 다른 정보는 들고 있지 않는다. */
+    data class Locked(
+        val number: Int,
+        val imageRes: String,
+        val periodDetail: String,
+    ) : DexDetailUiState
+}
+
+fun DexEntry?.toDetailUiState(): DexDetailUiState = when {
+    this == null -> DexDetailUiState.NotFound
+    isDiscovered -> DexDetailUiState.Discovered(number = number, species = species, ownedCount = ownedCount)
+    else -> DexDetailUiState.Locked(number = number, imageRes = species.imageRes, periodDetail = species.periodDetail)
+}
+
+/** 상세 화면 → ViewModel. */
+sealed interface DexDetailUiEvent {
+    /** 공룡 그림을 눌렀다 → 울음소리 (바운스는 화면이 직접 그린다). */
+    data object ImageTapped : DexDetailUiEvent
+}
