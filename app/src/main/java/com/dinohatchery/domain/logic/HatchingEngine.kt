@@ -2,6 +2,7 @@ package com.dinohatchery.domain.logic
 
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.domain.model.CrackStage
+import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.HatchProgress
 import com.dinohatchery.domain.model.TapOutcome
@@ -38,4 +39,11 @@ object HatchingEngine {
         val after = progress.copy(remainingTaps = (progress.remainingTaps - taps).coerceAtLeast(0))
         return TapOutcome(before = progress, after = after)
     }
+
+    /**
+     * [grade] 알에서 나올 수 있는 공룡 풀 (FN-MAIN-003: 알 등급과 같은 등급의 공룡). 카탈로그 순서 그대로.
+     * 부화(HatchEggUseCase)와 상점 확률 공개(GetHatchOddsUseCase)가 이 함수 하나를 함께 쓴다.
+     */
+    fun speciesPool(catalog: List<DinosaurSpecies>, grade: EggGrade): List<DinosaurSpecies> =
+        catalog.filter { it.grade == grade }
 }

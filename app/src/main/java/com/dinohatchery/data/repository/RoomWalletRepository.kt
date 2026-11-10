@@ -16,6 +16,8 @@ class RoomWalletRepository @Inject constructor(
 
     override val wallet: Flow<Wallet> = walletDao.observe().filterNotNull().map { it.toDomain() }
 
+    override suspend fun get(): Wallet? = walletDao.get()?.toDomain()
+
     override suspend fun earn(amount: CurrencyAmount) {
         when (amount.currency) {
             Currency.GOLD -> walletDao.addGold(amount.amount)

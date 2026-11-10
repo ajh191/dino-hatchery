@@ -12,6 +12,9 @@ interface WalletRepository {
     /** 초기 데이터 시드 전에는 아무것도 내보내지 않는다. */
     val wallet: Flow<Wallet>
 
+    /** 지금 잔액. 시드 전이면 null. 트랜잭션 안에서 읽으면 같은 트랜잭션의 쓰기가 반영된 값이다. */
+    suspend fun get(): Wallet?
+
     suspend fun earn(amount: CurrencyAmount)
 
     /** 잔액이 모자라면 아무것도 바꾸지 않고 false. 재화는 절대 음수가 되지 않는다. */

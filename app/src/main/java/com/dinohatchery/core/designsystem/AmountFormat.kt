@@ -17,3 +17,12 @@ fun formatMeters(meters: Double): String =
     DecimalFormat("#,##0.#", DecimalFormatSymbols(Locale.KOREA))
         .apply { roundingMode = RoundingMode.HALF_UP }
         .format(meters)
+
+/**
+ * 확률(%) 숫자: 소수점 아래 두 자리까지, 뒤의 0 은 뺀다(반올림 HALF_UP). 100/14 → "7.14", 100/11 → "9.09", 20.0 → "20".
+ * "%" 기호는 strings.xml 에서 붙인다.
+ */
+fun formatPercent(percent: Double): String =
+    DecimalFormat("#,##0.##", DecimalFormatSymbols(Locale.KOREA))
+        .apply { roundingMode = RoundingMode.HALF_UP }
+        .format(percent)

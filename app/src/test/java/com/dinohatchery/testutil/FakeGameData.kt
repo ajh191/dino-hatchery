@@ -54,6 +54,9 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
     /** true 면 최고 기록 저장이 예외를 던진다(정산 롤백 검증용). */
     var failRecordSubmit = false
 
+    /** true 면 알 추가가 예외를 던진다(구매 롤백 검증용: 재화만 빠지고 알이 없는 일이 없어야 한다). */
+    var failEggAdd = false
+
     /** 부화대 저장 횟수 (디바운스 검증용). */
     var incubatorSaveCount = 0
         private set
@@ -96,6 +99,8 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
     val walletRepository = object : WalletRepository {
         override val wallet: Flow<Wallet> = walletState
 
+        override suspend fun get(): Wallet? = walletState.value
+
         override suspend fun earn(amount: CurrencyAmount) {
             walletState.value = walletState.value.let {
                 when (amount.currency) {
@@ -125,6 +130,7 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         override suspend fun get(eggId: Long): Egg? = eggsState.value.firstOrNull { it.eggId == eggId }
 
         override suspend fun add(grade: EggGrade, colorVariant: Int, source: EggSource, acquiredAt: Long): Long {
+            check(!failEggAdd) { "알 저장 실패(테스트)" }
             val egg = Egg(nextEggId++, grade, colorVariant, source, acquiredAt)
             eggsState.value = eggsState.value + egg
             return egg.eggId

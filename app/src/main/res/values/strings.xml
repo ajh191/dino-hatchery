@@ -154,6 +154,50 @@
     <string name="action_retry">다시하기</string>
     <string name="action_to_lobby">로비로</string>
 
+    <!-- 4.0 상점 / 탐험 세그먼트 -->
+    <string name="shop_segment_shop">상점</string>
+    <string name="shop_segment_expedition">탐험</string>
+    <string name="screen_expedition">탐험하기</string>
+
+    <!-- 4.1.1 알 상자 -->
+    <string name="shop_egg_section_title">알 상자</string>
+    <string name="shop_egg_section_desc">알을 사서 부화시켜 보세요! 실제 돈은 쓰지 않아요.</string>
+    <string name="shop_egg_taps">%1$s번 두드리면 태어나요</string>
+    <string name="shop_egg_pool">%1$s 공룡 %2$s종 중 한 마리가 나와요</string>
+    <string name="cd_shop_buy_with_gold">골드 %2$s개로 %1$s 사기</string>
+    <string name="cd_shop_buy_with_diamond">다이아 %2$s개로 %1$s 사기</string>
+    <string name="shop_price_or">또는</string>
+    <string name="action_view_odds">나올 수 있는 공룡 보기</string>
+
+    <!-- 확률 공개 (명세 9절) -->
+    <string name="odds_title">%1$s에서 나올 수 있는 공룡</string>
+    <string name="odds_summary">%1$s종 모두 똑같은 확률로 나와요. 한 마리마다 %2$s%%예요.</string>
+    <string name="odds_refund_gold">이미 있는 공룡이 나오면 골드 %1$s개를 돌려받아요.</string>
+    <string name="odds_refund_diamond">이미 있는 공룡이 나오면 다이아 %1$s개를 돌려받아요.</string>
+    <string name="odds_owned_progress">모은 공룡 %1$s / %2$s마리</string>
+    <string name="odds_chance">%1$s%%</string>
+    <string name="odds_owned_badge">모았어요</string>
+    <string name="cd_odds_row_owned">%1$s. 나올 확률 %2$s퍼센트. 이미 모은 공룡이에요</string>
+    <string name="cd_odds_row_new">%1$s. 나올 확률 %2$s퍼센트. 아직 만나지 못했어요</string>
+
+    <!-- 구매 확인 / 결과 팝업 -->
+    <string name="shop_confirm_title">%1$s을 살까요?</string>
+    <string name="shop_confirm_gold">골드 %1$s개를 써요.\n사고 나면 %2$s개가 남아요.</string>
+    <string name="shop_confirm_diamond">다이아 %1$s개를 써요.\n사고 나면 %2$s개가 남아요.</string>
+    <string name="action_buy">살래요</string>
+    <string name="action_later">다음에 할게요</string>
+    <string name="shop_not_enough_gold_title">골드가 조금 모자라요!</string>
+    <string name="shop_not_enough_diamond_title">다이아가 조금 모자라요!</string>
+    <string name="shop_not_enough_gold_message">골드 %1$s개가 더 있어야 해요.\n미니게임에서 골드를 모아 보세요!</string>
+    <string name="shop_not_enough_diamond_message">다이아 %1$s개가 더 있어야 해요.\n미니게임에서 골드를 모으면 골드로 살 수 있는 알도 있어요!</string>
+    <string name="action_go_minigame">미니게임 하러 가기</string>
+    <string name="shop_purchased_title">%1$s을 샀어요!</string>
+    <string name="shop_purchased_place_message">부화대가 비어 있어요. 지금 바로 올려 볼까요?</string>
+    <string name="shop_purchased_busy_message">내 알 목록에 넣었어요!\n지금 부화 중인 알을 다 깨면 올릴 수 있어요.</string>
+    <string name="action_place_on_incubator">부화대에 올리기</string>
+    <string name="shop_purchase_failed_title">앗, 사지 못했어요</string>
+    <string name="shop_purchase_failed_message">골드와 다이아는 그대로 있어요. 다시 해 볼까요?</string>
+
     <!-- 도감 컬렉션 보상 이름 (GameConfig.Collections 의 id 와 1:1) -->
     <string name="collection_triassic_explorer">트라이아스기 탐험가</string>
     <string name="collection_jurassic_explorer">쥐라기 탐험가</string>

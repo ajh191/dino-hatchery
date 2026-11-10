@@ -25,6 +25,15 @@ class AmountFormatTest {
     }
 
     @Test
+    fun `확률은 소수 두 자리까지 반올림하고 뒤의 0은 뺀다`() {
+        assertEquals("7.14", formatPercent(100.0 / 14))
+        assertEquals("9.09", formatPercent(100.0 / 11))
+        assertEquals("20", formatPercent(100.0 / 5))
+        assertEquals("33.33", formatPercent(100.0 / 3))
+        assertEquals("0.13", formatPercent(0.125))
+    }
+
+    @Test
     fun `카탈로그의 모든 몸길이가 짧은 숫자로 보인다`() {
         TestCatalog.all.flatMap { listOfNotNull(it.lengthM, it.lengthMaxM) }.forEach { meters ->
             val text = formatMeters(meters)

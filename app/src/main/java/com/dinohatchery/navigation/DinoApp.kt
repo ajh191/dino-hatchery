@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -81,12 +82,18 @@ fun DinoAppContent(
     }
 }
 
+/** 테스트에서 하단 탭을 찾을 때 쓰는 태그. 상점의 [상점] 세그먼트처럼 같은 글자의 선택 버튼과 구분한다. */
+const val BOTTOM_BAR_TAG = "bottom_bar"
+
 @Composable
 private fun DinoBottomBar(
     currentTab: TopLevelDestination,
     onTabSelected: (TopLevelDestination) -> Unit,
 ) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.testTag(BOTTOM_BAR_TAG),
+    ) {
         TopLevelDestination.entries.forEach { tab ->
             val label = stringResource(tab.labelRes)
             NavigationBarItem(

@@ -19,6 +19,7 @@ class DinoAppViewModelTest {
 
     private class FakeWalletRepository : WalletRepository {
         override val wallet = MutableSharedFlow<Wallet>(replay = 1)
+        override suspend fun get(): Wallet? = wallet.replayCache.lastOrNull()
         override suspend fun earn(amount: CurrencyAmount) = Unit
         override suspend fun spend(amount: CurrencyAmount): Boolean = false
     }

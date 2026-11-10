@@ -3,6 +3,8 @@ package com.dinohatchery.navigation
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -25,8 +27,9 @@ class DinoAppNavigationTest {
 
     private fun str(@StringRes id: Int) = composeRule.activity.getString(id)
 
+    /** 하단 탭만 찾는다(상점의 [상점] 세그먼트도 같은 글자의 선택 버튼이다). */
     private fun tab(@StringRes label: Int) =
-        composeRule.onNode(hasText(str(label)) and isSelectable())
+        composeRule.onNode(hasText(str(label)) and isSelectable() and hasAnyAncestor(hasTestTag(BOTTOM_BAR_TAG)))
 
     private fun assertScreen(@StringRes title: Int) {
         composeRule.onAllNodesWithText(str(title))[0].assertIsDisplayed()

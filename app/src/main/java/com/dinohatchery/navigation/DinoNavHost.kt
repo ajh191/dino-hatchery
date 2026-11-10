@@ -41,7 +41,11 @@ fun DinoNavHost(
         miniGameScreen(onOpenRunner = navController::navigateToRunner)
         // 결과 팝업의 [로비로]·시작 전 뒤로 가기 → 로비(미니게임 탭)로 돌아간다.
         runnerScreen(onExit = { navController.navigateUp() })
-        shopScreen()
+        shopScreen(
+            onGoMiniGame = { navController.navigateToTopLevel(TopLevelDestination.MINIGAME) },
+            // [부화대에 올리기] 뒤에는 부화장 탭으로 간다 → 방금 올린 알을 바로 두드릴 수 있다.
+            onGoHatchery = { navController.navigateToTopLevel(TopLevelDestination.HATCHERY) },
+        )
         // navigateUp 은 시작 화면에서 더 뒤로 가지 않아 뒤로 가기 연타에도 안전하다.
         settingsScreen(onBackClick = { navController.navigateUp() })
     }

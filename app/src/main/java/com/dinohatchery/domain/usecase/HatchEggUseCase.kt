@@ -7,6 +7,7 @@ import com.dinohatchery.data.repository.EggRepository
 import com.dinohatchery.data.repository.IncubatorRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
 import com.dinohatchery.data.repository.TransactionRunner
+import com.dinohatchery.domain.logic.HatchingEngine
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.HatchResult
@@ -44,7 +45,7 @@ class HatchEggUseCase @Inject constructor(
         if (incubator == null || incubator.eggId != eggId || grade == null) return HatchResult.NoEgg
         if (incubator.remainingTaps > 0) return HatchResult.NotReady
 
-        val pool = catalog.filter { it.grade == grade }
+        val pool = HatchingEngine.speciesPool(catalog, grade)
         check(pool.isNotEmpty()) { "$grade 등급 공룡이 카탈로그에 없어요" }
         val species = pool[random.nextInt(pool.size)]
 
