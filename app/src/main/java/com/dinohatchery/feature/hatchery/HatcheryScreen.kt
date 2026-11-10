@@ -122,6 +122,7 @@ fun HatcheryContent(
             egg != null -> IncubatorEggSection(
                 egg = egg,
                 isHatching = uiState.isHatching,
+                hatchFailed = uiState.hatchFailed,
                 feedbackState = feedbackState,
                 onTap = { x, y -> onEvent(HatcheryUiEvent.EggTapped(x, y)) },
                 modifier = Modifier.weight(1f),
@@ -172,6 +173,7 @@ fun HatcheryContent(
 private fun IncubatorEggSection(
     egg: IncubatorEggUi,
     isHatching: Boolean,
+    hatchFailed: Boolean,
     feedbackState: EggTapFeedbackState,
     onTap: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -206,7 +208,7 @@ private fun IncubatorEggSection(
                 .aspectRatio(EGG_ASPECT_RATIO),
         )
         Text(
-            text = stringResource(hintRes(egg, isHatching)),
+            text = stringResource(hintRes(egg, isHatching, hatchFailed)),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -214,8 +216,11 @@ private fun IncubatorEggSection(
     }
 }
 
-private fun hintRes(egg: IncubatorEggUi, isHatching: Boolean): Int = when {
-    isHatching || egg.progress.isComplete -> R.string.hatch_hint_hatching
+private fun hintRes(egg: IncubatorEggUi, isHatching: Boolean, hatchFailed: Boolean): Int = when {
+    isHatching -> R.string.hatch_hint_hatching
+    // 부화 처리가 실패해 100% 에서 기다리는 알: 다시 두드리면 다시 부화한다(D-112).
+    hatchFailed -> R.string.hatch_hint_retry
+    egg.progress.isComplete -> R.string.hatch_hint_hatching
     egg.progress.doneTaps == 0 -> R.string.hatch_hint_start
     egg.crackStage == CrackStage.CRACK_2 -> R.string.hatch_hint_crack_2
     egg.crackStage == CrackStage.CRACK_1 -> R.string.hatch_hint_crack_1
@@ -278,6 +283,23 @@ private fun HatcheryLegendaryPreview() {
                 colorVariant = 0,
                 progress = HatchProgress(totalTaps = 10_000, remainingTaps = 1_200),
             ),
+        ),
+    )
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun HatcheryHatchFailedPreview() {
+    HatcheryPreview(
+        HatcheryUiState(
+            isLoading = false,
+            incubatorEgg = IncubatorEggUi(
+                eggId = 1,
+                grade = EggGrade.RARE,
+                colorVariant = 1,
+                progress = HatchProgress(totalTaps = 500, remainingTaps = 0),
+            ),
+            hatchFailed = true,
         ),
     )
 }

@@ -3,6 +3,8 @@ package com.dinohatchery.feature.hatchery
 import app.cash.turbine.test
 import com.dinohatchery.core.haptic.HapticType
 import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.data.repository.DinosaurCatalogRepository
+import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
 import com.dinohatchery.domain.usecase.HatchEggUseCase
@@ -17,6 +19,7 @@ import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
 import com.dinohatchery.testutil.TestCatalog
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -38,6 +41,7 @@ import org.junit.Test
  * - 메모리 탭은 300ms 디바운스 / ON_STOP 에 저장 → 재실행해도 진행률 유지
  * - 1초에 10회 초과 탭은 무시
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class HatcheryViewModelTest {
 
     @get:Rule
@@ -51,7 +55,26 @@ class HatcheryViewModelTest {
     /** 결정해 둔 공룡: 일반 풀 0번 = 에오랍토르(신규). */
     private val random = FixedRandom(0)
 
-    private fun newViewModel() = HatcheryViewModel(
+    /** 처음 [failures] 번은 카탈로그 읽기에 실패한다 → 부화 처리 실패를 흉내 낸다. */
+    private class FlakyCatalog(var failures: Int) : DinosaurCatalogRepository {
+        private val real = FakeCatalogRepository()
+        var attempts = 0
+            private set
+
+        override suspend fun getAll(): List<DinosaurSpecies> {
+            attempts++
+            if (failures > 0) {
+                failures--
+                error("카탈로그 읽기 실패(테스트)")
+            }
+            return real.getAll()
+        }
+
+        override suspend fun get(id: String): DinosaurSpecies? = real.get(id)
+        override suspend fun getByGrade(grade: EggGrade): List<DinosaurSpecies> = real.getByGrade(grade)
+    }
+
+    private fun newViewModel(catalog: DinosaurCatalogRepository = FakeCatalogRepository()) = HatcheryViewModel(
         incubatorRepository = data.incubatorRepository,
         eggRepository = data.eggRepository,
         tapEgg = TapEggUseCase(clock),
@@ -61,7 +84,7 @@ class HatcheryViewModelTest {
             incubatorRepository = data.incubatorRepository,
             eggRepository = data.eggRepository,
             ownedDinosaurRepository = data.ownedDinosaurRepository,
-            catalogRepository = FakeCatalogRepository(),
+            catalogRepository = catalog,
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, clock, random),
             clock = clock,
             random = random,
@@ -245,6 +268,73 @@ class HatcheryViewModelTest {
 
         assertNotNull(vm.uiState.value.hatchResult)
         assertEquals(1, data.ownedCount(TestCatalog.pool(EggGrade.COMMON)[0].id))
+    }
+
+    @Test
+    fun `부화 처리에 실패해도 100퍼센트에서 멈추지 않고 다시 두드리면 부화한다`() = runTest {
+        val catalog = FlakyCatalog(failures = 1)
+        val vm = newViewModel(catalog)
+        subscribe(vm)
+
+        repeat(100) { vm.tap(); clock.advance(100) }
+        advanceUntilIdle()
+
+        // 실패: 결과 팝업 없이 다 깬 알이 남고 "한 번 더 두드려 주세요" 안내.
+        var state = vm.uiState.value
+        assertNull(state.hatchResult)
+        assertFalse(state.isHatching)
+        assertTrue(state.hatchFailed)
+        assertEquals(0, state.incubatorEgg!!.remainingTaps)
+        assertEquals(0, dbRemaining) // 진행(0)은 저장돼 있어 앱을 다시 켜도 이어서 부화한다
+        assertEquals(0, data.ownedCount("eoraptor"))
+
+        vm.tap()
+        advanceUntilIdle()
+
+        state = vm.uiState.value
+        assertEquals("eoraptor", state.hatchResult!!.species.id)
+        assertFalse(state.hatchFailed)
+        assertNull(state.incubatorEgg)
+        assertEquals(1, data.ownedCount("eoraptor"))
+        assertEquals(2, catalog.attempts)
+        assertEquals(1, sound.played.count { it == SoundEffect.Hatch })
+    }
+
+    @Test
+    fun `실패가 이어지면 두드릴 때마다 한 번씩만 다시 하고 공룡은 한 마리만 태어난다`() = runTest {
+        val catalog = FlakyCatalog(failures = 3)
+        val vm = newViewModel(catalog)
+        subscribe(vm)
+        repeat(100) { vm.tap(); clock.advance(100) }
+        advanceUntilIdle()
+        assertEquals(1, catalog.attempts) // 저절로 되풀이하지 않는다
+
+        repeat(2) { vm.tap(); advanceUntilIdle() } // 2·3번째 시도도 실패
+        assertEquals(3, catalog.attempts)
+        assertTrue(vm.uiState.value.hatchFailed)
+
+        vm.tap()
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.hatchResult)
+
+        // 결과 팝업이 떠 있는 동안 더 두드려도 다시 부화하지 않는다.
+        repeat(3) { vm.tap(); advanceUntilIdle() }
+        assertEquals(4, catalog.attempts)
+        assertEquals(1, data.ownedCount("eoraptor"))
+    }
+
+    @Test
+    fun `같은 알이 DB 쪽에서 100퍼센트가 되면 저절로 부화한다`() = runTest {
+        // 앞으로 자동 망치 정산(FN-MAIN-004)처럼 화면 밖에서 알을 다 깨는 경우.
+        val vm = newViewModel()
+        subscribe(vm)
+        repeat(5) { vm.tap() }
+
+        data.incubatorState.value = data.incubatorState.value!!.copy(remainingTaps = 0)
+        advanceUntilIdle()
+
+        assertNotNull(vm.uiState.value.hatchResult)
+        assertEquals(1, data.ownedCount("eoraptor"))
     }
 
     @Test

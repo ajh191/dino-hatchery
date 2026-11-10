@@ -69,6 +69,8 @@ class HatcheryViewModel @Inject constructor(
         val isEggSheetOpen: Boolean = false,
         val isHatching: Boolean = false,
         val hatchResult: HatchResult.Hatched? = null,
+        /** 부화 처리에 실패한 알. 부화대 알이 이 알일 때만 "다시 두드려 주세요" 를 보여 준다. */
+        val hatchFailedEggId: Long? = null,
     )
 
     private val screen = MutableStateFlow(ScreenState())
@@ -92,6 +94,7 @@ class HatcheryViewModel @Inject constructor(
             isEggSheetOpen = s.isEggSheetOpen,
             isHatching = s.isHatching,
             hatchResult = s.hatchResult,
+            hatchFailed = egg != null && egg.eggId == s.hatchFailedEggId,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -121,10 +124,10 @@ class HatcheryViewModel @Inject constructor(
     private suspend fun onIncubatorChanged(incubator: Incubator) {
         val eggId = incubator.eggId
         val grade = incubator.grade
+        val current = incubatorEgg.value
         incubatorEgg.value = if (eggId == null || grade == null || incubator.totalTaps <= 0) {
             null
         } else {
-            val current = incubatorEgg.value
             val dbRemaining = incubator.remainingTaps.coerceIn(0, incubator.totalTaps)
             if (current?.eggId == eggId) {
                 // 같은 알: 메모리가 DB 보다 앞서 있을 수 있으니 더 많이 깬 쪽을 따른다.
@@ -140,20 +143,30 @@ class HatcheryViewModel @Inject constructor(
         }
         screen.update { it.copy(isLoaded = true) }
 
-        // 결정: 100% 인데 부화 처리 전에 앱이 꺼졌던 알은 다시 열었을 때 이어서 부화한다.
-        incubatorEgg.value?.let { if (it.progress.isComplete) startHatch(it.eggId) }
+        // 결정: 100% 인데 부화 처리 전에 앱이 꺼졌던 알은 다시 열었을 때 이어서 부화한다(D-052).
+        // 이미 100% 로 보고 있던 같은 알이면 저절로 다시 시작하지 않는다(D-112): 부화 중에 저장한 진행(0)이
+        // 실패 뒤에 늦게 흘러와도 재시도가 생기지 않는다. 다시 시도는 아이가 알을 두드릴 때만.
+        val egg = incubatorEgg.value ?: return
+        val wasComplete = current != null && current.eggId == egg.eggId && current.progress.isComplete
+        if (egg.progress.isComplete && !wasComplete) startHatch(egg.eggId)
     }
 
     private fun onEggTapped(x: Float, y: Float) {
         val egg = incubatorEgg.value ?: return
-        if (screen.value.isHatching) return
-        val result = tapEgg(egg.progress)
-        if (result !is TapResult.Applied) return // 속도 제한·이미 100%: 아무 반응도 하지 않는다.
-
-        val outcome = result.outcome
-        incubatorEgg.value = egg.copy(progress = outcome.after)
-        playTapFeedback(outcome, x, y)
-        if (outcome.hatched) startHatch(egg.eggId) else scheduleSave()
+        val s = screen.value
+        // 결과 팝업이 떠 있는 동안(부화대가 비워지기 직전 포함)의 탭은 무시한다.
+        if (s.isHatching || s.hatchResult != null) return
+        when (val result = tapEgg(egg.progress)) {
+            TapResult.RateLimited -> Unit // 아무 반응도 하지 않는다.
+            // 결정(D-112): 다 깬 알을 두드리면 부화를 다시 시도한다 → 부화 처리가 실패해도 100% 에서 멈추지 않는다.
+            TapResult.AlreadyComplete -> startHatch(egg.eggId)
+            is TapResult.Applied -> {
+                val outcome = result.outcome
+                incubatorEgg.value = egg.copy(progress = outcome.after)
+                playTapFeedback(outcome, x, y)
+                if (outcome.hatched) startHatch(egg.eggId) else scheduleSave()
+            }
+        }
     }
 
     private fun playTapFeedback(outcome: TapOutcome, x: Float, y: Float) {
@@ -190,21 +203,35 @@ class HatcheryViewModel @Inject constructor(
         }
     }
 
+    /**
+     * 부화 처리. 한 번에 하나만 돈다.
+     * 결정(D-112): 실패하면(저장·카탈로그 오류 등) 알은 100% 로 남고 "한 번 더 두드려 주세요" 안내를 띄운다.
+     * 자동으로 되풀이하지 않는다 → 고장이 계속돼도 끝없이 재시도하지 않고, 아이가 두드릴 때마다 한 번씩만 다시 한다.
+     */
     private fun startHatch(eggId: Long) {
         if (screen.value.isHatching) return
         saveJob?.cancel()
-        screen.update { it.copy(isHatching = true, isEggSheetOpen = false) }
+        screen.update { it.copy(isHatching = true, isEggSheetOpen = false, hatchFailedEggId = null) }
         viewModelScope.launch {
             val result = runCatching {
                 // HatchEggUseCase 는 DB 의 남은 탭이 0 일 때만 부화시키므로 메모리 진행을 먼저 저장한다.
                 saveHatchProgress(eggId, 0)
                 hatchEgg(eggId)
             }.getOrNull()
-            if (result is HatchResult.Hatched) {
+            val hatched = result as? HatchResult.Hatched
+            if (hatched != null) {
                 soundManager.play(SoundEffect.Hatch)
                 hapticManager.perform(HapticType.HATCH)
             }
-            screen.update { it.copy(isHatching = false, hatchResult = result as? HatchResult.Hatched) }
+            screen.update {
+                it.copy(
+                    isHatching = false,
+                    // 늦게 끝난 시도가 이미 떠 있는 결과 팝업을 지우지 않는다.
+                    hatchResult = hatched ?: it.hatchResult,
+                    // NoEgg(이미 부화했거나 다른 알로 바뀜)는 부화대 흐름이 곧 바른 상태로 바꿔 주므로 실패로 보지 않는다.
+                    hatchFailedEggId = if (hatched == null && result != HatchResult.NoEgg) eggId else null,
+                )
+            }
         }
     }
 

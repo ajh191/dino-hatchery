@@ -42,6 +42,7 @@
     <string name="hatch_hint_crack_1">금이 갔어요! 조금만 더!</string>
     <string name="hatch_hint_crack_2">곧 태어나요!</string>
     <string name="hatch_hint_hatching">알이 깨지고 있어요!</string>
+    <string name="hatch_hint_retry">알을 한 번 더 톡 두드려 주세요!</string>
     <string name="cd_tappable_egg">%1$s. 두드려서 깨 보세요. 남은 탭 %2$s, 전체 %3$s</string>
     <string name="cd_hatch_gauge">부화 진행</string>
     <string name="incubator_empty_title">부화대가 비어 있어요</string>

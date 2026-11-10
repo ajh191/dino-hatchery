@@ -29,6 +29,8 @@ data class HatcheryUiState(
     val isHatching: Boolean = false,
     /** 부화 결과 팝업 (1.3.1). null 이면 닫혀 있다. */
     val hatchResult: HatchResult.Hatched? = null,
+    /** 부화대 알의 부화 처리가 실패했다 → 알을 다시 두드리면 다시 시도한다(D-112). */
+    val hatchFailed: Boolean = false,
 ) {
     /** 1.2.1: 부화대가 비어 있을 때만 알을 올릴 수 있다. */
     val canPlaceEgg: Boolean get() = !isLoading && incubatorEgg == null && !isHatching
