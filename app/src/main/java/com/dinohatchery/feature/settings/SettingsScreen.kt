@@ -1,19 +1,58 @@
 package com.dinohatchery.feature.settings
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.dinohatchery.R
+import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoBackTopBar
-import com.dinohatchery.core.designsystem.component.ScreenPlaceholder
+import com.dinohatchery.domain.model.GameSettings
 import kotlinx.serialization.Serializable
 
 /** 5.0 시스템 / 설정 (상단 우측 톱니 아이콘으로 진입, 하단 탭 없음). */
@@ -28,9 +67,57 @@ fun NavGraphBuilder.settingsScreen(onBackClick: () -> Unit) {
     composable<SettingsRoute> { SettingsScreen(onBackClick = onBackClick) }
 }
 
-/** 탭 밖 화면이라 자체 상단 바(뒤로 가기)를 가진다. */
+/** 테스트에서 설정 스위치를 찾을 때 쓰는 태그. */
+object SettingsTags {
+    const val BGM = "settings_bgm"
+    const val SFX = "settings_sfx"
+    const val VIBRATION = "settings_vibration"
+    const val NOTIFICATION = "settings_notification"
+}
+
+/**
+ * 5.1 환경 설정 (FN-SYS-002). 탭 밖 화면이라 자체 상단 바(뒤로 가기)를 가진다.
+ * 5.2 계정 관리(부모님 확인 게이트 뒤)는 다음 단계에서 이 아래에 붙인다.
+ */
 @Composable
 fun SettingsScreen(
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.onEvent(SettingsUiEvent.PermissionResult)
+    }
+    val currentLauncher by rememberUpdatedState(permissionLauncher)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.permissionRequests.collect {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    currentLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+    }
+    // 기기 설정에서 알림을 켜고 돌아왔으면 안내를 지운다.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onEvent(SettingsUiEvent.ScreenResumed)
+    }
+
+    SettingsContent(
+        uiState = uiState,
+        onEvent = viewModel::onEvent,
+        onBackClick = onBackClick,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun SettingsContent(
+    uiState: SettingsUiState,
+    onEvent: (SettingsUiEvent) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -44,15 +131,210 @@ fun SettingsScreen(
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        ScreenPlaceholder(
-            title = stringResource(R.string.screen_settings),
-            modifier = Modifier.padding(padding),
+        val settings = uiState.settings ?: return@Scaffold // 불러오기 전에는 비워 둔다(D-014 와 같은 이유).
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = DinoDimens.SpaceL, vertical = DinoDimens.SpaceM),
+            verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
+        ) {
+            SectionTitle(stringResource(R.string.settings_section_sound))
+            SettingCard(
+                iconRes = R.drawable.ic_music,
+                title = stringResource(R.string.settings_bgm),
+                checked = settings.bgmEnabled,
+                onCheckedChange = { onEvent(SettingsUiEvent.BgmEnabledChanged(it)) },
+                tag = SettingsTags.BGM,
+            ) {
+                VolumeSlider(
+                    label = stringResource(R.string.settings_bgm),
+                    value = uiState.bgmVolume,
+                    enabled = settings.bgmEnabled,
+                    onValueChange = { onEvent(SettingsUiEvent.BgmVolumeChanged(it)) },
+                    onValueChangeFinished = { onEvent(SettingsUiEvent.BgmVolumeChangeFinished) },
+                )
+            }
+            SettingCard(
+                iconRes = R.drawable.ic_sound,
+                title = stringResource(R.string.settings_sfx),
+                checked = settings.sfxEnabled,
+                onCheckedChange = { onEvent(SettingsUiEvent.SfxEnabledChanged(it)) },
+                tag = SettingsTags.SFX,
+            ) {
+                VolumeSlider(
+                    label = stringResource(R.string.settings_sfx),
+                    value = uiState.sfxVolume,
+                    enabled = settings.sfxEnabled,
+                    onValueChange = { onEvent(SettingsUiEvent.SfxVolumeChanged(it)) },
+                    onValueChangeFinished = { onEvent(SettingsUiEvent.SfxVolumeChangeFinished) },
+                )
+            }
+
+            SectionTitle(
+                text = stringResource(R.string.settings_section_etc),
+                modifier = Modifier.padding(top = DinoDimens.SpaceS),
+            )
+            SettingCard(
+                iconRes = R.drawable.ic_vibration,
+                title = stringResource(R.string.settings_vibration),
+                description = stringResource(R.string.settings_vibration_desc),
+                checked = settings.vibrationEnabled,
+                onCheckedChange = { onEvent(SettingsUiEvent.VibrationEnabledChanged(it)) },
+                tag = SettingsTags.VIBRATION,
+            )
+            SettingCard(
+                iconRes = R.drawable.ic_bell,
+                title = stringResource(R.string.settings_notification),
+                description = stringResource(R.string.settings_notification_desc),
+                checked = settings.notificationEnabled,
+                onCheckedChange = { onEvent(SettingsUiEvent.NotificationEnabledChanged(it)) },
+                tag = SettingsTags.NOTIFICATION,
+            ) {
+                if (uiState.notificationBlocked) {
+                    Text(
+                        text = stringResource(R.string.settings_notification_blocked),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge,
+        modifier = modifier.semantics { heading() },
+    )
+}
+
+/**
+ * 아이콘 + 이름(+ 설명) + "켜짐/꺼짐" + 스위치. 줄 전체를 눌러도 바뀐다(작은 스위치를 정확히 누르지 않아도 됨).
+ * [extra] 는 스위치 줄 아래에 붙는 내용(음량 슬라이더, 안내 문구).
+ */
+@Composable
+private fun SettingCard(
+    @DrawableRes iconRes: Int,
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    tag: String,
+    description: String? = null,
+    extra: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = DinoDimens.SpaceL, vertical = DinoDimens.SpaceS),
+            verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = DinoDimens.MinTouchTarget)
+                    .testTag(tag)
+                    .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
+            ) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(DinoDimens.IconLarge),
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS)) {
+                    Text(text = title, style = MaterialTheme.typography.titleMedium)
+                    if (description != null) {
+                        Text(
+                            text = description,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                // 스위치 모양만으로는 켜졌는지 헷갈릴 수 있어 글자로도 알려 준다. 스위치 상태는 TalkBack 이 읽는다.
+                Text(
+                    text = stringResource(if (checked) R.string.settings_state_on else R.string.settings_state_off),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+                Switch(checked = checked, onCheckedChange = null)
+            }
+            extra?.invoke(this)
+        }
+    }
+}
+
+/** 음량 0~100% (10% 단위). 꺼져 있으면 흐리게 보이고 움직일 수 없다. */
+@Composable
+private fun VolumeSlider(
+    label: String,
+    value: Float,
+    enabled: Boolean,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+) {
+    val description = stringResource(R.string.cd_volume, label)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_volume),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            enabled = enabled,
+            steps = VOLUME_STEPS,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { contentDescription = description },
         )
     }
 }
 
-@Preview(showBackground = true)
+/** 0 과 1 사이 눈금 9개 → 10% 단위. */
+private const val VOLUME_STEPS = 9
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
-private fun SettingsScreenPreview() {
-    DinoTheme { SettingsScreen(onBackClick = {}) }
+private fun SettingsContentPreview() {
+    DinoTheme {
+        SettingsContent(
+            uiState = SettingsUiState(settings = GameSettings()),
+            onEvent = {},
+            onBackClick = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun SettingsContentOffPreview() {
+    DinoTheme {
+        SettingsContent(
+            uiState = SettingsUiState(
+                settings = GameSettings(bgmEnabled = false, sfxVolume = 0.3f, vibrationEnabled = false),
+                notificationBlocked = true,
+            ),
+            onEvent = {},
+            onBackClick = {},
+        )
+    }
 }

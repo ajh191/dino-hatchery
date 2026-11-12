@@ -5,6 +5,7 @@ import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.Reward
 import com.dinohatchery.domain.model.Wallet
 
@@ -24,6 +25,25 @@ data class EggBoxUi(
             )
         }
     }
+}
+
+/** 4.1.2 상점에서 파는 가속 아이템 하나. 가격은 GameConfig 가 정한다. */
+data class BoostItemShopUi(
+    val type: ItemType,
+    val price: CurrencyAmount,
+) {
+    companion object {
+        /** 자동 망치·부화 물약. 부화 망치는 팔지 않는다(D-018). */
+        val ALL: List<BoostItemShopUi> = GameConfig.ItemPrice.FOR_SALE.map { type ->
+            BoostItemShopUi(type = type, price = requireNotNull(GameConfig.ItemPrice.forType(type)))
+        }
+    }
+}
+
+/** 상점 안에서 바로 보여 줄 곳. 다른 화면에서 상점으로 올 때 함께 넘긴다. */
+enum class ShopFocus {
+    /** 4.1.2 가속 아이템 목록 (부화장의 "상점에서 구매할까요?" → [상점에 가기]). */
+    BOOST_ITEMS,
 }
 
 /** 확률 공개 목록의 공룡 한 마리. 결정: 확률 공개가 우선이라 아직 못 만난 공룡도 이름은 보여 주고 그림만 실루엣. */
@@ -57,6 +77,12 @@ sealed interface ShopDialog {
     /** 구매 완료. 부화대가 비어 있으면 [부화대에 올리기] 바로가기가 함께 보인다. */
     data class Purchased(val egg: Egg) : ShopDialog
 
+    /** 4.1.2 가속 아이템 구매 확인. */
+    data class ConfirmItemPurchase(val type: ItemType, val price: CurrencyAmount) : ShopDialog
+
+    /** 4.1.2 가속 아이템 구매 완료 → [부화장에 가기] 바로가기. */
+    data class ItemPurchased(val type: ItemType) : ShopDialog
+
     /** 저장에 실패해서 사지 못했다(재화도 그대로). */
     data object PurchaseFailed : ShopDialog
 }
@@ -78,6 +104,9 @@ data class ShopUiState(
     val isBusy: Boolean = false,
     /** 부화대가 비어 있다 → 구매 완료 팝업에 [부화대에 올리기] 바로가기. */
     val isIncubatorEmpty: Boolean = false,
+    val boostItems: List<BoostItemShopUi> = BoostItemShopUi.ALL,
+    /** 가속 아이템 보유 수량. 불러오기 전에는 비어 있다(수량 문구를 숨긴다). */
+    val items: Map<ItemType, Int> = emptyMap(),
 ) {
     val isLoading: Boolean get() = wallet == null
 
@@ -99,6 +128,12 @@ sealed interface ShopUiEvent {
 
     data class OpenOdds(val grade: EggGrade) : ShopUiEvent
     data object DismissOdds : ShopUiEvent
+
+    /** 4.1.2 가속 아이템의 가격 버튼. 살 수 있으면 확인 팝업, 모자라면 재화 부족 팝업. */
+    data class BuyItemClicked(val type: ItemType) : ShopUiEvent
+
+    /** 아이템 구매 완료 팝업의 [부화장에 가기]. */
+    data object GoHatchery : ShopUiEvent
 }
 
 /** ViewModel → 화면 일회성 이동. */

@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -40,9 +42,12 @@ import com.dinohatchery.core.designsystem.component.ScreenPlaceholder
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
+import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.Reward
 import com.dinohatchery.domain.model.Wallet
+import com.dinohatchery.feature.shop.component.BoostItemCard
 import com.dinohatchery.feature.shop.component.EggBoxCard
+import com.dinohatchery.feature.shop.component.HatchHammerNoteCard
 import com.dinohatchery.feature.shop.component.HatchOddsSheet
 import com.dinohatchery.feature.shop.component.ShopDialogHost
 import kotlinx.serialization.Serializable
@@ -56,13 +61,24 @@ data object ShopRoute
 
 /**
  * @param onGoMiniGame 재화 부족 팝업의 [미니게임 하러 가기].
- * @param onGoHatchery 산 알을 부화대에 올린 뒤 부화장 탭으로.
+ * @param onGoHatchery 산 알을 부화대에 올린 뒤 / 아이템 구매 후 [부화장에 가기] → 부화장 탭으로.
+ * @param focusRequest 다른 화면이 요청한 "바로 보여 줄 곳"(예: 가속 아이템). 읽을 때마다 최신 값.
+ * @param onFocusHandled 요청한 곳으로 옮긴 뒤 부른다(같은 요청을 두 번 처리하지 않게).
  */
 fun NavGraphBuilder.shopScreen(
     onGoMiniGame: () -> Unit,
     onGoHatchery: () -> Unit,
+    focusRequest: () -> ShopFocus? = { null },
+    onFocusHandled: () -> Unit = {},
 ) {
-    composable<ShopRoute> { ShopScreen(onGoMiniGame = onGoMiniGame, onGoHatchery = onGoHatchery) }
+    composable<ShopRoute> {
+        ShopScreen(
+            onGoMiniGame = onGoMiniGame,
+            onGoHatchery = onGoHatchery,
+            focus = focusRequest(),
+            onFocusHandled = onFocusHandled,
+        )
+    }
 }
 
 @Composable
@@ -70,11 +86,25 @@ fun ShopScreen(
     onGoMiniGame: () -> Unit,
     onGoHatchery: () -> Unit,
     modifier: Modifier = Modifier,
+    focus: ShopFocus? = null,
+    onFocusHandled: () -> Unit = {},
     viewModel: ShopViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // 탐험(FN-SHOP-003)이 생기기 전까지 세그먼트는 화면에만 의미 있는 상태라 ViewModel 에 두지 않는다.
     var segment by rememberSaveable { mutableStateOf(ShopSegment.SHOP) }
+    val listState = rememberLazyListState()
+
+    // FN-MAIN-004: 부화장 "상점에서 구매할까요?" → [상점에 가기] 로 오면 가속 아이템 목록을 바로 보여 준다.
+    val currentOnFocusHandled by rememberUpdatedState(onFocusHandled)
+    LaunchedEffect(focus) {
+        if (focus == null) return@LaunchedEffect
+        segment = ShopSegment.SHOP
+        when (focus) {
+            ShopFocus.BOOST_ITEMS -> listState.scrollToItem(ShopListIndex.boostItemsHeader(uiState.eggBoxes.size))
+        }
+        currentOnFocusHandled()
+    }
 
     val currentOnGoHatchery by rememberUpdatedState(onGoHatchery)
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -97,6 +127,7 @@ fun ShopScreen(
             viewModel.onEvent(ShopUiEvent.DismissDialog)
             onGoMiniGame()
         },
+        listState = listState,
         modifier = modifier,
     )
 }
@@ -109,6 +140,7 @@ fun ShopContent(
     onEvent: (ShopUiEvent) -> Unit,
     onGoMiniGame: () -> Unit,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         ShopSegmentRow(
@@ -119,7 +151,12 @@ fun ShopContent(
                 .padding(horizontal = DinoDimens.SpaceL, vertical = DinoDimens.SpaceM),
         )
         when (segment) {
-            ShopSegment.SHOP -> EggShop(uiState = uiState, onEvent = onEvent, modifier = Modifier.weight(1f))
+            ShopSegment.SHOP -> ShopList(
+                uiState = uiState,
+                onEvent = onEvent,
+                listState = listState,
+                modifier = Modifier.weight(1f),
+            )
             // FN-SHOP-003 탐험대 파견은 P2 단계에서 만든다.
             ShopSegment.EXPEDITION -> ScreenPlaceholder(
                 title = stringResource(R.string.screen_expedition),
@@ -138,6 +175,8 @@ fun ShopContent(
             isIncubatorEmpty = uiState.isIncubatorEmpty,
             onConfirmPurchase = { onEvent(ShopUiEvent.ConfirmPurchase) },
             onPlaceOnIncubator = { onEvent(ShopUiEvent.PlaceOnIncubator) },
+            onGoHatchery = { onEvent(ShopUiEvent.GoHatchery) },
+            itemCount = { uiState.items[it] },
             onGoMiniGame = onGoMiniGame,
             onDismiss = { onEvent(ShopUiEvent.DismissDialog) },
         )
@@ -173,31 +212,33 @@ private fun ShopSegmentRow(
     }
 }
 
-/** 4.1.1 알 상자 3종. 가속 아이템(4.1.2)·광고 보상(4.1.3)은 P1 단계에서 이 목록 아래에 붙인다. */
+/** 상점 목록의 항목 순서: [알 상자 제목] [알 상자 × N] [가속 아이템 제목] [아이템 × M] [부화 망치 안내]. */
+internal object ShopListIndex {
+    fun boostItemsHeader(eggBoxCount: Int): Int = 1 + eggBoxCount
+}
+
+/**
+ * 4.1.1 알 상자 3종 + 4.1.2 가속 아이템(자동 망치·부화 물약) + 부화 망치 안내.
+ * 광고 보상(4.1.3)은 P1 단계에서 이 목록 아래에 붙인다.
+ */
 @Composable
-private fun EggShop(
+private fun ShopList(
     uiState: ShopUiState,
     onEvent: (ShopUiEvent) -> Unit,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
+        state = listState,
         contentPadding = PaddingValues(start = DinoDimens.SpaceL, end = DinoDimens.SpaceL, bottom = DinoDimens.SpaceXL),
         verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceL),
     ) {
         item(key = "egg_header") {
-            Column(verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS)) {
-                Text(
-                    text = stringResource(R.string.shop_egg_section_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = stringResource(R.string.shop_egg_section_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            SectionHeader(
+                title = stringResource(R.string.shop_egg_section_title),
+                description = stringResource(R.string.shop_egg_section_desc),
+            )
         }
         items(uiState.eggBoxes, key = { it.grade.name }) { box ->
             EggBoxCard(
@@ -208,8 +249,45 @@ private fun EggShop(
                 onViewOdds = { onEvent(ShopUiEvent.OpenOdds(box.grade)) },
             )
         }
+        item(key = BOOST_ITEMS_HEADER_KEY) {
+            SectionHeader(
+                title = stringResource(R.string.shop_item_section_title),
+                description = stringResource(R.string.shop_item_section_desc),
+                modifier = Modifier.padding(top = DinoDimens.SpaceM),
+            )
+        }
+        items(uiState.boostItems, key = { "item_${it.type.name}" }) { item ->
+            BoostItemCard(
+                item = item,
+                owned = uiState.items[item.type],
+                affordable = uiState.canAfford(item.price),
+                onBuy = { onEvent(ShopUiEvent.BuyItemClicked(item.type)) },
+            )
+        }
+        item(key = "hatch_hammer_note") {
+            HatchHammerNoteCard(owned = uiState.items[ItemType.HATCH_HAMMER])
+        }
     }
 }
+
+@Composable
+private fun SectionHeader(title: String, description: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** 테스트에서 가속 아이템 제목을 찾을 때 쓰는 키. */
+const val BOOST_ITEMS_HEADER_KEY = "boost_items_header"
 
 // ─── 미리보기 (가짜 UiState) ───
 
@@ -265,6 +343,26 @@ private fun ShopPurchasedPreview() {
             ),
         ),
     )
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun ShopBoostItemsPreview() {
+    DinoTheme {
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = ShopListIndex.boostItemsHeader(3))
+        ShopContent(
+            uiState = ShopUiState(
+                wallet = Wallet(gold = 1_000, diamond = 50),
+                odds = PreviewOdds,
+                items = mapOf(ItemType.AUTO_HAMMER to 0, ItemType.POTION to 1, ItemType.HATCH_HAMMER to 2),
+            ),
+            segment = ShopSegment.SHOP,
+            onSegmentSelected = {},
+            onEvent = {},
+            onGoMiniGame = {},
+            listState = listState,
+        )
+    }
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)

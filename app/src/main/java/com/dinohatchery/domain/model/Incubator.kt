@@ -16,6 +16,27 @@ data class Incubator(
 ) {
     val isEmpty: Boolean get() = eggId == null
 
+    /** 부화 중인 알의 진행 + 자동 망치 상태. 부화대가 비어 있으면 null. */
+    fun progressSnapshot(): IncubatorProgress? {
+        if (eggId == null || totalTaps <= 0) return null
+        val start = autoHammerStartAt
+        val end = autoHammerEndAt
+        return IncubatorProgress(
+            progress = HatchProgress(totalTaps = totalTaps, remainingTaps = remainingTaps.coerceIn(0, totalTaps)),
+            autoHammer = if (start != null && end != null && end >= start) AutoHammerWindow(start, end) else null,
+            settledAt = lastSettledAt,
+        )
+    }
+
+    /** 같은 알에 [state] 를 반영한 부화대. */
+    fun withProgress(state: IncubatorProgress): Incubator = copy(
+        totalTaps = state.progress.totalTaps,
+        remainingTaps = state.progress.remainingTaps,
+        autoHammerStartAt = state.autoHammer?.startAt,
+        autoHammerEndAt = state.autoHammer?.endAt,
+        lastSettledAt = state.settledAt,
+    )
+
     companion object {
         fun empty(now: Long): Incubator = Incubator(
             eggId = null,

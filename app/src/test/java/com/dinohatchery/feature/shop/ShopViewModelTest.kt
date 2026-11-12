@@ -7,22 +7,19 @@ import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.Incubator
+import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.Reward
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.domain.usecase.BuyEggUseCase
+import com.dinohatchery.domain.usecase.BuyItemUseCase
 import com.dinohatchery.domain.usecase.GetHatchOddsUseCase
-import com.dinohatchery.domain.usecase.GrantRewardUseCase
-import com.dinohatchery.domain.usecase.HatchEggUseCase
 import com.dinohatchery.domain.usecase.PlaceEggUseCase
-import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
-import com.dinohatchery.domain.usecase.TapEggUseCase
-import com.dinohatchery.feature.hatchery.HatcheryViewModel
 import com.dinohatchery.testutil.FakeCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
-import com.dinohatchery.testutil.FakeHapticManager
 import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.newHatcheryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -51,8 +48,10 @@ class ShopViewModelTest {
         walletRepository = data.walletRepository,
         incubatorRepository = data.incubatorRepository,
         ownedDinosaurRepository = data.ownedDinosaurRepository,
+        itemRepository = data.itemRepository,
         getHatchOdds = GetHatchOddsUseCase(FakeCatalogRepository()),
         buyEgg = BuyEggUseCase(data.transactionRunner, data.walletRepository, data.eggRepository, data.clock, random),
+        buyItem = BuyItemUseCase(data.transactionRunner, data.walletRepository, data.itemRepository),
         placeEgg = PlaceEggUseCase(data.transactionRunner, data.incubatorRepository, data.eggRepository, data.clock),
         soundManager = sound,
     )
@@ -205,25 +204,10 @@ class ShopViewModelTest {
 
     @Test
     fun `완료 기준 - 산 알이 부화장 화면의 보유 알 목록에 나타난다`() = runTest {
-        val hatchery = HatcheryViewModel(
-            incubatorRepository = data.incubatorRepository,
-            eggRepository = data.eggRepository,
-            tapEgg = TapEggUseCase(data.clock),
-            saveHatchProgress = SaveHatchProgressUseCase(data.transactionRunner, data.incubatorRepository),
-            hatchEgg = HatchEggUseCase(
-                transactionRunner = data.transactionRunner,
-                incubatorRepository = data.incubatorRepository,
-                eggRepository = data.eggRepository,
-                ownedDinosaurRepository = data.ownedDinosaurRepository,
-                catalogRepository = FakeCatalogRepository(),
-                grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, random),
-                clock = data.clock,
-                random = random,
-            ),
-            placeEgg = PlaceEggUseCase(data.transactionRunner, data.incubatorRepository, data.eggRepository, data.clock),
-            soundManager = FakeSoundManager(),
-            hapticManager = FakeHapticManager(),
+        val hatchery = newHatcheryViewModel(
+            data = data,
             applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
+            random = random,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { hatchery.uiState.collect {} }
         assertEquals(listOf(2L), hatchery.uiState.value.inventoryEggs.map { it.eggId })
@@ -248,5 +232,64 @@ class ShopViewModelTest {
 
         vm.onEvent(ShopUiEvent.DismissOdds)
         assertNull(vm.uiState.value.openOdds)
+    }
+
+    // ─── 4.1.2 가속 아이템 ───
+
+    @Test
+    fun `상점은 자동 망치와 부화 물약을 팔고 보유 수량을 보여 준다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        val state = vm.uiState.value
+        assertEquals(listOf(ItemType.AUTO_HAMMER, ItemType.POTION), state.boostItems.map { it.type })
+        assertEquals(CurrencyAmount(Currency.GOLD, 800), state.boostItems[0].price)
+        assertEquals(1, state.items[ItemType.POTION])
+    }
+
+    @Test
+    fun `가속 아이템 구매 - 확인 팝업 후 골드가 빠지고 수량이 늘고 부화장으로 갈 수 있다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        vm.onEvent(ShopUiEvent.BuyItemClicked(ItemType.AUTO_HAMMER))
+        assertEquals(
+            ShopDialog.ConfirmItemPurchase(ItemType.AUTO_HAMMER, CurrencyAmount(Currency.GOLD, 800)),
+            vm.uiState.value.dialog,
+        )
+
+        vm.effects.test {
+            vm.onEvent(ShopUiEvent.ConfirmPurchase)
+            assertEquals(ShopDialog.ItemPurchased(ItemType.AUTO_HAMMER), vm.uiState.value.dialog)
+            assertEquals(200L, data.walletState.value.gold)
+            assertEquals(1, vm.uiState.value.items[ItemType.AUTO_HAMMER])
+            assertTrue(SoundEffect.Coin in sound.played)
+
+            vm.onEvent(ShopUiEvent.GoHatchery)
+            assertEquals(ShopEffect.NavigateToHatchery, awaitItem())
+            assertNull(vm.uiState.value.dialog)
+        }
+    }
+
+    @Test
+    fun `가속 아이템 골드가 모자라면 확인 없이 재화 부족 팝업`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        vm.onEvent(ShopUiEvent.BuyItemClicked(ItemType.POTION)) // 1,200 > 1,000
+
+        assertEquals(ShopDialog.NotEnough(CurrencyAmount(Currency.GOLD, 1_200), shortfall = 200), vm.uiState.value.dialog)
+        assertEquals(1, data.itemsState.value[ItemType.POTION])
+    }
+
+    @Test
+    fun `부화 망치는 상점에서 살 수 없다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        vm.onEvent(ShopUiEvent.BuyItemClicked(ItemType.HATCH_HAMMER))
+
+        assertNull(vm.uiState.value.dialog)
+        assertEquals(1_000L, data.walletState.value.gold)
     }
 }

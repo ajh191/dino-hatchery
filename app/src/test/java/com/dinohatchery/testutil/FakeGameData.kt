@@ -3,6 +3,7 @@ package com.dinohatchery.testutil
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
+import com.dinohatchery.core.sound.BgmTrack
 import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.asset.DinosaurCatalogParser
@@ -252,8 +253,20 @@ class FixedRandom(private val index: Int) : Random() {
 
 class FakeSoundManager : SoundManager {
     val played = mutableListOf<SoundEffect>()
+    val previewed = mutableListOf<Pair<SoundEffect, Float>>()
+    var bgm: BgmTrack? = null
+        private set
+
     override fun play(effect: SoundEffect) {
         played += effect
+    }
+
+    override fun preview(effect: SoundEffect, volume: Float) {
+        previewed += effect to volume
+    }
+
+    override fun setBgm(track: BgmTrack) {
+        bgm = track
     }
 }
 

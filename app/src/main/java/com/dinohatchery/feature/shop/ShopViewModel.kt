@@ -6,14 +6,18 @@ import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.IncubatorRepository
+import com.dinohatchery.data.repository.ItemRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
 import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.domain.model.BuyEggResult
+import com.dinohatchery.domain.model.BuyItemResult
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.HatchOdds
+import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.domain.usecase.BuyEggUseCase
+import com.dinohatchery.domain.usecase.BuyItemUseCase
 import com.dinohatchery.domain.usecase.GetHatchOddsUseCase
 import com.dinohatchery.domain.usecase.PlaceEggUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,6 +42,8 @@ import javax.inject.Inject
  * → 구매 완료 팝업 → (부화대가 비어 있으면) [부화대에 올리기] → [PlaceEggUseCase] → 부화장 탭.
  * 모자라면 재화 부족 팝업 → [미니게임 하러 가기].
  *
+ * 가속 아이템 (4.1.2): 가격 버튼 → 구매 확인 팝업 → [BuyItemUseCase] → 구매 완료 팝업 → [부화장에 가기].
+ *
  * 화면에서 본 잔액은 안내용일 뿐이고, 실제로 살 수 있는지는 트랜잭션 안의 조건부 차감이 정한다.
  */
 @HiltViewModel
@@ -45,8 +51,10 @@ class ShopViewModel @Inject constructor(
     walletRepository: WalletRepository,
     incubatorRepository: IncubatorRepository,
     ownedDinosaurRepository: OwnedDinosaurRepository,
+    itemRepository: ItemRepository,
     getHatchOdds: GetHatchOddsUseCase,
     private val buyEgg: BuyEggUseCase,
+    private val buyItem: BuyItemUseCase,
     private val placeEgg: PlaceEggUseCase,
     private val soundManager: SoundManager,
 ) : ViewModel() {
@@ -82,8 +90,9 @@ class ShopViewModel @Inject constructor(
         wallet,
         incubatorRepository.incubator.map { it.isEmpty }.onStart { emit(false) },
         oddsUi,
+        itemRepository.items.onStart { emit(emptyMap()) },
         screen,
-    ) { wallet, incubatorEmpty, odds, s ->
+    ) { wallet, incubatorEmpty, odds, items, s ->
         ShopUiState(
             wallet = wallet,
             odds = odds,
@@ -91,6 +100,7 @@ class ShopViewModel @Inject constructor(
             dialog = s.dialog,
             isBusy = s.isBusy,
             isIncubatorEmpty = incubatorEmpty,
+            items = items,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -113,7 +123,43 @@ class ShopViewModel @Inject constructor(
             ShopUiEvent.PlaceOnIncubator -> onPlaceOnIncubator()
             is ShopUiEvent.OpenOdds -> screen.update { it.copy(oddsSheetGrade = event.grade) }
             ShopUiEvent.DismissOdds -> screen.update { it.copy(oddsSheetGrade = null) }
+            is ShopUiEvent.BuyItemClicked -> onBuyItemClicked(event.type)
+            ShopUiEvent.GoHatchery -> onGoHatchery()
         }
+    }
+
+    private fun onBuyItemClicked(type: ItemType) {
+        val s = screen.value
+        if (s.isBusy || s.dialog != null) return
+        val price = GameConfig.ItemPrice.forType(type) ?: return // 부화 망치는 팔지 않는다.
+        val current = wallet.value ?: return
+        val dialog = if (current.canAfford(price)) {
+            ShopDialog.ConfirmItemPurchase(type, price)
+        } else {
+            ShopDialog.NotEnough(price, current.shortfallFor(price))
+        }
+        screen.update { it.copy(dialog = dialog) }
+    }
+
+    private fun onConfirmItemPurchase(confirm: ShopDialog.ConfirmItemPurchase) {
+        screen.update { it.copy(isBusy = true) }
+        viewModelScope.launch {
+            val dialog = when (val result = runCatching { buyItem(confirm.type) }.getOrNull()) {
+                is BuyItemResult.Purchased -> {
+                    soundManager.play(SoundEffect.Coin)
+                    ShopDialog.ItemPurchased(result.type)
+                }
+                is BuyItemResult.NotEnough -> ShopDialog.NotEnough(result.price, result.shortfall)
+                null -> ShopDialog.PurchaseFailed
+            }
+            screen.update { it.copy(isBusy = false, dialog = dialog) }
+        }
+    }
+
+    private fun onGoHatchery() {
+        if (screen.value.dialog !is ShopDialog.ItemPurchased) return
+        screen.update { it.copy(dialog = null) }
+        viewModelScope.launch { _effects.send(ShopEffect.NavigateToHatchery) }
     }
 
     private fun onBuyClicked(grade: EggGrade, currency: Currency) {
@@ -132,8 +178,13 @@ class ShopViewModel @Inject constructor(
 
     private fun onConfirmPurchase() {
         val s = screen.value
-        val confirm = s.dialog as? ShopDialog.ConfirmPurchase ?: return
         if (s.isBusy) return // "살게요" 연타 → 한 번만 산다.
+        val itemConfirm = s.dialog as? ShopDialog.ConfirmItemPurchase
+        if (itemConfirm != null) {
+            onConfirmItemPurchase(itemConfirm)
+            return
+        }
+        val confirm = s.dialog as? ShopDialog.ConfirmPurchase ?: return
         screen.update { it.copy(isBusy = true) }
         viewModelScope.launch {
             val dialog = when (val result = runCatching { buyEgg(confirm.grade, confirm.price.currency) }.getOrNull()) {

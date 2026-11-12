@@ -6,11 +6,6 @@ import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggGrade
-import com.dinohatchery.domain.usecase.GrantRewardUseCase
-import com.dinohatchery.domain.usecase.HatchEggUseCase
-import com.dinohatchery.domain.usecase.PlaceEggUseCase
-import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
-import com.dinohatchery.domain.usecase.TapEggUseCase
 import com.dinohatchery.testutil.FakeCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeHapticManager
@@ -18,6 +13,7 @@ import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
 import com.dinohatchery.testutil.TestCatalog
+import com.dinohatchery.testutil.newHatcheryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -74,25 +70,13 @@ class HatcheryViewModelTest {
         override suspend fun getByGrade(grade: EggGrade): List<DinosaurSpecies> = real.getByGrade(grade)
     }
 
-    private fun newViewModel(catalog: DinosaurCatalogRepository = FakeCatalogRepository()) = HatcheryViewModel(
-        incubatorRepository = data.incubatorRepository,
-        eggRepository = data.eggRepository,
-        tapEgg = TapEggUseCase(clock),
-        saveHatchProgress = SaveHatchProgressUseCase(data.transactionRunner, data.incubatorRepository),
-        hatchEgg = HatchEggUseCase(
-            transactionRunner = data.transactionRunner,
-            incubatorRepository = data.incubatorRepository,
-            eggRepository = data.eggRepository,
-            ownedDinosaurRepository = data.ownedDinosaurRepository,
-            catalogRepository = catalog,
-            grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, clock, random),
-            clock = clock,
-            random = random,
-        ),
-        placeEgg = PlaceEggUseCase(data.transactionRunner, data.incubatorRepository, data.eggRepository, clock),
-        soundManager = sound,
-        hapticManager = haptic,
+    private fun newViewModel(catalog: DinosaurCatalogRepository = FakeCatalogRepository()) = newHatcheryViewModel(
+        data = data,
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
+        catalog = catalog,
+        random = random,
+        sound = sound,
+        haptic = haptic,
     )
 
     /** uiState 는 구독자가 있어야 흐른다. */

@@ -1,5 +1,9 @@
 package com.dinohatchery.feature.hatchery
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -38,11 +43,14 @@ import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.HatchProgress
+import com.dinohatchery.domain.model.ItemType
+import com.dinohatchery.feature.hatchery.component.BoostItemSlots
 import com.dinohatchery.feature.hatchery.component.EggInventorySheet
 import com.dinohatchery.feature.hatchery.component.EggTapFeedbackState
 import com.dinohatchery.feature.hatchery.component.EmptyIncubator
 import com.dinohatchery.feature.hatchery.component.HatchProgressPanel
 import com.dinohatchery.feature.hatchery.component.HatchResultDialog
+import com.dinohatchery.feature.hatchery.component.HatcheryDialogHost
 import com.dinohatchery.feature.hatchery.component.TappableEgg
 import com.dinohatchery.feature.hatchery.component.rememberEggTapFeedbackState
 import kotlinx.serialization.Serializable
@@ -51,22 +59,42 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object HatcheryRoute
 
+/**
+ * @param onOpenShop 빈 부화대의 [상점에 가기] → 상점 탭.
+ * @param onOpenShopItems 아이템 0개 팝업의 [상점에 가기] → 상점 탭의 가속 아이템 목록.
+ * @param onOpenMiniGame 부화 망치 0개 팝업의 [미니게임 하러 가기] → 미니게임 탭.
+ */
 fun NavGraphBuilder.hatcheryScreen(
     onOpenDexDetail: (speciesId: String) -> Unit,
     onOpenShop: () -> Unit,
+    onOpenShopItems: () -> Unit,
+    onOpenMiniGame: () -> Unit,
 ) {
-    composable<HatcheryRoute> { HatcheryScreen(onOpenDexDetail = onOpenDexDetail, onOpenShop = onOpenShop) }
+    composable<HatcheryRoute> {
+        HatcheryScreen(
+            onOpenDexDetail = onOpenDexDetail,
+            onOpenShop = onOpenShop,
+            onOpenShopItems = onOpenShopItems,
+            onOpenMiniGame = onOpenMiniGame,
+        )
+    }
 }
 
 @Composable
 fun HatcheryScreen(
     onOpenDexDetail: (speciesId: String) -> Unit,
     onOpenShop: () -> Unit,
+    onOpenShopItems: () -> Unit,
+    onOpenMiniGame: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HatcheryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val feedbackState = rememberEggTapFeedbackState()
+
+    // FN-SYS-002: 알림 권한은 처음 필요한 순간(자동 망치 사용)에 ViewModel 이 요청한다. 결과는 설정 화면에서 보여 준다.
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val currentLauncher by rememberUpdatedState(permissionLauncher)
 
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
@@ -74,9 +102,24 @@ fun HatcheryScreen(
             viewModel.effects.collect { effect ->
                 when (effect) {
                     is HatcheryEffect.TapAccepted -> feedbackState.onTapAccepted(effect.x, effect.y, effect.strong)
+                    is HatcheryEffect.AutoHammerHit -> feedbackState.onAutoHammerHit(effect.strong)
+                    HatcheryEffect.BoostApplied -> feedbackState.onBoostApplied()
                 }
             }
         }
+    }
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.permissionRequests.collect {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    currentLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+    }
+    // FN-MAIN-004: 화면이 보이면 자동 망치 오프라인 경과분을 정산하고 초당 5탭 연출을 시작한다.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        viewModel.onEvent(HatcheryUiEvent.ScreenStarted)
     }
     // FN-SYS-001: 앱이 백그라운드로 가거나 다른 탭으로 이동하면 메모리 탭을 바로 저장한다.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
@@ -92,6 +135,14 @@ fun HatcheryScreen(
             onOpenDexDetail(speciesId)
         },
         onOpenShop = onOpenShop,
+        onOpenShopItems = {
+            viewModel.onEvent(HatcheryUiEvent.DismissDialog)
+            onOpenShopItems()
+        },
+        onOpenMiniGame = {
+            viewModel.onEvent(HatcheryUiEvent.DismissDialog)
+            onOpenMiniGame()
+        },
         modifier = modifier,
     )
 }
@@ -104,6 +155,8 @@ fun HatcheryContent(
     /** 부화 결과 팝업의 [도감에서 보기]: 방금 태어난 공룡의 도감 상세로 간다. */
     onViewInDex: (speciesId: String) -> Unit,
     onOpenShop: () -> Unit,
+    onOpenShopItems: () -> Unit,
+    onOpenMiniGame: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -119,14 +172,23 @@ fun HatcheryContent(
         when {
             uiState.isLoading -> Box(Modifier.weight(1f))
 
-            egg != null -> IncubatorEggSection(
-                egg = egg,
-                isHatching = uiState.isHatching,
-                hatchFailed = uiState.hatchFailed,
-                feedbackState = feedbackState,
-                onTap = { x, y -> onEvent(HatcheryUiEvent.EggTapped(x, y)) },
-                modifier = Modifier.weight(1f),
-            )
+            egg != null -> {
+                IncubatorEggSection(
+                    egg = egg,
+                    isHatching = uiState.isHatching,
+                    hatchFailed = uiState.hatchFailed,
+                    feedbackState = feedbackState,
+                    onTap = { x, y -> onEvent(HatcheryUiEvent.EggTapped(x, y)) },
+                    modifier = Modifier.weight(1f),
+                )
+                // 1.1.3 가속 도구 슬롯 (FN-MAIN-004)
+                BoostItemSlots(
+                    counts = uiState.items,
+                    autoHammerSecondsLeft = egg.autoHammerSecondsLeft,
+                    enabled = uiState.canUseItems,
+                    onItemClick = { onEvent(HatcheryUiEvent.ItemClicked(it)) },
+                )
+            }
 
             else -> EmptyIncubator(
                 hasEggs = uiState.inventoryEggs.isNotEmpty(),
@@ -152,6 +214,18 @@ fun HatcheryContent(
             canPlaceEgg = uiState.canPlaceEgg,
             onPlaceEgg = { onEvent(HatcheryUiEvent.PlaceEgg(it)) },
             onDismiss = { onEvent(HatcheryUiEvent.DismissEggSheet) },
+        )
+    }
+
+    uiState.dialog?.let { dialog ->
+        HatcheryDialogHost(
+            dialog = dialog,
+            confirmTaps = uiState.confirmItemTaps,
+            remainingTaps = uiState.incubatorEgg?.remainingTaps ?: 0,
+            onConfirmUse = { onEvent(HatcheryUiEvent.ConfirmUseItem) },
+            onGoShop = onOpenShopItems,
+            onGoMiniGame = onOpenMiniGame,
+            onDismiss = { onEvent(HatcheryUiEvent.DismissDialog) },
         )
     }
 
@@ -189,24 +263,31 @@ private fun IncubatorEggSection(
         HatchProgressPanel(grade = egg.grade, progress = egg.progress, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.weight(GAP_WEIGHT))
         GradeBadge(grade = egg.grade, label = eggLabel)
-        TappableEgg(
-            grade = egg.grade,
-            colorVariant = egg.colorVariant,
-            crackStage = egg.crackStage,
-            feedbackState = feedbackState,
-            contentDescription = stringResource(
-                R.string.cd_tappable_egg,
-                eggLabel,
-                formatAmount(egg.remainingTaps.toLong()),
-                formatAmount(egg.totalTaps.toLong()),
-            ),
-            onTap = onTap,
-            enabled = !isHatching,
+        // 결정: 폭 상한은 바깥 Box 가, 비율은 알이 맡는다. 알에 바로 fillMaxWidth 를 걸면 폭이 고정돼서
+        // 세로가 모자랄 때(가속 도구 슬롯이 생긴 작은 화면) 알이 줄지 못하고 뱃지·안내 문구 위로 넘친다.
+        Box(
             modifier = Modifier
                 .fillMaxWidth(EGG_WIDTH_FRACTION)
-                .weight(EGG_WEIGHT, fill = false)
-                .aspectRatio(EGG_ASPECT_RATIO),
-        )
+                .weight(EGG_WEIGHT, fill = false),
+            contentAlignment = Alignment.Center,
+        ) {
+            TappableEgg(
+                grade = egg.grade,
+                colorVariant = egg.colorVariant,
+                crackStage = egg.crackStage,
+                feedbackState = feedbackState,
+                contentDescription = stringResource(
+                    R.string.cd_tappable_egg,
+                    eggLabel,
+                    formatAmount(egg.remainingTaps.toLong()),
+                    formatAmount(egg.totalTaps.toLong()),
+                ),
+                onTap = onTap,
+                enabled = !isHatching,
+                autoHammerActive = egg.isAutoHammerActive && !egg.progress.isComplete,
+                modifier = Modifier.aspectRatio(EGG_ASPECT_RATIO),
+            )
+        }
         Text(
             text = stringResource(hintRes(egg, isHatching, hatchFailed)),
             style = MaterialTheme.typography.titleMedium,
@@ -221,6 +302,8 @@ private fun hintRes(egg: IncubatorEggUi, isHatching: Boolean, hatchFailed: Boole
     // 부화 처리가 실패해 100% 에서 기다리는 알: 다시 두드리면 다시 부화한다(D-112).
     hatchFailed -> R.string.hatch_hint_retry
     egg.progress.isComplete -> R.string.hatch_hint_hatching
+    // FN-MAIN-004: 자동 망치가 두드리는 동안은 그 사실을 알려 준다.
+    egg.isAutoHammerActive -> R.string.hatch_hint_auto_hammer
     egg.progress.doneTaps == 0 -> R.string.hatch_hint_start
     egg.crackStage == CrackStage.CRACK_2 -> R.string.hatch_hint_crack_2
     egg.crackStage == CrackStage.CRACK_1 -> R.string.hatch_hint_crack_1
@@ -250,9 +333,13 @@ private fun HatcheryPreview(uiState: HatcheryUiState) {
             onEvent = {},
             onViewInDex = {},
             onOpenShop = {},
+            onOpenShopItems = {},
+            onOpenMiniGame = {},
         )
     }
 }
+
+private val PreviewItems = mapOf(ItemType.AUTO_HAMMER to 1, ItemType.POTION to 1, ItemType.HATCH_HAMMER to 0)
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 640)
 @Composable
@@ -267,6 +354,25 @@ private fun HatcheryIncubatingPreview() {
                 progress = HatchProgress(totalTaps = 100, remainingTaps = 58),
             ),
             inventoryEggs = PreviewInventory,
+            items = PreviewItems,
+        ),
+    )
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun HatcheryAutoHammerPreview() {
+    HatcheryPreview(
+        HatcheryUiState(
+            isLoading = false,
+            incubatorEgg = IncubatorEggUi(
+                eggId = 1,
+                grade = EggGrade.RARE,
+                colorVariant = 2,
+                progress = HatchProgress(totalTaps = 500, remainingTaps = 260),
+                autoHammerSecondsLeft = 45,
+            ),
+            items = PreviewItems,
         ),
     )
 }

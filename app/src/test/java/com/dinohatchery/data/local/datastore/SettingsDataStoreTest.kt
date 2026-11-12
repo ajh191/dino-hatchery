@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -43,6 +44,17 @@ class SettingsDataStoreTest {
         assertFalse(settings.bgmEnabled)
         assertFalse(settings.vibrationEnabled)
         assertEquals(0.3f, settings.sfxVolume, 0f)
+    }
+
+    @Test
+    fun `알림 권한을 물어봤는지는 처음엔 false 이고 기록하면 true 다`() = runTest {
+        val store = newStore()
+        assertFalse(store.notificationPermissionAsked.first())
+
+        store.setNotificationPermissionAsked()
+
+        assertTrue(store.notificationPermissionAsked.first())
+        assertEquals(GameSettings(), store.settings.first()) // 사용자 설정은 그대로
     }
 
     @Test

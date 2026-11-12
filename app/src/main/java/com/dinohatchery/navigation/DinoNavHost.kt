@@ -1,6 +1,8 @@
 package com.dinohatchery.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -14,6 +16,7 @@ import com.dinohatchery.feature.minigame.lobby.miniGameScreen
 import com.dinohatchery.feature.minigame.runner.navigateToRunner
 import com.dinohatchery.feature.minigame.runner.runnerScreen
 import com.dinohatchery.feature.settings.settingsScreen
+import com.dinohatchery.feature.shop.ShopFocus
 import com.dinohatchery.feature.shop.shopScreen
 
 /** 앱 전체 내비게이션 그래프. 시작 탭 = 부화장 (명세 4절). */
@@ -22,6 +25,9 @@ fun DinoNavHost(
     navController: NavHostController,
     modifier: Modifier = Modifier,
 ) {
+    // 결정: 상점 탭은 탭마다 상태를 저장·복원하므로(restoreState) 경로 인자로는 "어디를 보여 줄지" 가 전달되지 않는다.
+    // 그래서 요청을 여기 화면 상태로 들고 있다가 상점 화면이 처리하면 지운다.
+    val shopFocusRequest = remember { mutableStateOf<ShopFocus?>(null) }
     NavHost(
         navController = navController,
         startDestination = HatcheryRoute,
@@ -35,6 +41,12 @@ fun DinoNavHost(
                 navController.navigateToDexDetail(speciesId)
             },
             onOpenShop = { navController.navigateToTopLevel(TopLevelDestination.SHOP) },
+            // FN-MAIN-004: 아이템 0개 → "상점에서 구매할까요?" → 상점의 가속 아이템 목록으로.
+            onOpenShopItems = {
+                shopFocusRequest.value = ShopFocus.BOOST_ITEMS
+                navController.navigateToTopLevel(TopLevelDestination.SHOP)
+            },
+            onOpenMiniGame = { navController.navigateToTopLevel(TopLevelDestination.MINIGAME) },
         )
         dexScreen(onOpenDetail = navController::navigateToDexDetail)
         dexDetailScreen(onBackClick = { navController.navigateUp() })
@@ -45,6 +57,8 @@ fun DinoNavHost(
             onGoMiniGame = { navController.navigateToTopLevel(TopLevelDestination.MINIGAME) },
             // [부화대에 올리기] 뒤에는 부화장 탭으로 간다 → 방금 올린 알을 바로 두드릴 수 있다.
             onGoHatchery = { navController.navigateToTopLevel(TopLevelDestination.HATCHERY) },
+            focusRequest = { shopFocusRequest.value },
+            onFocusHandled = { shopFocusRequest.value = null },
         )
         // navigateUp 은 시작 화면에서 더 뒤로 가지 않아 뒤로 가기 연타에도 안전하다.
         settingsScreen(onBackClick = { navController.navigateUp() })

@@ -33,9 +33,28 @@ sealed class SoundEffect(val resourceName: String) {
     data class Roar(val soundRes: String) : SoundEffect(soundRes)
 }
 
-/** 효과음 재생. 효과음 설정이 꺼져 있거나 파일이 없으면 아무 일도 하지 않는다. */
+/** 배경 음악. [resourceName] 은 res/raw 파일 이름(확장자 제외)이다. */
+enum class BgmTrack(val resourceName: String) {
+    /** 부화장·도감·상점 등 메인 화면. */
+    MAIN("bgm_main"),
+
+    /** 미니게임 플레이 화면. */
+    GAME("bgm_game"),
+}
+
+/**
+ * 효과음(SoundPool) + 배경 음악(MediaPlayer). 설정(FN-SYS-002)의 ON/OFF·음량을 따르고,
+ * 파일이 없으면 아무 일도 하지 않는다.
+ */
 interface SoundManager {
+    /** 효과음을 한 번 재생한다. 효과음이 꺼져 있으면 무시한다. */
     fun play(effect: SoundEffect)
+
+    /** 설정 화면의 음량 미리 듣기: 저장된 설정과 상관없이 [volume](0.0~1.0) 으로 한 번 재생한다. */
+    fun preview(effect: SoundEffect, volume: Float)
+
+    /** 지금 화면에 맞는 배경 음악. 같은 곡이면 이어서 튼다. 배경 음악이 꺼져 있거나 앱이 화면 밖이면 멈춰 둔다. */
+    fun setBgm(track: BgmTrack)
 }
 
 /**
@@ -49,6 +68,7 @@ class SoundPoolSoundManager @Inject constructor(
     @param:ApplicationContext private val context: Context,
     settingsRepository: SettingsRepository,
     @ApplicationScope scope: CoroutineScope,
+    private val bgmPlayer: BgmPlayer,
 ) : SoundManager {
 
     @Volatile
@@ -86,6 +106,16 @@ class SoundPoolSoundManager @Inject constructor(
         val sampleId = sampleIdFor(effect.resourceName) ?: return
         if (sampleId in loaded) playLoaded(sampleId) else playWhenLoaded += sampleId
     }
+
+    override fun preview(effect: SoundEffect, volume: Float) {
+        val sampleId = sampleIdFor(effect.resourceName) ?: return
+        val v = volume.coerceIn(0f, 1f)
+        if (sampleId in loaded) {
+            soundPool.play(sampleId, v, v, PRIORITY, NO_LOOP, NORMAL_RATE)
+        }
+    }
+
+    override fun setBgm(track: BgmTrack) = bgmPlayer.setTrack(track)
 
     private fun playLoaded(sampleId: Int) {
         val volume = settings.sfxVolume

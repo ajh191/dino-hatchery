@@ -1,0 +1,59 @@
+package com.dinohatchery.testutil
+
+import com.dinohatchery.core.haptic.HapticManager
+import com.dinohatchery.core.notification.HatchReadyNotificationScheduler
+import com.dinohatchery.core.notification.NotificationPermissionChecker
+import com.dinohatchery.core.sound.SoundManager
+import com.dinohatchery.data.repository.DinosaurCatalogRepository
+import com.dinohatchery.domain.usecase.GrantRewardUseCase
+import com.dinohatchery.domain.usecase.HatchEggUseCase
+import com.dinohatchery.domain.usecase.PlaceEggUseCase
+import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
+import com.dinohatchery.domain.usecase.ScheduleHatchReadyNotificationUseCase
+import com.dinohatchery.domain.usecase.ShouldAskNotificationPermissionUseCase
+import com.dinohatchery.domain.usecase.TapEggUseCase
+import com.dinohatchery.domain.usecase.TickAutoHammerUseCase
+import com.dinohatchery.domain.usecase.UseBoostItemUseCase
+import com.dinohatchery.feature.hatchery.HatcheryViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlin.random.Random
+
+/** 메모리 게임 데이터([data])와 가짜 시스템 서비스로 부화장 ViewModel 을 만든다. */
+fun newHatcheryViewModel(
+    data: FakeGameData,
+    applicationScope: CoroutineScope,
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+    random: Random = FixedRandom(0),
+    sound: SoundManager = FakeSoundManager(),
+    haptic: HapticManager = FakeHapticManager(),
+    settings: FakeSettingsRepository = FakeSettingsRepository(),
+    scheduler: HatchReadyNotificationScheduler = FakeHatchReadyScheduler(),
+    permissionChecker: NotificationPermissionChecker = FakeNotificationPermissionChecker(),
+): HatcheryViewModel {
+    val clock = data.clock
+    return HatcheryViewModel(
+        incubatorRepository = data.incubatorRepository,
+        eggRepository = data.eggRepository,
+        itemRepository = data.itemRepository,
+        tapEgg = TapEggUseCase(clock),
+        tickAutoHammer = TickAutoHammerUseCase(clock),
+        saveHatchProgress = SaveHatchProgressUseCase(data.transactionRunner, data.incubatorRepository),
+        hatchEgg = HatchEggUseCase(
+            transactionRunner = data.transactionRunner,
+            incubatorRepository = data.incubatorRepository,
+            eggRepository = data.eggRepository,
+            ownedDinosaurRepository = data.ownedDinosaurRepository,
+            catalogRepository = catalog,
+            grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, clock, random),
+            clock = clock,
+            random = random,
+        ),
+        placeEgg = PlaceEggUseCase(data.transactionRunner, data.incubatorRepository, data.eggRepository, clock),
+        useBoostItem = UseBoostItemUseCase(data.transactionRunner, data.incubatorRepository, data.itemRepository, clock),
+        scheduleHatchReadyNotification = ScheduleHatchReadyNotificationUseCase(scheduler, settings, clock),
+        shouldAskNotificationPermission = ShouldAskNotificationPermissionUseCase(permissionChecker, settings),
+        soundManager = sound,
+        hapticManager = haptic,
+        applicationScope = applicationScope,
+    )
+}

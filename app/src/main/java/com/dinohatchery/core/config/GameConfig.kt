@@ -73,10 +73,23 @@ object GameConfig {
     /** [FN-MAIN-004] 부화 가속 아이템. */
     object Accelerator {
         /** 자동 망치 지속시간. */
-        const val AUTO_HAMMER_DURATION_MILLIS = 60_000L
+        const val AUTO_HAMMER_DURATION_SECONDS = 60
+        const val AUTO_HAMMER_DURATION_MILLIS = AUTO_HAMMER_DURATION_SECONDS * 1_000L
 
         /** 자동 망치가 1초마다 차감하는 탭 수 (사용자 탭 제한과 별개로 합산). */
         const val AUTO_HAMMER_TAPS_PER_SECOND = 5
+
+        /** 자동 망치 하나가 깎을 수 있는 최대 탭 (60초 × 5 = 300). */
+        const val AUTO_HAMMER_MAX_TAPS = AUTO_HAMMER_DURATION_SECONDS * AUTO_HAMMER_TAPS_PER_SECOND
+
+        /**
+         * 결정: 화면이 켜져 있을 때 자동 망치가 한 번 치는 박자(200ms = 1초에 5번).
+         * 차감 수는 시작 시각부터 흐른 시간으로 계산하므로(AutoHammerEngine) 이 간격은 연출용이다.
+         */
+        const val AUTO_HAMMER_TICK_MILLIS = 1_000L / AUTO_HAMMER_TAPS_PER_SECOND
+
+        /** 아이템을 한 번 쓸 때 줄어드는 수량. */
+        const val ITEMS_PER_USE = 1
 
         /** 부화 물약: 남은 탭의 몇 %를 즉시 차감하는지. */
         const val POTION_REMAINING_PERCENT = 30
@@ -310,6 +323,12 @@ object GameConfig {
     object ItemPrice {
         val AUTO_HAMMER: CurrencyAmount = CurrencyAmount(Currency.GOLD, 800)
         val POTION: CurrencyAmount = CurrencyAmount(Currency.GOLD, 1_200)
+
+        /** 한 번 살 때 받는 수량. */
+        const val PURCHASE_COUNT = 1
+
+        /** 상점에서 파는 가속 아이템 (4.1.2). 선언 순서 = 상점 표시 순서. */
+        val FOR_SALE: List<ItemType> = ItemType.entries.filter { forType(it) != null }
 
         /** 부화 망치는 미니게임·광고 보상 전용이라 판매하지 않는다(null). */
         fun forType(type: ItemType): CurrencyAmount? = when (type) {

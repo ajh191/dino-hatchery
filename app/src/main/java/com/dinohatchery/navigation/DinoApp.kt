@@ -11,7 +11,9 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -29,13 +31,14 @@ import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoMainTopBar
 import com.dinohatchery.domain.model.Wallet
+import com.dinohatchery.feature.minigame.runner.RunnerRoute
 import com.dinohatchery.feature.settings.navigateToSettings
 
 /** 앱 루트. ViewModel 을 연결하고 상태 없는 [DinoAppContent] 에 넘긴다. */
 @Composable
 fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    DinoAppContent(uiState = uiState)
+    DinoAppContent(uiState = uiState, onScreenChanged = viewModel::onScreenChanged)
 }
 
 /**
@@ -46,12 +49,17 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
 fun DinoAppContent(
     uiState: DinoAppUiState,
     navController: NavHostController = rememberNavController(),
+    /** 화면이 바뀔 때 미니게임 플레이 화면인지 알려 준다(배경 음악 곡 선택). */
+    onScreenChanged: (isMiniGamePlay: Boolean) -> Unit = {},
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val currentTab = currentDestination?.topLevelDestination()
     // 첫 프레임(백스택 준비 전)에도 바가 깜빡이지 않도록 null 이면 탭 화면으로 본다.
     val showAppBars = currentDestination == null || currentTab != null
+    val isMiniGamePlay = currentDestination?.hasRoute(RunnerRoute::class) == true
+    val currentOnScreenChanged by rememberUpdatedState(onScreenChanged)
+    LaunchedEffect(isMiniGamePlay) { currentOnScreenChanged(isMiniGamePlay) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

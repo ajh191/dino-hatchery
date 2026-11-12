@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 배경 음악: 이어진 두 음표 (Compose 에서 tint) -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M9,5.5L20,3V16.2A2.8,2.4 0,1 1,18 13.9V7.3L11,8.9V18.2A2.8,2.4 0,1 1,9 15.9Z" />
+</vector>

@@ -7,10 +7,14 @@ import kotlinx.coroutines.flow.Flow
 interface SettingsRepository {
     val settings: Flow<GameSettings>
 
+    /** 알림 권한(Android 13+)을 이미 한 번 물어봤는지 (FN-SYS-002: 처음 필요한 시점에 한 번). */
+    val notificationPermissionAsked: Flow<Boolean>
+
     suspend fun setBgmEnabled(enabled: Boolean)
     suspend fun setBgmVolume(volume: Float)
     suspend fun setSfxEnabled(enabled: Boolean)
     suspend fun setSfxVolume(volume: Float)
     suspend fun setVibrationEnabled(enabled: Boolean)
     suspend fun setNotificationEnabled(enabled: Boolean)
+    suspend fun setNotificationPermissionAsked()
 }

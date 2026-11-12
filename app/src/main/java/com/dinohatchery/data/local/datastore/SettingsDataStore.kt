@@ -37,6 +37,16 @@ class SettingsDataStore @Inject constructor(
             )
         }
 
+    /**
+     * 알림 권한(Android 13+)을 이미 한 번 물어봤는지. 사용자 설정이 아니라 앱이 기억하는 값이다(FN-SYS-002).
+     * 결정: 처음 알림이 필요한 순간(자동 망치 사용)에 한 번만 묻는다. 그 뒤로는 설정 화면의 알림 스위치로만 다시 묻는다.
+     */
+    val notificationPermissionAsked: Flow<Boolean> = dataStore.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { it[Keys.NOTIFICATION_PERMISSION_ASKED] ?: false }
+
+    suspend fun setNotificationPermissionAsked() = put(Keys.NOTIFICATION_PERMISSION_ASKED, true)
+
     suspend fun setBgmEnabled(enabled: Boolean) = put(Keys.BGM_ENABLED, enabled)
 
     suspend fun setBgmVolume(volume: Float) = put(Keys.BGM_VOLUME, volume.coerceVolume())
@@ -62,6 +72,7 @@ class SettingsDataStore @Inject constructor(
         val SFX_VOLUME = floatPreferencesKey("sfx_volume")
         val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
         val NOTIFICATION_ENABLED = booleanPreferencesKey("notification_enabled")
+        val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
     }
 
     companion object {

@@ -45,25 +45,43 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 |---|---|---|
 | `ic_game_runner.xml` | 공룡 발자국 (색 포함) | 로비 "공룡 러닝" 카드 |
 | `ic_game_meteor.xml` | 불꼬리 운석 (색 포함) | 로비 "운석 부수기" 카드 |
-| `ic_item_hatch_hammer.xml` | 부화 망치 (색 포함) | 결과 팝업 보너스 (나중에 가속 아이템 슬롯에도) |
+| `ic_item_hatch_hammer.xml` | 부화 망치 (색 포함) | 결과 팝업 보너스, 가속 도구 슬롯·상점 안내 |
 | `ic_pause.xml` | 일시정지 (tint) | 러너 상단 버튼 |
 | `ic_control_jump.xml` | 위 화살표 (tint) | 러너 [점프] 버튼, 시작 안내 |
 | `ic_control_slide.xml` | 아래 화살표 (tint) | 러너 [슬라이딩] 버튼, 시작 안내 |
+
+## 가속 아이템 · 설정 · 알림
+
+직접 그린 벡터(24dp)다. 색 포함 아이콘은 tint 없이, "tint" 표시는 Compose 에서 글자색/포인트색으로 칠한다.
+
+| 파일 | 뜻 | 쓰는 곳 |
+|---|---|---|
+| `ic_item_auto_hammer.xml` | 하늘색 망치 + 노란 번개 (색 포함) | 가속 도구 슬롯, 상점 카드, 팝업, 작동 중 알 위에서 휘두르는 망치 |
+| `ic_item_potion.xml` | 분홍 물약 유리병 (색 포함) | 가속 도구 슬롯, 상점 카드, 팝업 |
+| `ic_music.xml` | 음표 (tint) | 설정 "배경 음악" |
+| `ic_sound.xml` | 스피커 (tint) | 설정 "효과음" (도감 안내와 같이 씀) |
+| `ic_vibration.xml` | 휴대폰 + 떨림 선 (tint) | 설정 "진동" |
+| `ic_bell.xml` | 종 (tint) | 설정 "알림" |
+| `ic_notification.xml` | 금 간 알 (흰색 한 가지) | 상태 표시줄 알림 작은 아이콘. 시스템이 한 색으로 칠하므로 **모양만** 보인다 → 교체할 때도 투명 배경 + 흰색 실루엣 |
+
+- 자동 망치 휘두르기 연출은 `ic_item_auto_hammer` 를 좌우로 뒤집어 손잡이 끝 (4.5, 19.5) 을 축으로 돌린다(`TappableEgg.kt`).
+  그림을 바꿀 때 손잡이 끝 위치가 달라지면 `HammerPivot` 도 함께 바꾼다.
 
 ## 사운드
 
 | 키 | 파일 | 쓰는 곳 | 비고 |
 |---|---|---|---|
-| tap | `res/raw/tap.ogg` | 알 탭 | 아주 짧게(100ms 이하). 초당 10번까지 겹쳐 재생된다 |
-| crack | `res/raw/crack.ogg` | 균열 단계가 바뀔 때, 부화 탭 | |
+| tap | `res/raw/tap.ogg` | 알 탭, 자동 망치 켤 때, 설정의 효과음 음량 미리 듣기 | 아주 짧게(100ms 이하). 초당 10번까지 겹쳐 재생된다. 자동 망치가 칠 때는 소리를 내지 않는다 |
+| crack | `res/raw/crack.ogg` | 균열 단계가 바뀔 때, 부화 탭, 부화 물약·부화 망치 사용 | |
 | hatch | `res/raw/hatch.ogg` | 부화 결과 | |
-| coin | `res/raw/coin.ogg` | 공룡 러닝 코인 먹기 | 아주 짧게. 코인 줄을 먹으면 빠르게 이어서 난다 |
+| coin | `res/raw/coin.ogg` | 공룡 러닝 코인 먹기, 상점 구매(알·가속 아이템) | 아주 짧게. 코인 줄을 먹으면 빠르게 이어서 난다 |
 | jump | `res/raw/jump.ogg` | 공룡 러닝 점프 | |
 | fail | `res/raw/fail.ogg` | 공룡 러닝 부딪힘(게임 끝) | 무섭지 않은 "뿅" 같은 소리 권장(아동 대상) |
 | roar_{id} | `res/raw/roar_{id}.ogg` | 도감 상세에서 보유한 공룡 그림 터치 | `{id}` 는 공룡 id. 공룡이 튀는 0.9초 동안은 다시 재생하지 않으므로 1초 안팎 권장 |
-| bgm_main | `res/raw/bgm_main.ogg` | 메인 BGM (다음 단계) | 반복 재생 |
-| bgm_game | `res/raw/bgm_game.ogg` | 미니게임 BGM (다음 단계) | 반복 재생 |
+| bgm_main | `res/raw/bgm_main.ogg` | 부화장·도감·로비·상점·설정 화면 | MediaPlayer 반복 재생. 처음과 끝이 자연스럽게 이어지게(루프) |
+| bgm_game | `res/raw/bgm_game.ogg` | 미니게임 플레이 화면(공룡 러닝) | MediaPlayer 반복 재생 |
 
-- 형식: OGG(Vorbis) 권장, 효과음 44.1kHz 모노, 1초 이내.
+- 형식: OGG(Vorbis) 권장, 효과음 44.1kHz 모노, 1초 이내. 배경 음악은 스테레오 가능, 1~2분 루프 권장(용량).
+- 배경 음악은 설정의 BGM ON/OFF·음량을 따르고, 앱이 화면 밖으로 가면 멈췄다가 돌아오면 이어서 튼다.
 - 파일이 없으면 SoundManager 가 조용히 무시한다(앱이 멈추지 않음).
 - 파일 이름은 소문자·숫자·밑줄만 쓸 수 있다(Android 리소스 규칙).

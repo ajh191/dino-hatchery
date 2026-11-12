@@ -17,15 +17,21 @@ import com.dinohatchery.core.designsystem.component.EggImage
 import com.dinohatchery.core.designsystem.eggLabelRes
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.iconRes
+import com.dinohatchery.core.designsystem.objectLabelRes
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
+import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.feature.shop.ShopDialog
 
-/** 상점 팝업 하나를 그린다. 바깥 터치·뒤로 가기는 [onDismiss](닫기)와 같다. */
+/**
+ * 상점 팝업 하나를 그린다. 바깥 터치·뒤로 가기는 [onDismiss](닫기)와 같다.
+ *
+ * @param itemCount 가속 아이템 보유 수(구매 완료 팝업의 "이제 N개 있어요"). 모르면 null.
+ */
 @Composable
 fun ShopDialogHost(
     dialog: ShopDialog,
@@ -33,10 +39,38 @@ fun ShopDialogHost(
     isIncubatorEmpty: Boolean,
     onConfirmPurchase: () -> Unit,
     onPlaceOnIncubator: () -> Unit,
+    onGoHatchery: () -> Unit,
+    itemCount: (ItemType) -> Int?,
     onGoMiniGame: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     when (dialog) {
+        is ShopDialog.ConfirmItemPurchase -> {
+            val title = stringResource(R.string.shop_item_confirm_title, stringResource(dialog.type.objectLabelRes()))
+            DinoPopup(
+                title = title,
+                message = spendMessage(dialog.price, wallet),
+                iconRes = dialog.type.iconRes(),
+                confirmText = stringResource(R.string.action_buy),
+                onConfirm = onConfirmPurchase,
+                dismissText = stringResource(R.string.action_later),
+                onDismissRequest = onDismiss,
+            )
+        }
+
+        is ShopDialog.ItemPurchased -> {
+            val t = itemPurchasedTexts(dialog.type, itemCount(dialog.type))
+            DinoPopup(
+                title = t.title,
+                message = t.message,
+                iconRes = dialog.type.iconRes(),
+                confirmText = stringResource(R.string.action_go_hatchery),
+                onConfirm = onGoHatchery,
+                dismissText = stringResource(R.string.action_ok),
+                onDismissRequest = onDismiss,
+            )
+        }
+
         is ShopDialog.ConfirmPurchase -> {
             val c = confirmPurchaseTexts(dialog.grade, dialog.price, wallet)
             DinoPopup(
@@ -89,21 +123,35 @@ fun ShopDialogHost(
 private data class PopupTexts(val title: String, val message: String, val confirm: String = "")
 
 @Composable
-private fun confirmPurchaseTexts(grade: EggGrade, price: CurrencyAmount, wallet: Wallet?): PopupTexts {
+private fun confirmPurchaseTexts(grade: EggGrade, price: CurrencyAmount, wallet: Wallet?): PopupTexts = PopupTexts(
+    title = stringResource(R.string.shop_confirm_title, stringResource(grade.eggLabelRes())),
+    message = spendMessage(price, wallet),
+)
+
+/** "골드 N개를 써요. 사고 나면 M개가 남아요." (D-104: 아이가 쓰는 양을 이해하게) */
+@Composable
+private fun spendMessage(price: CurrencyAmount, wallet: Wallet?): String {
     // 확인 팝업은 살 수 있을 때만 뜬다. 잔액이 그 사이 줄었어도 음수로 보이지 않게 0 에서 멈춘다.
     val left = ((wallet?.balanceOf(price.currency) ?: 0) - price.amount).coerceAtLeast(0)
-    return PopupTexts(
-        title = stringResource(R.string.shop_confirm_title, stringResource(grade.eggLabelRes())),
-        message = stringResource(
-            when (price.currency) {
-                Currency.GOLD -> R.string.shop_confirm_gold
-                Currency.DIAMOND -> R.string.shop_confirm_diamond
-            },
-            formatAmount(price.amount),
-            formatAmount(left),
-        ),
+    return stringResource(
+        when (price.currency) {
+            Currency.GOLD -> R.string.shop_confirm_gold
+            Currency.DIAMOND -> R.string.shop_confirm_diamond
+        },
+        formatAmount(price.amount),
+        formatAmount(left),
     )
 }
+
+@Composable
+private fun itemPurchasedTexts(type: ItemType, count: Int?): PopupTexts = PopupTexts(
+    title = stringResource(R.string.shop_item_purchased_title, stringResource(type.objectLabelRes())),
+    message = if (count != null) {
+        stringResource(R.string.shop_item_purchased_message, formatAmount(count.toLong()))
+    } else {
+        stringResource(R.string.shop_item_purchased_message_no_count)
+    },
+)
 
 @Composable
 private fun notEnoughTexts(price: CurrencyAmount, shortfall: Long): PopupTexts = when (price.currency) {
@@ -173,6 +221,23 @@ private fun NotEnoughPreview() {
             confirmText = stringResource(R.string.action_go_minigame),
             onConfirm = {},
             dismissText = stringResource(R.string.action_later),
+            modifier = Modifier.padding(DinoDimens.SpaceL),
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun ItemPurchasedPreview() {
+    DinoTheme {
+        val t = itemPurchasedTexts(ItemType.AUTO_HAMMER, count = 2)
+        DinoPopupContent(
+            title = t.title,
+            message = t.message,
+            iconRes = ItemType.AUTO_HAMMER.iconRes(),
+            confirmText = stringResource(R.string.action_go_hatchery),
+            onConfirm = {},
+            dismissText = stringResource(R.string.action_ok),
             modifier = Modifier.padding(DinoDimens.SpaceL),
         )
     }
