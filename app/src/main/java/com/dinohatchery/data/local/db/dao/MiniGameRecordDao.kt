@@ -23,10 +23,22 @@ abstract class MiniGameRecordDao {
     @Query("UPDATE mini_game_record SET bestScore = :score WHERE gameType = :gameType AND bestScore < :score")
     protected abstract suspend fun updateIfHigher(gameType: MiniGameType, score: Long): Int
 
-    /** 최고 기록을 넘었으면 저장하고 true. */
+    /** 작을수록 좋은 기록(운석 부수기 = 부순 시간). 0 은 "기록 없음" 이라 무엇이든 이긴다. */
+    @Query(
+        "UPDATE mini_game_record SET bestScore = :score " +
+            "WHERE gameType = :gameType AND (bestScore <= 0 OR bestScore > :score)",
+    )
+    protected abstract suspend fun updateIfLower(gameType: MiniGameType, score: Long): Int
+
+    /**
+     * 최고 기록을 넘었으면 저장하고 true. 방향은 [MiniGameType.lowerScoreIsBetter] 를 따른다.
+     * 작을수록 좋은 게임에서 0 이하 점수는 "기록 없음" 이라 저장하지 않는다.
+     */
     @Transaction
     open suspend fun submit(gameType: MiniGameType, score: Long): Boolean {
+        if (gameType.lowerScoreIsBetter && score <= 0) return false
         insertIgnore(MiniGameRecordEntity(gameType = gameType, bestScore = 0))
-        return updateIfHigher(gameType, score) > 0
+        val updated = if (gameType.lowerScoreIsBetter) updateIfLower(gameType, score) else updateIfHigher(gameType, score)
+        return updated > 0
     }
 }

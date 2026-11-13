@@ -1,8 +1,11 @@
 package com.dinohatchery.feature.dex
 
 import com.dinohatchery.domain.model.CollectionProgress
+import com.dinohatchery.domain.model.DexFilter
+import com.dinohatchery.domain.model.Diet
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.HatchResult
+import com.dinohatchery.domain.model.Period
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
 import com.dinohatchery.domain.usecase.HatchEggUseCase
 import com.dinohatchery.domain.usecase.ObserveDexUseCase
@@ -17,6 +20,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -122,5 +126,100 @@ class DexViewModelTest {
 
         assertEquals(listOf("velociraptor"), vm.discoveredIds)
         assertEquals(1, vm.uiState.value.progress.discovered)
+    }
+
+    // ─── FN-DOCK-003 칩 필터 ───
+
+    private val DexViewModel.cardIds get() = cards.map { it.speciesId }
+
+    @Test
+    fun `필터 기본값은 전체다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        assertEquals(DexFilter(), vm.uiState.value.filter)
+        assertEquals(30, vm.cards.size)
+        assertFalse(vm.uiState.value.isFilterResultEmpty)
+    }
+
+    @Test
+    fun `칩을 고를 때마다 조건이 AND 로 더해진다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        vm.onEvent(DexUiEvent.PeriodChipClicked(Period.CRETACEOUS))
+        assertEquals(17, vm.cards.size)
+
+        vm.onEvent(DexUiEvent.DietChipClicked(Diet.CARNIVORE))
+        assertEquals(listOf("velociraptor", "deinonychus", "tyrannosaurus", "spinosaurus", "giganotosaurus"), vm.cardIds)
+
+        vm.onEvent(DexUiEvent.GradeChipClicked(EggGrade.LEGENDARY))
+        assertEquals(listOf("tyrannosaurus", "spinosaurus", "giganotosaurus"), vm.cardIds)
+        assertEquals(DexFilter(Period.CRETACEOUS, Diet.CARNIVORE, EggGrade.LEGENDARY), vm.uiState.value.filter)
+        // 못 만난 공룡은 실루엣 카드 그대로(이름·등급을 들고 있지 않다).
+        assertTrue(vm.cards.all { it is DexCardUi.Locked })
+    }
+
+    @Test
+    fun `같은 칸의 다른 칩을 누르면 바뀌고 같은 칩이나 전체를 누르면 그 칸만 전체가 된다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        vm.onEvent(DexUiEvent.PeriodChipClicked(Period.TRIASSIC))
+        vm.onEvent(DexUiEvent.GradeChipClicked(EggGrade.COMMON))
+        assertEquals(listOf("eoraptor", "coelophysis", "plateosaurus"), vm.cardIds)
+
+        vm.onEvent(DexUiEvent.PeriodChipClicked(Period.JURASSIC)) // 시대만 바뀐다
+        assertEquals(listOf("stegosaurus", "archaeopteryx", "compsognathus", "kentrosaurus"), vm.cardIds)
+
+        vm.onEvent(DexUiEvent.PeriodChipClicked(Period.JURASSIC)) // 다시 누름 → 시대 전체
+        assertEquals(14, vm.cards.size)
+        assertEquals(DexFilter(grade = EggGrade.COMMON), vm.uiState.value.filter)
+
+        vm.onEvent(DexUiEvent.GradeChipClicked(null)) // [전체] 칩
+        assertEquals(30, vm.cards.size)
+    }
+
+    @Test
+    fun `결과가 0건이면 빈 결과 안내를 하고 모두 보기로 전체로 돌아간다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+
+        vm.onEvent(DexUiEvent.PeriodChipClicked(Period.TRIASSIC))
+        vm.onEvent(DexUiEvent.GradeChipClicked(EggGrade.LEGENDARY))
+
+        assertTrue(vm.cards.isEmpty())
+        assertTrue(vm.uiState.value.isFilterResultEmpty)
+
+        vm.onEvent(DexUiEvent.ClearFilters)
+
+        assertEquals(DexFilter(), vm.uiState.value.filter)
+        assertEquals(30, vm.cards.size)
+        assertFalse(vm.uiState.value.isFilterResultEmpty)
+    }
+
+    @Test
+    fun `상단 수집 현황은 필터와 상관없이 전체이고 결과 요약은 결과 기준이다`() = runTest {
+        data.ownedDinosaurRepository.addOne("stegosaurus", now = 0L)
+        val vm = newViewModel()
+        subscribe(vm)
+
+        vm.onEvent(DexUiEvent.PeriodChipClicked(Period.JURASSIC))
+
+        assertEquals(CollectionProgress(discovered = 2, total = 30), vm.uiState.value.progress)
+        assertEquals(CollectionProgress(discovered = 1, total = 9), vm.uiState.value.filteredProgress)
+    }
+
+    @Test
+    fun `필터를 고른 채로 부화하면 결과 카드도 바로 컬러로 바뀐다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        vm.onEvent(DexUiEvent.PeriodChipClicked(Period.TRIASSIC))
+        assertTrue(vm.cards.none { it is DexCardUi.Discovered })
+
+        data.ownedDinosaurRepository.addOne("coelophysis", now = 0L)
+
+        assertEquals(listOf("coelophysis"), vm.discoveredIds)
+        assertEquals(CollectionProgress(discovered = 1, total = 4), vm.uiState.value.filteredProgress)
+        assertEquals(Period.TRIASSIC, vm.uiState.value.filter.period) // 고른 칩은 그대로
     }
 }

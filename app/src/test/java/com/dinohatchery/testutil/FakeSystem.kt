@@ -2,6 +2,7 @@ package com.dinohatchery.testutil
 
 import com.dinohatchery.core.notification.HatchReadyNotificationScheduler
 import com.dinohatchery.core.notification.NotificationPermissionChecker
+import com.dinohatchery.data.repository.PlayCharacterRepository
 import com.dinohatchery.data.repository.SettingsRepository
 import com.dinohatchery.domain.model.GameSettings
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,15 @@ class FakeSettingsRepository(initial: GameSettings = GameSettings()) : SettingsR
 
     override suspend fun setNotificationPermissionAsked() {
         permissionAskedState.value = true
+    }
+}
+
+/** DataStore 대신 쓰는 메모리 플레이 캐릭터 선택. */
+class FakePlayCharacterRepository(initial: String? = null) : PlayCharacterRepository {
+    val state = MutableStateFlow(initial)
+    override val selectedSpeciesId: Flow<String?> = state
+    override suspend fun select(speciesId: String) {
+        state.value = speciesId
     }
 }
 

@@ -39,6 +39,7 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 ## 미니게임
 
 공룡 러닝의 장애물(운석·쓰러진 나무·익룡)·코인·하늘·언덕·땅은 Canvas 로 직접 그려서 그림 파일이 필요 없다(`RunnerDrawing.kt`).
+운석 부수기의 운석(울퉁불퉁한 돌 + 구덩이 + 균열 3단계 + 부서지는 조각)·밤하늘·별도 Canvas 로 그린다(`MeteorDrawing.kt`).
 달리는 공룡은 도감 그림(`dino_{id}`)을 그대로 쓴다. 그림으로 바꾸고 싶으면 `RunnerDrawing.kt` 의 해당 함수만 바꾸면 된다.
 
 | 파일 | 뜻 | 쓰는 곳 |
@@ -49,6 +50,7 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 | `ic_pause.xml` | 일시정지 (tint) | 러너 상단 버튼 |
 | `ic_control_jump.xml` | 위 화살표 (tint) | 러너 [점프] 버튼, 시작 안내 |
 | `ic_control_slide.xml` | 아래 화살표 (tint) | 러너 [슬라이딩] 버튼, 시작 안내 |
+| `ic_check.xml` | 굵은 체크 (tint) | 캐릭터 선택 "골랐어요" 뱃지, [다 골랐어요] 버튼 |
 
 ## 가속 아이템 · 설정 · 알림
 
@@ -71,15 +73,16 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 
 | 키 | 파일 | 쓰는 곳 | 비고 |
 |---|---|---|---|
-| tap | `res/raw/tap.ogg` | 알 탭, 자동 망치 켤 때, 설정의 효과음 음량 미리 듣기 | 아주 짧게(100ms 이하). 초당 10번까지 겹쳐 재생된다. 자동 망치가 칠 때는 소리를 내지 않는다 |
-| crack | `res/raw/crack.ogg` | 균열 단계가 바뀔 때, 부화 탭, 부화 물약·부화 망치 사용 | |
+| tap | `res/raw/tap.ogg` | 알 탭, 운석 탭, 자동 망치 켤 때, 설정의 효과음 음량 미리 듣기 | 아주 짧게(100ms 이하). 초당 10번까지 겹쳐 재생된다. 자동 망치가 칠 때는 소리를 내지 않는다 |
+| crack | `res/raw/crack.ogg` | 알·운석 균열 단계가 바뀔 때, 부화 탭, 부화 물약·부화 망치 사용 | |
 | hatch | `res/raw/hatch.ogg` | 부화 결과 | |
 | coin | `res/raw/coin.ogg` | 공룡 러닝 코인 먹기, 상점 구매(알·가속 아이템) | 아주 짧게. 코인 줄을 먹으면 빠르게 이어서 난다 |
 | jump | `res/raw/jump.ogg` | 공룡 러닝 점프 | |
-| fail | `res/raw/fail.ogg` | 공룡 러닝 부딪힘(게임 끝) | 무섭지 않은 "뿅" 같은 소리 권장(아동 대상) |
+| fail | `res/raw/fail.ogg` | 공룡 러닝 부딪힘(게임 끝), 운석 부수기 시간 끝 | 무섭지 않은 "뿅" 같은 소리 권장(아동 대상) |
+| smash | `res/raw/smash.ogg` | 운석 부수기에서 운석이 부서질 때 | 신나는 "쾅!" + 반짝 소리. 1초 이내 |
 | roar_{id} | `res/raw/roar_{id}.ogg` | 도감 상세에서 보유한 공룡 그림 터치 | `{id}` 는 공룡 id. 공룡이 튀는 0.9초 동안은 다시 재생하지 않으므로 1초 안팎 권장 |
 | bgm_main | `res/raw/bgm_main.ogg` | 부화장·도감·로비·상점·설정 화면 | MediaPlayer 반복 재생. 처음과 끝이 자연스럽게 이어지게(루프) |
-| bgm_game | `res/raw/bgm_game.ogg` | 미니게임 플레이 화면(공룡 러닝) | MediaPlayer 반복 재생 |
+| bgm_game | `res/raw/bgm_game.ogg` | 미니게임 플레이 화면(공룡 러닝·운석 부수기) | MediaPlayer 반복 재생 |
 
 - 형식: OGG(Vorbis) 권장, 효과음 44.1kHz 모노, 1초 이내. 배경 음악은 스테레오 가능, 1~2분 루프 권장(용량).
 - 배경 음악은 설정의 BGM ON/OFF·음량을 따르고, 앱이 화면 밖으로 가면 멈췄다가 돌아오면 이어서 튼다.

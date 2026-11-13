@@ -113,6 +113,23 @@
     <string name="cd_dex_card_locked">%1$s번 공룡. 아직 만나지 못했어요</string>
     <string name="action_view_detail">자세히 보기</string>
 
+    <!-- 2.1.2 도감 칩 필터 (FN-DOCK-003) -->
+    <string name="dex_filter_all">전체</string>
+    <string name="dex_filter_period">시대</string>
+    <string name="dex_filter_diet">먹이</string>
+    <string name="dex_filter_grade">등급</string>
+    <string name="cd_dex_filter_chip">%1$s %2$s</string>
+    <string name="dex_filter_result">%1$s마리 중에 %2$s마리를 모았어요</string>
+    <string name="cd_dex_filter_result">고른 조건에 맞는 공룡 %1$s마리 중에 %2$s마리를 모았어요</string>
+    <string name="dex_filter_empty_title">이 조건에 맞는 공룡은 없어요</string>
+    <string name="dex_filter_empty_message">다른 칩을 골라 보세요!</string>
+    <string name="action_show_all">모두 보기</string>
+
+    <!-- 시대 (도감 필터 칩) -->
+    <string name="period_triassic">트라이아스기</string>
+    <string name="period_jurassic">쥐라기</string>
+    <string name="period_cretaceous">백악기</string>
+
     <!-- 2.2 공룡 상세 -->
     <string name="dex_number">%1$s번</string>
     <string name="dex_owned_count">%1$s마리 있어요</string>
@@ -146,10 +163,52 @@
     <string name="minigame_runner_title">공룡 러닝</string>
     <string name="minigame_runner_desc">점프 버튼과 슬라이딩 버튼으로 장애물을 피하고 코인을 모아요!</string>
     <string name="minigame_meteor_title">운석 부수기</string>
-    <string name="minigame_meteor_desc">15초 안에 운석을 톡톡 두드려 부숴요!</string>
+    <string name="minigame_meteor_desc">%1$s초 안에 운석을 두드려 부숴요!</string>
     <string name="minigame_best_record">최고 기록 %1$sm</string>
+    <string name="minigame_meteor_best_record">최고 기록 %1$s초</string>
     <string name="minigame_no_record">아직 기록이 없어요</string>
     <string name="action_play">시작하기</string>
+    <string name="action_change_character">바꾸기</string>
+    <string name="action_change_character_label">함께 뛸 친구 바꾸기</string>
+
+    <!-- 3.2.1 캐릭터 선택 (FN-GAME-003) -->
+    <string name="screen_character_select">함께 뛸 친구 고르기</string>
+    <string name="character_select_guide">공룡 러닝에서 함께 달릴 친구를 골라요!</string>
+    <string name="character_selected_badge">골랐어요</string>
+    <string name="character_away_badge">탐험 중</string>
+    <string name="cd_character_card_selected">%1$s. 지금 함께 뛰는 친구예요</string>
+    <string name="cd_character_card_away">%1$s. 탐험 중이라 고를 수 없어요</string>
+    <string name="action_select_character">함께 뛸 친구로 고르기</string>
+    <string name="character_select_more_hint">알을 부화시키면 함께 놀 친구가 늘어나요!</string>
+    <string name="action_done_select">다 골랐어요</string>
+
+    <!-- 3.3 운석 부수기 (FN-GAME-002) -->
+    <string name="cd_meteor">운석. 두드려서 부숴요. 단단함 %1$s 남았어요</string>
+    <string name="meteor_time_left">%1$s초</string>
+    <string name="cd_meteor_time_left">%1$s초 남았어요</string>
+    <string name="meteor_durability_label">운석 단단함</string>
+    <string name="meteor_durability">%1$s / %2$s</string>
+    <string name="cd_meteor_durability">운석 단단함 %2$s 중에 %1$s 남았어요</string>
+    <string name="meteor_ready_message">%1$s초 안에 운석을 %2$s번 두드려 부숴요!</string>
+    <string name="meteor_ready_start">운석을 톡 누르면 시작해요!</string>
+    <string name="meteor_ready_resume">운석을 톡 누르면 이어서 해요!</string>
+    <string name="meteor_paused_message">계속하면 남은 시간부터 이어서 해요.\n그만하면 이번 판 선물은 받을 수 없어요.</string>
+    <string name="meteor_broken_banner">쾅! 부쉈어요!</string>
+    <string name="meteor_time_up_banner">시간 끝!</string>
+    <string name="meteor_result_success_title">운석을 부쉈어요!</string>
+    <string name="meteor_result_fail_title">아쉬워요! 시간이 다 됐어요</string>
+    <string name="meteor_result_clear_time">%1$s초 만에 부쉈어요</string>
+    <string name="meteor_result_remaining">운석 단단함이 %1$s 남았어요</string>
+    <string name="meteor_result_best">최고 기록 %1$s초</string>
+    <string name="meteor_reward_base">부순 선물</string>
+    <string name="meteor_reward_try">열심히 한 선물</string>
+    <string name="meteor_bonus_earned">운이 좋아서 부화 망치도 받았어요!</string>
+    <string name="meteor_bonus_hint">부수면 %1$s%% 확률로 부화 망치도 받아요!</string>
+    <string name="meteor_fail_hint">%1$s초 안에 부수면 골드 %2$s개를 받아요!</string>
+    <string name="reward_gold">골드 %1$s</string>
+    <string name="reward_diamond">다이아 %1$s</string>
+    <string name="reward_item">%1$s %2$s개</string>
+    <string name="reward_egg">%1$s %2$s개</string>
 
     <!-- 3.2 공룡 러닝 -->
     <string name="cd_runner_game">공룡 러닝 게임 화면</string>
@@ -250,7 +309,7 @@
     <string name="settings_vibration_desc">알을 두드리면 손에 톡톡 느껴져요</string>
     <string name="settings_notification">알림</string>
     <string name="settings_notification_desc">자동 망치가 알을 다 깨면 알려 줘요</string>
-    <string name="settings_notification_blocked">기기에서 알림이 꺼져 있어요.\n어른에게 기기 설정에서 알림을 켜 달라고 부탁해 보세요.</string>
+    <string name="settings_notification_blocked">기기에서 알림이 꺼져 있어요.\n기기 설정에서 알림을 켜 주세요.</string>
     <string name="settings_volume">소리 크기</string>
     <string name="settings_state_on">켜짐</string>
     <string name="settings_state_off">꺼짐</string>

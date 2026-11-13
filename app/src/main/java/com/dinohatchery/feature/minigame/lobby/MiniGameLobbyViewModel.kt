@@ -27,6 +27,8 @@ data class MiniGameLobbyUiState(
     val character: PlayCharacterUi? = null,
     /** 공룡 러닝 최고 기록(m). 0 이면 기록 없음. */
     val runnerBestScore: Long = 0,
+    /** 운석 부수기 최고 기록 = 가장 빨리 부순 시간(ms). null 이면 아직 부순 적 없음. */
+    val meteorBestClearMillis: Long? = null,
 )
 
 /** 3.1 게임 로비. 상태를 바꾸지 않는 조회라 저장소를 바로 구독한다(D-013). */
@@ -39,11 +41,13 @@ class MiniGameLobbyViewModel @Inject constructor(
     val uiState: StateFlow<MiniGameLobbyUiState> = combine(
         observePlayCharacter(),
         miniGameRecordRepository.bestScore(MiniGameType.RUNNER),
-    ) { species, runnerBest ->
+        miniGameRecordRepository.bestScore(MiniGameType.METEOR),
+    ) { species, runnerBest, meteorBest ->
         MiniGameLobbyUiState(
             isLoading = false,
             character = species?.let { PlayCharacterUi(name = it.nameKo, imageRes = it.imageRes, grade = it.grade) },
             runnerBestScore = runnerBest,
+            meteorBestClearMillis = meteorBest.takeIf { it > 0 },
         )
     }.stateIn(
         scope = viewModelScope,

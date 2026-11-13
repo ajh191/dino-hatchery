@@ -7,6 +7,15 @@ import androidx.compose.ui.res.stringResource
 import com.dinohatchery.R
 import com.dinohatchery.domain.model.Diet
 import com.dinohatchery.domain.model.DinosaurSpecies
+import com.dinohatchery.domain.model.Period
+
+/** 시대 이름: "트라이아스기" / "쥐라기" / "백악기" (세부 시대 "후기 쥐라기" 는 json 의 periodDetail). */
+@StringRes
+fun Period.labelRes(): Int = when (this) {
+    Period.TRIASSIC -> R.string.period_triassic
+    Period.JURASSIC -> R.string.period_jurassic
+    Period.CRETACEOUS -> R.string.period_cretaceous
+}
 
 /** 식성 이름: "초식" / "육식" / "잡식". */
 @StringRes

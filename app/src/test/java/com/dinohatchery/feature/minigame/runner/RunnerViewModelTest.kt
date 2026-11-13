@@ -7,13 +7,13 @@ import com.dinohatchery.domain.logic.RunnerRewardCalculator
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.RunnerRunResult
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
-import com.dinohatchery.domain.usecase.ObservePlayCharacterUseCase
 import com.dinohatchery.domain.usecase.SettleRunnerGameUseCase
-import com.dinohatchery.testutil.FakeCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeHapticManager
+import com.dinohatchery.testutil.FakePlayCharacterRepository
 import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.newObservePlayCharacter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -45,6 +45,7 @@ class RunnerViewModelTest {
     private val data = FakeGameData().seedNewUser() // 골드 1,000
     private val sound = FakeSoundManager()
     private val haptic = FakeHapticManager()
+    private val playCharacter = FakePlayCharacterRepository()
 
     private fun newViewModel() = RunnerViewModel(
         settleRunnerGame = SettleRunnerGameUseCase(
@@ -52,7 +53,7 @@ class RunnerViewModelTest {
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, Random(0)),
             miniGameRecordRepository = data.miniGameRecordRepository,
         ),
-        observePlayCharacter = ObservePlayCharacterUseCase(FakeCatalogRepository()),
+        observePlayCharacter = newObservePlayCharacter(data, playCharacter),
         miniGameRecordRepository = data.miniGameRecordRepository,
         soundManager = sound,
         hapticManager = haptic,
@@ -327,6 +328,27 @@ class RunnerViewModelTest {
 
         assertNull(result.settlement)
         assertEquals(GameConfig.NewUser.GOLD, gold)
+    }
+
+    @Test
+    fun `캐릭터 선택에서 고른 공룡 그림으로 달린다`() = runTest {
+        data.ownedDinosaurRepository.addOne("triceratops", now = 0L)
+        playCharacter.state.value = "triceratops"
+        val vm = newViewModel()
+        subscribe(vm)
+
+        assertEquals("dino_triceratops", vm.uiState.value.characterImageRes)
+    }
+
+    @Test
+    fun `고른 공룡이 탐험을 떠나면 기본 캐릭터로 달린다`() = runTest {
+        data.ownedDinosaurRepository.addOne("triceratops", now = 0L)
+        playCharacter.state.value = "triceratops"
+        data.sendOnExpedition("triceratops")
+        val vm = newViewModel()
+        subscribe(vm)
+
+        assertEquals("dino_velociraptor", vm.uiState.value.characterImageRes)
     }
 
     private companion object {

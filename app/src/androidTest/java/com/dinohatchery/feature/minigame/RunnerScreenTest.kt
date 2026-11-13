@@ -22,6 +22,7 @@ import com.dinohatchery.MainActivity
 import com.dinohatchery.R
 import com.dinohatchery.data.local.db.DinoDatabase
 import com.dinohatchery.domain.model.MiniGameType
+import com.dinohatchery.feature.minigame.lobby.RUNNER_PLAY_TAG
 import com.dinohatchery.feature.minigame.result.RUNNER_RESULT_TOTAL_TAG
 import com.dinohatchery.feature.minigame.runner.component.RUNNER_CANVAS_TAG
 import com.dinohatchery.feature.minigame.runner.component.RUNNER_JUMP_BUTTON_TAG
@@ -62,7 +63,7 @@ class RunnerScreenTest {
 
     private fun openRunner() {
         composeRule.onNode(hasText(str(R.string.tab_minigame)) and isSelectable()).performClick()
-        composeRule.onNodeWithText(str(R.string.action_play)).performScrollTo().performClick()
+        composeRule.onNodeWithTag(RUNNER_PLAY_TAG).performScrollTo().performClick()
         composeRule.waitUntil(LOAD_TIMEOUT) {
             composeRule.onAllNodes(hasTestTag(RUNNER_CANVAS_TAG)).fetchSemanticsNodes().isNotEmpty()
         }

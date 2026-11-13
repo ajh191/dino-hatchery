@@ -12,7 +12,11 @@ import com.dinohatchery.feature.dex.dexScreen
 import com.dinohatchery.feature.dex.navigateToDexDetail
 import com.dinohatchery.feature.hatchery.HatcheryRoute
 import com.dinohatchery.feature.hatchery.hatcheryScreen
+import com.dinohatchery.feature.minigame.character.characterSelectScreen
+import com.dinohatchery.feature.minigame.character.navigateToCharacterSelect
 import com.dinohatchery.feature.minigame.lobby.miniGameScreen
+import com.dinohatchery.feature.minigame.meteor.meteorScreen
+import com.dinohatchery.feature.minigame.meteor.navigateToMeteor
 import com.dinohatchery.feature.minigame.runner.navigateToRunner
 import com.dinohatchery.feature.minigame.runner.runnerScreen
 import com.dinohatchery.feature.settings.settingsScreen
@@ -50,9 +54,16 @@ fun DinoNavHost(
         )
         dexScreen(onOpenDetail = navController::navigateToDexDetail)
         dexDetailScreen(onBackClick = { navController.navigateUp() })
-        miniGameScreen(onOpenRunner = navController::navigateToRunner)
-        // 결과 팝업의 [로비로]·시작 전 뒤로 가기 → 로비(미니게임 탭)로 돌아간다.
+        miniGameScreen(
+            onOpenRunner = navController::navigateToRunner,
+            onOpenMeteor = navController::navigateToMeteor,
+            onOpenCharacterSelect = navController::navigateToCharacterSelect,
+        )
+        // 결과 팝업의 [로비로]·시작 전 뒤로 가기·[그만하기] → 로비(미니게임 탭)로 돌아간다.
         runnerScreen(onExit = { navController.navigateUp() })
+        meteorScreen(onExit = { navController.navigateUp() })
+        // 캐릭터 선택은 고르는 순간 저장되므로 [다 골랐어요]·뒤로 가기는 로비로 돌아가기만 한다.
+        characterSelectScreen(onBackClick = { navController.navigateUp() })
         shopScreen(
             onGoMiniGame = { navController.navigateToTopLevel(TopLevelDestination.MINIGAME) },
             // [부화대에 올리기] 뒤에는 부화장 탭으로 간다 → 방금 올린 알을 바로 두드릴 수 있다.

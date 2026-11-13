@@ -2,30 +2,46 @@ package com.dinohatchery.feature.dex
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dinohatchery.domain.model.DexFilter
 import com.dinohatchery.domain.usecase.ObserveDexUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
 /**
- * 2.1 도감 메인 (FN-DOCK-001).
+ * 2.1 도감 메인 (FN-DOCK-001·003).
  * 보유 공룡이 바뀌면(부화) Room Flow → [ObserveDexUseCase] 를 타고 카드 색·수집률이 바로 바뀐다.
+ * 칩 필터는 [DexFilter] 규칙(AND 결합, 다시 누르면 전체)을 그대로 따른다.
+ *
+ * 결정: 고른 칩은 ViewModel 메모리에 둔다 → 다른 탭에 다녀와도 그대로이고, 앱을 새로 켜면 기본값(전체)이다.
  */
 @HiltViewModel
 class DexViewModel @Inject constructor(
     observeDex: ObserveDexUseCase,
 ) : ViewModel() {
 
-    val uiState: StateFlow<DexUiState> = observeDex()
-        .map { it.toUiState() }
+    private val filter = MutableStateFlow(DexFilter())
+
+    val uiState: StateFlow<DexUiState> = combine(observeDex(), filter) { dex, f -> dex.toUiState(f) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
             initialValue = DexUiState(),
         )
+
+    fun onEvent(event: DexUiEvent) {
+        when (event) {
+            is DexUiEvent.PeriodChipClicked -> filter.update { it.togglePeriod(event.period) }
+            is DexUiEvent.DietChipClicked -> filter.update { it.toggleDiet(event.diet) }
+            is DexUiEvent.GradeChipClicked -> filter.update { it.toggleGrade(event.grade) }
+            DexUiEvent.ClearFilters -> filter.value = DexFilter()
+        }
+    }
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

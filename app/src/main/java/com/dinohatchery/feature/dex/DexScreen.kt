@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
@@ -29,9 +30,14 @@ import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.domain.model.CollectionProgress
+import com.dinohatchery.domain.model.DexFilter
 import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.model.Period
 import com.dinohatchery.feature.dex.component.CollectionProgressHeader
 import com.dinohatchery.feature.dex.component.DexCard
+import com.dinohatchery.feature.dex.component.DexFilterBar
+import com.dinohatchery.feature.dex.component.DexFilterEmpty
+import com.dinohatchery.feature.dex.component.DexFilterResultLine
 import kotlinx.serialization.Serializable
 
 /** 2.0 공룡 도감 (하단 탭 2). */
@@ -74,14 +80,19 @@ fun DexScreen(
     viewModel: DexViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    DexContent(uiState = uiState, onCardClick = onOpenDetail, modifier = modifier)
+    DexContent(uiState = uiState, onCardClick = onOpenDetail, onEvent = viewModel::onEvent, modifier = modifier)
 }
 
-/** 2.1 도감 메인: 제목 → 수집 현황(고정) → 3열 그리드(스크롤). */
+/**
+ * 2.1 도감 메인: 제목 → 수집 현황(고정) → [칩 필터 → 3열 그리드](함께 스크롤).
+ * 결정: 칩 세 줄(약 180dp)을 고정하면 작은 폰에서 카드가 한 줄밖에 안 보여서, 칩은 그리드 맨 위 칸으로 넣어 함께 스크롤한다.
+ * 수집 현황은 그대로 고정이다(D-069). 결과가 0건이면 카드 자리에 빈 결과 안내 + [모두 보기].
+ */
 @Composable
 fun DexContent(
     uiState: DexUiState,
     onCardClick: (speciesId: String) -> Unit,
+    onEvent: (DexUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -112,12 +123,37 @@ fun DexContent(
             horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
             verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
         ) {
+            item(key = FILTER_ITEM_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS)) {
+                    DexFilterBar(
+                        filter = uiState.filter,
+                        onPeriodClick = { onEvent(DexUiEvent.PeriodChipClicked(it)) },
+                        onDietClick = { onEvent(DexUiEvent.DietChipClicked(it)) },
+                        onGradeClick = { onEvent(DexUiEvent.GradeChipClicked(it)) },
+                    )
+                    if (!uiState.filter.isAll && !uiState.isFilterResultEmpty) {
+                        DexFilterResultLine(
+                            progress = uiState.filteredProgress,
+                            modifier = Modifier.padding(top = DinoDimens.SpaceXS),
+                        )
+                    }
+                }
+            }
+            if (uiState.isFilterResultEmpty) {
+                item(key = EMPTY_ITEM_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                    DexFilterEmpty(onShowAll = { onEvent(DexUiEvent.ClearFilters) })
+                }
+            }
             items(uiState.cards, key = { it.speciesId }) { card ->
                 DexCard(card = card, onClick = { onCardClick(card.speciesId) })
             }
         }
     }
 }
+
+/** 그리드 맨 위 칩 필터 칸·빈 결과 칸의 key. 카드 key(공룡 id)와 겹치지 않는다. */
+private const val FILTER_ITEM_KEY = "#dex_filter"
+private const val EMPTY_ITEM_KEY = "#dex_filter_empty"
 
 /** 명세 2.1.3: 3열 카드. */
 private const val GRID_COLUMNS = 3
@@ -157,8 +193,44 @@ private fun DexContentPreview() {
                 isLoading = false,
                 progress = CollectionProgress(discovered = 6, total = 30),
                 cards = PreviewCards,
+                filteredProgress = CollectionProgress(discovered = 6, total = 30),
             ),
             onCardClick = {},
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun DexContentFilteredPreview() {
+    DinoTheme {
+        DexContent(
+            uiState = DexUiState(
+                isLoading = false,
+                progress = CollectionProgress(discovered = 6, total = 30),
+                filter = DexFilter(period = Period.TRIASSIC),
+                cards = PreviewCards.take(TRIASSIC_PREVIEW_COUNT),
+                filteredProgress = CollectionProgress(discovered = 3, total = TRIASSIC_PREVIEW_COUNT),
+            ),
+            onCardClick = {},
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun DexContentEmptyResultPreview() {
+    DinoTheme {
+        DexContent(
+            uiState = DexUiState(
+                isLoading = false,
+                progress = CollectionProgress(discovered = 6, total = 30),
+                filter = DexFilter(period = Period.TRIASSIC, grade = EggGrade.LEGENDARY),
+            ),
+            onCardClick = {},
+            onEvent = {},
         )
     }
 }
@@ -166,5 +238,7 @@ private fun DexContentPreview() {
 @Preview(showBackground = true, widthDp = 360, heightDp = 640)
 @Composable
 private fun DexContentLoadingPreview() {
-    DinoTheme { DexContent(uiState = DexUiState(), onCardClick = {}) }
+    DinoTheme { DexContent(uiState = DexUiState(), onCardClick = {}, onEvent = {}) }
 }
+
+private const val TRIASSIC_PREVIEW_COUNT = 4

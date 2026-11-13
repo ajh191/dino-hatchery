@@ -68,4 +68,15 @@ class SettingsDataStoreTest {
         assertEquals(1f, settings.bgmVolume, 0f)
         assertEquals(0f, settings.sfxVolume, 0f)
     }
+
+    @Test
+    fun `플레이 캐릭터는 처음엔 고른 적이 없고 고르면 저장된다`() = runTest {
+        val store = newStore()
+        assertEquals(null, store.playCharacterId.first())
+
+        store.setPlayCharacterId("triceratops")
+
+        assertEquals("triceratops", store.playCharacterId.first())
+        assertEquals(GameSettings(), store.settings.first()) // 환경 설정은 그대로
+    }
 }

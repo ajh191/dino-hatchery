@@ -3,8 +3,13 @@ package com.dinohatchery.feature.dex
 import com.dinohatchery.domain.model.CollectionProgress
 import com.dinohatchery.domain.model.Dex
 import com.dinohatchery.domain.model.DexEntry
+import com.dinohatchery.domain.model.DexFilter
+import com.dinohatchery.domain.model.Diet
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.model.Period
+import com.dinohatchery.domain.model.filtered
+import com.dinohatchery.domain.model.progress
 
 /** 2.1.3 도감 그리드의 카드 한 장. */
 sealed interface DexCardUi {
@@ -31,18 +36,44 @@ sealed interface DexCardUi {
     ) : DexCardUi
 }
 
-/** 2.1 도감 메인 화면 상태. */
+/**
+ * 2.1 도감 메인 화면 상태.
+ * @param progress 도감 전체 수집 현황(필터와 상관없이 상단에 늘 같은 값, 2.1.1).
+ * @param filter 고른 칩 (FN-DOCK-003). 기본값 = 전체.
+ * @param cards 필터에 맞는 카드만, 도감 번호 순.
+ * @param filteredProgress 필터에 맞는 공룡 중 모은 수("4마리 중에 2마리").
+ */
 data class DexUiState(
     val isLoading: Boolean = true,
     val progress: CollectionProgress = CollectionProgress(discovered = 0, total = 0),
+    val filter: DexFilter = DexFilter(),
     val cards: List<DexCardUi> = emptyList(),
-)
+    val filteredProgress: CollectionProgress = CollectionProgress(discovered = 0, total = 0),
+) {
+    /** 불러왔는데 조건에 맞는 공룡이 하나도 없다 → 빈 결과 안내. */
+    val isFilterResultEmpty: Boolean get() = !isLoading && cards.isEmpty()
+}
 
-fun Dex.toUiState(): DexUiState = DexUiState(
-    isLoading = false,
-    progress = progress,
-    cards = entries.map { it.toCardUi() },
-)
+fun Dex.toUiState(filter: DexFilter = DexFilter()): DexUiState {
+    val matched = filtered(filter)
+    return DexUiState(
+        isLoading = false,
+        progress = progress,
+        filter = filter,
+        cards = matched.map { it.toCardUi() },
+        filteredProgress = matched.progress(),
+    )
+}
+
+/** 도감 메인 → ViewModel. 칩의 null 값 = [전체] 칩. */
+sealed interface DexUiEvent {
+    data class PeriodChipClicked(val period: Period?) : DexUiEvent
+    data class DietChipClicked(val diet: Diet?) : DexUiEvent
+    data class GradeChipClicked(val grade: EggGrade?) : DexUiEvent
+
+    /** 빈 결과 안내의 [모두 보기]: 모든 칸을 전체로. */
+    data object ClearFilters : DexUiEvent
+}
 
 fun DexEntry.toCardUi(): DexCardUi = if (isDiscovered) {
     DexCardUi.Discovered(

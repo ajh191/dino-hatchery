@@ -19,6 +19,18 @@ fun formatMeters(meters: Double): String =
         .format(meters)
 
 /**
+ * 시간(ms) → 초 숫자, 소수 첫째 자리까지 버림: 12,345 → "12.3", 12,000 → "12.0". "초" 는 strings.xml 에서 붙인다.
+ * 결정: 버림이라 제한 시간 직전에 부순 기록(14,999ms)이 "15.0" 처럼 시간 초과로 보이지 않는다.
+ */
+fun formatSeconds(millis: Long): String {
+    val tenths = millis.coerceAtLeast(0) / MILLIS_PER_TENTH
+    return String.format(Locale.KOREA, "%,d.%d", tenths / TENTHS_PER_SECOND, tenths % TENTHS_PER_SECOND)
+}
+
+private const val MILLIS_PER_TENTH = 100L
+private const val TENTHS_PER_SECOND = 10L
+
+/**
  * 확률(%) 숫자: 소수점 아래 두 자리까지, 뒤의 0 은 뺀다(반올림 HALF_UP). 100/14 → "7.14", 100/11 → "9.09", 20.0 → "20".
  * "%" 기호는 strings.xml 에서 붙인다.
  */

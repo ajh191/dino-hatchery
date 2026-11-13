@@ -9,6 +9,7 @@ import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.asset.DinosaurCatalogParser
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.data.repository.EggRepository
+import com.dinohatchery.data.repository.ExpeditionRepository
 import com.dinohatchery.data.repository.IncubatorRepository
 import com.dinohatchery.data.repository.ItemRepository
 import com.dinohatchery.data.repository.MiniGameRecordRepository
@@ -22,6 +23,7 @@ import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
+import com.dinohatchery.domain.model.Expedition
 import com.dinohatchery.domain.model.Incubator
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.MiniGameType
@@ -185,9 +187,49 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
 
         override suspend fun submit(gameType: MiniGameType, score: Long): Boolean {
             check(!failRecordSubmit) { "기록 저장 실패(테스트)" }
+            // Room(MiniGameRecordDao.submit)과 같은 규칙: 작을수록 좋은 게임은 0 = 기록 없음.
+            if (gameType.lowerScoreIsBetter && score <= 0) return false
             val best = recordsState.value[gameType] ?: 0L
-            if (score <= best) return false
+            val better = if (gameType.lowerScoreIsBetter) best <= 0 || score < best else score > best
+            if (!better) return false
             recordsState.value = recordsState.value + (gameType to score)
+            return true
+        }
+    }
+
+    /** 탐험 기록(보상 받은 것 포함). [expeditionRepository] 는 Room 처럼 안 받은 것만 "진행 중" 으로 내보낸다. */
+    val expeditionsState = MutableStateFlow<List<Expedition>>(emptyList())
+
+    /** [dinoIds] 를 탐험에 보낸다(보상 받기 전 = 탐험 중). */
+    fun sendOnExpedition(vararg dinoIds: String): Expedition {
+        val expedition = Expedition(
+            expeditionId = (expeditionsState.value.maxOfOrNull { it.expeditionId } ?: 0L) + 1,
+            destinationId = GameConfig.Expedition.DESTINATION_IDS.first(),
+            dinoIds = dinoIds.toList(),
+            startAt = clock.nowMillis(),
+            durationHours = GameConfig.Expedition.DURATION_HOURS.first(),
+            claimed = false,
+        )
+        expeditionsState.value = expeditionsState.value + expedition
+        return expedition
+    }
+
+    val expeditionRepository = object : ExpeditionRepository {
+        override val activeExpeditions: Flow<List<Expedition>> = expeditionsState.map { all -> all.filterNot { it.claimed } }
+
+        override suspend fun get(expeditionId: Long): Expedition? =
+            expeditionsState.value.firstOrNull { it.expeditionId == expeditionId }
+
+        override suspend fun start(destinationId: String, dinoIds: List<String>, startAt: Long, durationHours: Int): Long {
+            val id = (expeditionsState.value.maxOfOrNull { it.expeditionId } ?: 0L) + 1
+            expeditionsState.value = expeditionsState.value +
+                Expedition(id, destinationId, dinoIds, startAt, durationHours, claimed = false)
+            return id
+        }
+
+        override suspend fun markClaimed(expeditionId: Long): Boolean {
+            val target = expeditionsState.value.firstOrNull { it.expeditionId == expeditionId && !it.claimed } ?: return false
+            expeditionsState.value = expeditionsState.value.map { if (it == target) it.copy(claimed = true) else it }
             return true
         }
     }

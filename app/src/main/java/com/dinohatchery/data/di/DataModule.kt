@@ -6,6 +6,7 @@ import com.dinohatchery.data.local.seed.RoomInitialSeedStore
 import com.dinohatchery.data.repository.AdWatchRepository
 import com.dinohatchery.data.repository.AssetDinosaurCatalogRepository
 import com.dinohatchery.data.repository.CollectionRewardRepository
+import com.dinohatchery.data.repository.DataStorePlayCharacterRepository
 import com.dinohatchery.data.repository.DataStoreSettingsRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.data.repository.EggRepository
@@ -14,6 +15,7 @@ import com.dinohatchery.data.repository.IncubatorRepository
 import com.dinohatchery.data.repository.ItemRepository
 import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
+import com.dinohatchery.data.repository.PlayCharacterRepository
 import com.dinohatchery.data.repository.RoomAdWatchRepository
 import com.dinohatchery.data.repository.RoomCollectionRewardRepository
 import com.dinohatchery.data.repository.RoomEggRepository
@@ -76,4 +78,7 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindSettingsRepository(impl: DataStoreSettingsRepository): SettingsRepository
+
+    @Binds
+    abstract fun bindPlayCharacterRepository(impl: DataStorePlayCharacterRepository): PlayCharacterRepository
 }

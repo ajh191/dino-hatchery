@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -28,10 +29,17 @@ import com.dinohatchery.R
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.data.asset.DinosaurCatalogParser
 import com.dinohatchery.data.local.db.DinoDatabase
+import com.dinohatchery.domain.model.Diet
 import com.dinohatchery.domain.model.DinosaurSpecies
+import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.model.Period
 import com.dinohatchery.feature.dex.component.DEX_DETAIL_IMAGE_TAG
+import com.dinohatchery.feature.dex.component.DEX_FILTER_EMPTY_TAG
+import com.dinohatchery.feature.dex.component.DEX_FILTER_RESULT_TAG
 import com.dinohatchery.feature.dex.component.DEX_PROGRESS_TAG
+import com.dinohatchery.feature.dex.component.DexFilterGroup
 import com.dinohatchery.feature.dex.component.dexCardTag
+import com.dinohatchery.feature.dex.component.dexFilterChipTag
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -154,6 +162,76 @@ class DexScreenTest {
         assertTrue(locked.facts.none { composeRule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() })
         // 실루엣은 눌러도 울음소리가 나지 않는다(누를 수 없는 그림).
         composeRule.onNodeWithTag(DEX_DETAIL_IMAGE_TAG).assertHasNoClickAction()
+    }
+
+    // ─── FN-DOCK-003 칩 필터 ───
+
+    private fun chip(group: DexFilterGroup, value: Enum<*>?) =
+        composeRule.onNodeWithTag(dexFilterChipTag(group, value)).performScrollTo()
+
+    @Test
+    fun 칩을_여러_개_고르면_모두_만족하는_공룡만_보이고_결과_요약이_맞다() {
+        openDex()
+        chip(DexFilterGroup.PERIOD, null).assertIsSelected() // 기본값 = 전체
+        chip(DexFilterGroup.DIET, null).assertIsSelected()
+        chip(DexFilterGroup.GRADE, null).assertIsSelected()
+
+        chip(DexFilterGroup.PERIOD, Period.CRETACEOUS).performClick()
+        chip(DexFilterGroup.DIET, Diet.CARNIVORE).performClick()
+        chip(DexFilterGroup.GRADE, EggGrade.LEGENDARY).performClick()
+
+        chip(DexFilterGroup.PERIOD, Period.CRETACEOUS).assertIsSelected()
+        chip(DexFilterGroup.PERIOD, null).assertIsNotSelected()
+        val expected = catalog.filter {
+            it.period == Period.CRETACEOUS && it.diet == Diet.CARNIVORE && it.grade == EggGrade.LEGENDARY
+        }
+        assertEquals(3, expected.size)
+        expected.forEach { composeRule.onNodeWithTag(dexCardTag(it.id)).assertExists() }
+        (catalog - expected.toSet()).forEach { composeRule.onNodeWithTag(dexCardTag(it.id)).assertDoesNotExist() }
+
+        val owned = ownedSpeciesIds()
+        val description = composeRule.onNodeWithTag(DEX_FILTER_RESULT_TAG).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.ContentDescription)!!.single()
+        assertEquals(
+            str(R.string.cd_dex_filter_result, expected.size.toString(), expected.count { it.id in owned }.toString()),
+            description,
+        )
+        // 상단 수집 현황은 필터와 상관없이 전체 기준 그대로다.
+        val progress = composeRule.onNodeWithTag(DEX_PROGRESS_TAG).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.ContentDescription)!!.single()
+        assertTrue(progress.contains(catalog.size.toString()))
+    }
+
+    @Test
+    fun 결과가_없으면_안내가_나오고_모두_보기로_전체로_돌아간다() {
+        openDex()
+        chip(DexFilterGroup.PERIOD, Period.TRIASSIC).performClick()
+        chip(DexFilterGroup.GRADE, EggGrade.LEGENDARY).performClick()
+
+        composeRule.onNodeWithTag(DEX_FILTER_EMPTY_TAG).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.dex_filter_empty_title)).assertIsDisplayed()
+        catalog.forEach { composeRule.onNodeWithTag(dexCardTag(it.id)).assertDoesNotExist() }
+
+        composeRule.onNodeWithText(str(R.string.action_show_all)).performClick()
+
+        composeRule.onNodeWithTag(DEX_FILTER_EMPTY_TAG).assertDoesNotExist()
+        chip(DexFilterGroup.PERIOD, null).assertIsSelected()
+        chip(DexFilterGroup.GRADE, null).assertIsSelected()
+        composeRule.onNodeWithTag(DEX_GRID_TAG).performScrollToKey(catalog.last().id)
+        composeRule.onNodeWithTag(dexCardTag(catalog.last().id)).assertIsDisplayed()
+    }
+
+    @Test
+    fun 고른_칩을_다시_누르면_그_칸은_전체로_돌아간다() {
+        openDex()
+        chip(DexFilterGroup.DIET, Diet.OMNIVORE).performClick()
+        catalog.filter { it.diet == Diet.OMNIVORE }.forEach { composeRule.onNodeWithTag(dexCardTag(it.id)).assertExists() }
+
+        chip(DexFilterGroup.DIET, Diet.OMNIVORE).performClick()
+
+        chip(DexFilterGroup.DIET, null).assertIsSelected()
+        composeRule.onNodeWithTag(DEX_GRID_TAG).performScrollToKey(catalog.last().id)
+        composeRule.onNodeWithTag(dexCardTag(catalog.last().id)).assertIsDisplayed()
     }
 
     private companion object {

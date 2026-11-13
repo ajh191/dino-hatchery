@@ -29,6 +29,9 @@ sealed class SoundEffect(val resourceName: String) {
     data object Jump : SoundEffect("jump")
     data object Fail : SoundEffect("fail")
 
+    /** 운석 부수기에서 운석이 부서질 때 (FN-GAME-002). */
+    data object Smash : SoundEffect("smash")
+
     /** 공룡 울음소리. 파일 이름 = DinosaurSpecies.soundRes (roar_{id}). */
     data class Roar(val soundRes: String) : SoundEffect(soundRes)
 }

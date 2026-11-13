@@ -31,6 +31,7 @@ import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoMainTopBar
 import com.dinohatchery.domain.model.Wallet
+import com.dinohatchery.feature.minigame.meteor.MeteorRoute
 import com.dinohatchery.feature.minigame.runner.RunnerRoute
 import com.dinohatchery.feature.settings.navigateToSettings
 
@@ -57,7 +58,7 @@ fun DinoAppContent(
     val currentTab = currentDestination?.topLevelDestination()
     // 첫 프레임(백스택 준비 전)에도 바가 깜빡이지 않도록 null 이면 탭 화면으로 본다.
     val showAppBars = currentDestination == null || currentTab != null
-    val isMiniGamePlay = currentDestination?.hasRoute(RunnerRoute::class) == true
+    val isMiniGamePlay = currentDestination?.let { it.hasRoute(RunnerRoute::class) || it.hasRoute(MeteorRoute::class) } == true
     val currentOnScreenChanged by rememberUpdatedState(onScreenChanged)
     LaunchedEffect(isMiniGamePlay) { currentOnScreenChanged(isMiniGamePlay) }
 

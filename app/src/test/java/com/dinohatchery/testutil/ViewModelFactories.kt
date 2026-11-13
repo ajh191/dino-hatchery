@@ -7,6 +7,8 @@ import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
 import com.dinohatchery.domain.usecase.HatchEggUseCase
+import com.dinohatchery.domain.usecase.ObserveCharacterRosterUseCase
+import com.dinohatchery.domain.usecase.ObservePlayCharacterUseCase
 import com.dinohatchery.domain.usecase.PlaceEggUseCase
 import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
 import com.dinohatchery.domain.usecase.ScheduleHatchReadyNotificationUseCase
@@ -17,6 +19,25 @@ import com.dinohatchery.domain.usecase.UseBoostItemUseCase
 import com.dinohatchery.feature.hatchery.HatcheryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlin.random.Random
+
+/** 메모리 게임 데이터의 보유 공룡·탐험 + [playCharacter] 선택으로 캐릭터 목록 UseCase 를 만든다. */
+fun newCharacterRoster(
+    data: FakeGameData,
+    playCharacter: FakePlayCharacterRepository = FakePlayCharacterRepository(),
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+): ObserveCharacterRosterUseCase = ObserveCharacterRosterUseCase(
+    catalogRepository = catalog,
+    ownedDinosaurRepository = data.ownedDinosaurRepository,
+    expeditionRepository = data.expeditionRepository,
+    playCharacterRepository = playCharacter,
+)
+
+/** 로비·러너가 쓰는 플레이 캐릭터 UseCase. */
+fun newObservePlayCharacter(
+    data: FakeGameData,
+    playCharacter: FakePlayCharacterRepository = FakePlayCharacterRepository(),
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+): ObservePlayCharacterUseCase = ObservePlayCharacterUseCase(newCharacterRoster(data, playCharacter, catalog))
 
 /** 메모리 게임 데이터([data])와 가짜 시스템 서비스로 부화장 ViewModel 을 만든다. */
 fun newHatcheryViewModel(

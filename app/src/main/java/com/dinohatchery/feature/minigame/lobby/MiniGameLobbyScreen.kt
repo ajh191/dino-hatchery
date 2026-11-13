@@ -3,6 +3,7 @@ package com.dinohatchery.feature.minigame.lobby
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -37,12 +40,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.dinohatchery.R
+import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.designsystem.DinoColors
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
 import com.dinohatchery.core.designsystem.component.DinosaurImage
 import com.dinohatchery.core.designsystem.formatAmount
+import com.dinohatchery.core.designsystem.formatSeconds
 import com.dinohatchery.domain.model.EggGrade
 import kotlinx.serialization.Serializable
 
@@ -50,25 +55,45 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object MiniGameRoute
 
-fun NavGraphBuilder.miniGameScreen(onOpenRunner: () -> Unit) {
-    composable<MiniGameRoute> { MiniGameLobbyScreen(onOpenRunner = onOpenRunner) }
+fun NavGraphBuilder.miniGameScreen(
+    onOpenRunner: () -> Unit,
+    onOpenMeteor: () -> Unit,
+    onOpenCharacterSelect: () -> Unit,
+) {
+    composable<MiniGameRoute> {
+        MiniGameLobbyScreen(
+            onOpenRunner = onOpenRunner,
+            onOpenMeteor = onOpenMeteor,
+            onOpenCharacterSelect = onOpenCharacterSelect,
+        )
+    }
 }
 
 @Composable
 fun MiniGameLobbyScreen(
     onOpenRunner: () -> Unit,
+    onOpenMeteor: () -> Unit,
+    onOpenCharacterSelect: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MiniGameLobbyViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    MiniGameLobbyContent(uiState = uiState, onOpenRunner = onOpenRunner, modifier = modifier)
+    MiniGameLobbyContent(
+        uiState = uiState,
+        onOpenRunner = onOpenRunner,
+        onOpenMeteor = onOpenMeteor,
+        onOpenCharacterSelect = onOpenCharacterSelect,
+        modifier = modifier,
+    )
 }
 
-/** 3.1 게임 로비: 함께 뛸 친구(플레이 캐릭터) + 게임 고르기 카드. */
+/** 3.1 게임 로비: 함께 뛸 친구(플레이 캐릭터, 눌러서 바꾸기) + 게임 고르기 카드. */
 @Composable
 fun MiniGameLobbyContent(
     uiState: MiniGameLobbyUiState,
     onOpenRunner: () -> Unit,
+    onOpenMeteor: () -> Unit,
+    onOpenCharacterSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -80,7 +105,7 @@ fun MiniGameLobbyContent(
         verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceL),
     ) {
         Text(text = stringResource(R.string.screen_minigame), style = MaterialTheme.typography.titleLarge)
-        uiState.character?.let { PlayCharacterCard(it) }
+        uiState.character?.let { PlayCharacterCard(character = it, onClick = onOpenCharacterSelect) }
         GameModeCard(
             iconRes = R.drawable.ic_game_runner,
             iconBackground = MaterialTheme.colorScheme.secondaryContainer,
@@ -94,33 +119,52 @@ fun MiniGameLobbyContent(
             buttonText = stringResource(R.string.action_play),
             // 결정: 불러오기 전에도 누를 수 있다. 기록·캐릭터 표시와 상관없이 게임은 시작된다.
             onPlay = onOpenRunner,
+            playTag = RUNNER_PLAY_TAG,
         )
-        // FN-GAME-002 운석 부수기는 다음 단계에서 만든다. 자리만 보여 주고 누를 수 없게 둔다.
+        val meteorBest = uiState.meteorBestClearMillis
         GameModeCard(
             iconRes = R.drawable.ic_game_meteor,
             iconBackground = MaterialTheme.colorScheme.primaryContainer,
             title = stringResource(R.string.minigame_meteor_title),
-            description = stringResource(R.string.minigame_meteor_desc),
-            record = null,
-            buttonText = stringResource(R.string.screen_coming_soon),
-            onPlay = null,
+            description = stringResource(
+                R.string.minigame_meteor_desc,
+                formatAmount(GameConfig.Meteor.TIME_LIMIT_MILLIS / MILLIS_PER_SECOND),
+            ),
+            record = if (meteorBest != null) {
+                stringResource(R.string.minigame_meteor_best_record, formatSeconds(meteorBest))
+            } else {
+                stringResource(R.string.minigame_no_record)
+            },
+            buttonText = stringResource(R.string.action_play),
+            onPlay = onOpenMeteor,
+            playTag = METEOR_PLAY_TAG,
         )
     }
 }
 
-/** 현재 플레이 캐릭터 (3.1). 선택 기능(FN-GAME-003)은 다음 단계. */
+/**
+ * 현재 플레이 캐릭터 (3.1). 카드 전체를 누르면 캐릭터 선택(3.2.1, FN-GAME-003)으로 간다.
+ * 결정: [바꾸기] 는 카드 안의 표시일 뿐 따로 누르는 버튼이 아니다 → TalkBack 이 카드 하나로 읽고, 어디를 눌러도 된다.
+ */
 @Composable
-private fun PlayCharacterCard(character: PlayCharacterUi) {
+private fun PlayCharacterCard(character: PlayCharacterUi, onClick: () -> Unit) {
     val description = stringResource(R.string.cd_play_character, character.name)
+    val clickLabel = stringResource(R.string.action_change_character_label)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = description },
+            .testTag(PLAY_CHARACTER_CARD_TAG)
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
     ) {
         Row(
-            modifier = Modifier.padding(DinoDimens.SpaceL),
+            // 카드 설명 한 문장만 읽게 안쪽 글자는 숨긴다.
+            modifier = Modifier
+                .padding(DinoDimens.SpaceL)
+                .clearAndSetSemantics {},
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceL),
         ) {
@@ -133,7 +177,10 @@ private fun PlayCharacterCard(character: PlayCharacterUi) {
                     .background(DinoColors.gradeContainer(character.grade))
                     .padding(DinoDimens.SpaceS),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS),
+            ) {
                 Text(
                     text = stringResource(R.string.minigame_character_title),
                     style = MaterialTheme.typography.labelLarge,
@@ -141,9 +188,25 @@ private fun PlayCharacterCard(character: PlayCharacterUi) {
                 )
                 Text(text = character.name, style = MaterialTheme.typography.headlineSmall)
             }
+            Text(
+                text = stringResource(R.string.action_change_character),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .padding(horizontal = DinoDimens.SpaceL, vertical = DinoDimens.SpaceS),
+            )
         }
     }
 }
+
+/** 테스트에서 로비의 플레이 캐릭터 카드·게임별 [시작하기] 버튼을 찾을 때 쓰는 태그. */
+const val PLAY_CHARACTER_CARD_TAG = "play_character_card"
+const val RUNNER_PLAY_TAG = "minigame_play_runner"
+const val METEOR_PLAY_TAG = "minigame_play_meteor"
+
+private const val MILLIS_PER_SECOND = 1_000L
 
 /**
  * 게임 고르기 카드: 아이콘 + 이름 + 설명 + 최고 기록 + 큰 [시작하기] 버튼.
@@ -158,6 +221,7 @@ private fun GameModeCard(
     record: String?,
     buttonText: String,
     onPlay: (() -> Unit)?,
+    playTag: String,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -208,7 +272,9 @@ private fun GameModeCard(
                 onClick = { onPlay?.invoke() },
                 enabled = onPlay != null,
                 iconRes = if (onPlay != null) R.drawable.ic_tab_minigame else null,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(playTag),
             )
         }
     }
@@ -230,8 +296,11 @@ private fun MiniGameLobbyPreview() {
                 isLoading = false,
                 character = PlayCharacterUi(name = "벨로키랍토르", imageRes = "dino_velociraptor", grade = EggGrade.COMMON),
                 runnerBestScore = 1_234,
+                meteorBestClearMillis = 12_345,
             ),
             onOpenRunner = {},
+            onOpenMeteor = {},
+            onOpenCharacterSelect = {},
         )
     }
 }
@@ -239,5 +308,12 @@ private fun MiniGameLobbyPreview() {
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun MiniGameLobbyNoRecordPreview() {
-    DinoTheme { MiniGameLobbyContent(uiState = MiniGameLobbyUiState(isLoading = false), onOpenRunner = {}) }
+    DinoTheme {
+        MiniGameLobbyContent(
+            uiState = MiniGameLobbyUiState(isLoading = false),
+            onOpenRunner = {},
+            onOpenMeteor = {},
+            onOpenCharacterSelect = {},
+        )
+    }
 }

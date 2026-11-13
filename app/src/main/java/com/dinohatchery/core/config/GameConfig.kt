@@ -290,8 +290,22 @@ object GameConfig {
         /** 마지막 이 시간 동안 타이머를 강조. */
         const val TIMER_WARNING_MILLIS = 3_000L
 
-        /** 결정: 명세의 "남은 내구도 구간"을 알과 같은 3단계(균열 없음/1/2)로 나눈다. */
+        /**
+         * 결정(D-020): 명세의 "남은 내구도 구간"을 알과 같은 3단계(균열 없음/1/2)로 나눈다.
+         * 부순 양이 33% 이상이면 균열 1, 66% 이상이면 균열 2 (120 기준 40번째·80번째 탭).
+         */
         const val CRACK_STAGE_COUNT = 3
+        const val CRACK_STAGE_1_PERCENT = Egg.CRACK_STAGE_1_PERCENT
+        const val CRACK_STAGE_2_PERCENT = Egg.CRACK_STAGE_2_PERCENT
+
+        /**
+         * 결정: 한 번에 계산하는 시간 상한. 화면이 잠깐 멈췄다(버벅임) 돌아와도 그 시간만큼 타이머가 한꺼번에 줄지 않는다
+         * (러너 D-081 과 같은 이유: 아이가 못 누른 시간은 세지 않는다).
+         */
+        const val MAX_STEP_MILLIS = 100L
+
+        /** 결정: 부쉈거나 시간이 끝난 뒤 결과 팝업까지 연출을 보여 주는 시간(러너 CRASH_PAUSE_MILLIS 와 같은 역할). */
+        const val FINISH_PAUSE_MILLIS = 900L
     }
 
     /** [FN-GAME-003] 미니게임 플레이 캐릭터. */

@@ -34,6 +34,16 @@ class AmountFormatTest {
     }
 
     @Test
+    fun `시간은 초로 바꿔 소수 첫째 자리까지 버린다`() {
+        assertEquals("12.3", formatSeconds(12_345))
+        assertEquals("12.0", formatSeconds(12_000))
+        assertEquals("14.9", formatSeconds(14_999)) // 15.0 으로 올리지 않는다
+        assertEquals("0.0", formatSeconds(0))
+        assertEquals("0.0", formatSeconds(-5))
+        assertEquals("1,234.5", formatSeconds(1_234_567))
+    }
+
+    @Test
     fun `카탈로그의 모든 몸길이가 짧은 숫자로 보인다`() {
         TestCatalog.all.flatMap { listOfNotNull(it.lengthM, it.lengthMaxM) }.forEach { meters ->
             val text = formatMeters(meters)

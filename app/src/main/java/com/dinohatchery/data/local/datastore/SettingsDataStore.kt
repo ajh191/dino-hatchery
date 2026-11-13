@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.dinohatchery.domain.model.GameSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -47,6 +48,17 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setNotificationPermissionAsked() = put(Keys.NOTIFICATION_PERMISSION_ASKED, true)
 
+    /**
+     * 미니게임 플레이 캐릭터로 고른 공룡 id (FN-GAME-003). 고른 적이 없으면 null.
+     * 결정: 진행 데이터가 아니라 "고른 것" 하나라서 설정과 같은 DataStore 에 둔다(Room 스키마 변경 없음).
+     * 보유·탐험 여부는 읽을 때마다 다시 확인하므로(PlayCharacterRules) 이 값이 낡아도 문제없다.
+     */
+    val playCharacterId: Flow<String?> = dataStore.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { it[Keys.PLAY_CHARACTER_ID] }
+
+    suspend fun setPlayCharacterId(speciesId: String) = put(Keys.PLAY_CHARACTER_ID, speciesId)
+
     suspend fun setBgmEnabled(enabled: Boolean) = put(Keys.BGM_ENABLED, enabled)
 
     suspend fun setBgmVolume(volume: Float) = put(Keys.BGM_VOLUME, volume.coerceVolume())
@@ -73,6 +85,7 @@ class SettingsDataStore @Inject constructor(
         val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
         val NOTIFICATION_ENABLED = booleanPreferencesKey("notification_enabled")
         val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
+        val PLAY_CHARACTER_ID = stringPreferencesKey("play_character_id")
     }
 
     companion object {

@@ -25,7 +25,7 @@
 | D-017 | 공룡 id | 공룡 id 는 영문 이름 소문자(`velociraptor`)로 하고, 리소스 이름 `dino_{id}` 와 맞춘다. | `GameConfig.Character` |
 | D-018 | 밸런스 | 가속 아이템 가격(명세에 없음): 자동 망치 800골드, 부화 물약 1,200골드. 부화 망치는 판매하지 않는다(보상 전용). | `GameConfig.ItemPrice` |
 | D-019 | 밸런스 | 탐험 공룡 추가 보너스(+20%/마리)는 골드에만 적용하고, 알 확률·개수는 그대로 둔다. | `GameConfig.Expedition` |
-| D-020 | 밸런스 | 운석 균열 이미지는 알과 같은 3단계로 한다. | `GameConfig.Meteor` |
+| D-020 | 밸런스 | 운석 균열 이미지는 알과 같은 3단계로 한다. → 8단계에서 부순 양 33%·66%(40·80번째 탭)로 만들었다(D-136). | `GameConfig.Meteor` |
 | D-021 | 밸런스 | BGM·효과음 기본 음량은 0.7(70%)이다. | `GameConfig.SettingsDefault` |
 | D-022 | 밸런스 | ~~러너의 물리 수치(중력·점프력·속도 증가율)는 러너 엔진을 만들 때 플레이 테스트로 정해 `GameConfig.Runner` 에 추가한다.~~ → 5단계에서 `GameConfig.Runner.Physics·Speed·Spawn·Size` 로 정했다(D-080). | `GameConfig.Runner` |
 
@@ -117,7 +117,7 @@
 | D-089 | 게임 끝 | 부딪히면 0.8초 동안 멈춘 화면(흔들림 + "쿵" 별)을 보여 준 뒤 결과 팝업. 일시정지의 [그만하기] 도 여기까지 달린 만큼 정산한다(아이가 손해 보지 않게). | `RunnerViewModel.kt`, `RunnerDrawing.kt` |
 | D-090 | 정산 | 점수 = 달린 거리(m, 버림), 최고 기록도 거리로 저장. 골드·부화 망치·최고 기록을 한 트랜잭션으로 저장하고, 한 판에 한 번만 정산한다(ViewModel 단계 확인). 정산은 앱 스코프에서 해서 화면을 떠나도 취소되지 않는다. 저장에 실패하면 보상 없이 점수와 "다시 해 볼까요?" 를 보여 준다. 최고 기록은 트랜잭션 안에서 Flow 대신 한 번 읽기(`getBestScore`)로 읽는다. | `SettleRunnerGameUseCase.kt`, `MiniGameRecordDao.kt` |
 | D-091 | 결과 팝업 | 바깥을 눌러도 닫히지 않는다. 합계 골드는 0 부터 카운트업, 500m 를 못 넘었으면 "500m 까지 달리면 부화 망치를 받아요!" 로 다음 목표를 알려 준다. 처음 기록이나 기록 경신이면 제목이 "최고 기록이에요!" + NEW!. | `RunnerResultDialog.kt`, `CountUpText.kt` |
-| D-092 | 로비 | 플레이 캐릭터는 `ObservePlayCharacterUseCase`(지금은 벨로키랍토르 고정)로 로비·러너가 함께 읽는다 → 캐릭터 선택(Step 8)은 이 UseCase 만 바꾸면 된다. 운석 부수기 카드는 "곧 만나요!" 로 누를 수 없게 둔다. | `ObservePlayCharacterUseCase.kt`, `MiniGameLobbyScreen.kt` |
+| D-092 | 로비 | 플레이 캐릭터는 `ObservePlayCharacterUseCase`(~~지금은 벨로키랍토르 고정~~ → 8단계에서 고른 공룡·보유·탐험으로 정한다, D-144)로 로비·러너가 함께 읽는다. ~~운석 부수기 카드는 "곧 만나요!" 로 누를 수 없게 둔다.~~ → 8단계에서 [시작하기] 로 열었다. | `ObservePlayCharacterUseCase.kt`, `MiniGameLobbyScreen.kt` |
 | D-093 | 그림 | 장애물·코인·하늘·언덕·땅은 Canvas 로 직접 그린다(그림 파일 불필요). 공룡만 도감 그림을 쓰고, 슬라이딩은 같은 그림을 납작하고 길게 그린다. | `RunnerDrawing.kt` |
 | D-094 | 화면 | ~~상단 숫자 칸과 시작 안내는 Surface 대신 Box 로 그려 터치를 막지 않는다 → 화면 어디를 눌러도 시작·점프.~~ → 버튼 조작(D-097)으로 바뀌어 화면 터치는 쓰지 않는다. 러너는 탭 밖 전체 화면(하단 탭·재화바 없음). | `RunnerHud.kt`, `RunnerOverlays.kt` |
 | D-095 | 접근성 | ~~게임 화면은 TalkBack 두 번 탭 = 점프, 사용자 동작 메뉴 = 슬라이딩.~~ → [점프]·[슬라이딩] 버튼이 TalkBack 버튼으로 읽히고 두 번 탭하면 동작한다(D-097). 카운트다운은 실시간 안내(live region), 결과 합계는 올라가는 숫자 대신 최종 합계만 읽는다. | `RunnerControls.kt`, `RunnerOverlays.kt`, `RunnerResultDialog.kt` |
@@ -179,3 +179,25 @@
 | D-131 | 화면 | 알의 폭 상한(화면 폭 62%)을 알을 감싼 Box 로 옮기고 알에는 비율만 둔다. 알에 바로 폭을 고정하면 세로가 모자랄 때(가속 도구 슬롯이 생긴 화면) 알이 줄지 못하고 등급 뱃지·안내 문구 위로 넘쳤다. | `HatcheryScreen.kt` |
 | D-132 | 패키지 | 알림 예약·작업·권한 확인을 위한 `core/notification` 패키지를 추가했다. 도메인·ViewModel 은 인터페이스(`HatchReadyNotificationScheduler`, `NotificationPermissionChecker`)만 안다. | `core/notification` |
 | D-133 | 그림 | 자동 망치(하늘색 머리 + 번개)·부화 물약(분홍 유리병)·설정 아이콘(음표·진동·종)·알림 작은 아이콘(금 간 알, 흰색 한 가지)을 직접 그린 벡터로 만들었다(D-007 과 같은 이유). 휘두르는 망치는 아이콘을 좌우로 뒤집어 손잡이 끝을 축으로 돌린다. | `res/drawable/ic_item_*`, `ic_music`, `ic_vibration`, `ic_bell`, `ic_notification`, `TappableEgg.kt` |
+
+## 8단계 — 운석 부수기·캐릭터 선택·도감 필터 (FN-GAME-002·003, FN-DOCK-003) (2026-11-14)
+
+| # | 영역 | 결정 | 위치 |
+|---|---|---|---|
+| D-134 | 운석 | 첫 탭에 15초가 흐르기 시작하고 그 탭도 1 로 센다(아이가 준비되기 전에 시간이 줄지 않음). 탭마다 먼저 흐른 시간을 반영하므로 시간이 다 된 순간의 탭은 세지 않는다. 탭은 알과 같은 `TapRateLimiter`(최근 1초 10회, 멀티터치는 손가락마다 1회)를 따로 하나 가진다. | `MeteorGame.kt` |
+| D-135 | 운석 | 시간은 단조 시계(`elapsedRealtimeMillis`, D-044)로 재고 프레임·탭마다 흐른 만큼 더하되 한 번에 0.1초까지만 더한다(`GameConfig.Meteor.MAX_STEP_MILLIS`) → 화면이 버벅여 아이가 못 누른 시간은 세지 않는다(러너 D-081 과 같은 이유). 쉬는 동안(앱이 화면 밖·쉬는 팝업)은 세지 않는다. | `MeteorGame.kt` |
+| D-136 | 운석 | 균열 3단계(D-020)는 알과 같은 정수 비교로 부순 양 33%·66% 에서 바뀐다(120 → 40·80번째 탭). 2단계는 금 사이로 용암빛이 보인다. 보통 탭 = `tap` 소리 + 가벼운 진동 + 눌림·돌 부스러기, 단계가 바뀌는 탭 = `crack` 소리 + 강한 진동 + 크게 흔들림, 부서짐 = 새 효과음 `smash` + 두 번 진동 + 조각이 사방으로, 시간 끝 = `fail` + 도리도리 흔들림. 연출은 받아들인 탭에만 보낸다(D-057). | `MeteorGame.kt`, `MeteorViewModel.kt`, `MeteorDrawing.kt`, `SoundManager.kt` |
+| D-137 | 운석 | 하는 중 일시정지 버튼·뒤로 가기·앱이 화면 밖(ON_PAUSE) → 쉬는 팝업. [계속하기] 뒤에는 러너의 3, 2, 1 대신 "운석을 톡 누르면 이어서 해요!" — 다음 탭부터 시간이 다시 흐른다. 이어 하기를 기다리는 중의 뒤로 가기는 쉬는 팝업을 다시 띄우고(그만하기를 고를 수 있게), 시작 전·결과 팝업의 뒤로 가기는 로비로 간다. | `MeteorViewModel.kt`, `MeteorScreen.kt` |
+| D-138 | 운석 | 쉬는 팝업의 [그만하기] 는 정산 없이 로비로 돌아간다(팝업에 "그만하면 이번 판 선물은 받을 수 없어요" 로 미리 알림). 보상이 결과(부숨/시간 끝)로만 정해져 도중 몫이 없고, 시작하자마자 그만둬 실패 보상(골드 30)을 몇 초마다 받는 반복을 막는다. 러너(D-089: 달린 만큼 정산)와 다르다. | `MeteorOverlays.kt`, `MeteorScreen.kt` |
+| D-139 | 운석 | 정산은 `SettleMeteorGameUseCase` 한 트랜잭션(골드·부화 망치·기록)이고 앱 스코프에서 한 판에 한 번만 한다. 30% 보너스는 트랜잭션 전에 주입 Random 으로 한 번 뽑는다: 0~99 중 0~29 당첨(`RewardRoller`, 탐험 확률 보상도 이것을 쓴다). 저장에 실패하면 보상 없이 결과와 "다시 해 볼까요?" 를 보여 준다. | `SettleMeteorGameUseCase.kt`, `RewardRoller.kt`, `MeteorRewardCalculator.kt` |
+| D-140 | 기록 | 운석 최고 기록 = 가장 빨리 부순 시간(ms, 작을수록 좋음, 0 = 기록 없음). `MiniGameType.lowerScoreIsBetter` 로 방향을 정하고 DAO 는 조건부 UPDATE 한 문장(`updateIfLower`, D-030)으로 저장한다. 못 부순 판은 기록을 남기지 않는다. 남은 시간이 아니라 걸린 시간으로 저장해서 제한 시간을 바꿔도 지난 기록의 뜻이 그대로다. 표시는 소수 첫째 자리 버림("12.3초", 14.99초가 "15.0초" 로 보이지 않게). 스키마 변경 없음. | `MiniGameType.kt`, `MiniGameRecordDao.kt`, `MeteorResult.kt`, `AmountFormat.kt` |
+| D-141 | 운석 화면 | 탭 밖 전체 화면(D-008)·게임 BGM(D-130). 밤하늘 위에 화면 폭 90% 정사각형 운석 칸(손가락이 닿는 순간 1탭, TalkBack 은 클릭). 시간은 초 숫자(바뀔 때만 화면 구성) + 프레임마다 그리기만 다시 하는 막대(D-082), 마지막 3초는 칸·막대가 빨갛고 숫자가 두근두근. "내구도" 대신 쉬운 말 "운석 단단함 95 / 120" + 막대. 안내는 운석 아래 높이 고정 칸에 둬서 운석이 움직이지 않는다. 부서짐·시간 끝 연출 0.9초(`FINISH_PAUSE_MILLIS`) 뒤 결과 팝업. | `MeteorScreen.kt`, `MeteorHud.kt`, `MeteorOverlays.kt`, `DinoApp.kt` |
+| D-142 | 결과 팝업 | 운석 결과: 제목(최고 기록이에요! / 운석을 부쉈어요! / 아쉬워요! 시간이 다 됐어요), 부순 시간 또는 남은 단단함, 최고 기록(+ NEW!), 받은 선물(기본 보상 카운트업 + 보너스 줄). 보너스를 못 받았으면 "부수면 30% 확률로 부화 망치도 받아요!"(확률 공개, 명세 9절 원칙), 실패면 "15초 안에 부수면 골드 200개를 받아요!" 로 다음 목표를 알린다. 보상 종류는 GameConfig 에서 바꿔도 보이게 모든 `Reward` 를 그린다. 바깥을 눌러도 닫히지 않는다(D-091). | `MeteorResultDialog.kt` |
+| D-143 | 캐릭터 | 고른 공룡 id 하나를 설정과 같은 DataStore 에 저장한다(`play_character_id`): 진행 데이터가 아니라 "고른 것" 이고 Room 스키마를 바꾸지 않는다. 읽을 때마다 보유·탐험을 다시 확인하므로 로그아웃·기록 초기화 뒤 남은 값도 안전하다. 클라우드 저장 목록(FN-SYS-004)에는 없어서 올리지 않는다. | `SettingsDataStore.kt`, `PlayCharacterRepository.kt` |
+| D-144 | 캐릭터 | 지금 캐릭터 = 고른 공룡 → 기본 벨로키랍토르 → 탐험 중이 아닌 첫 보유 공룡(도감 순) → (모두 탐험 중이면) 기본 캐릭터 그림으로 논다(게임은 막지 않음). 고른 공룡이 탐험을 떠나도 고른 값은 지우지 않아 돌아오면 다시 그 공룡이다. 탐험 중 판정은 종 단위(탐험 기록이 종 id)이고 보상을 받기 전까지다. → 탐험(FN-SHOP-003)은 한 마리는 남기게 하면 마지막 경우가 생기지 않는다. | `PlayCharacterRules.kt`, `ObservePlayCharacterUseCase.kt` |
+| D-145 | 캐릭터 | 로비의 "함께 뛸 친구" 카드 전체가 [바꾸기] 버튼이다(TalkBack 한 문장). 선택 화면(탭 밖 전체 화면)은 보유 공룡만 3열·도감 순, 지금 친구 = 주황 굵은 테두리 + "골랐어요", 탐험 중 = 흑백·흐리게 + "탐험 중" + 누를 수 없음. 카드를 누르는 순간 저장하고 그 공룡 울음소리 + 짧은 진동, [다 골랐어요]·뒤로 가기는 돌아가기만 한다. 저장 전에 UseCase 가 보유·탐험을 다시 확인한다(화면이 오래된 목록을 보고 있어도 안전). | `CharacterSelectScreen.kt`, `CharacterSelectViewModel.kt`, `SelectPlayCharacterUseCase.kt`, `MiniGameLobbyScreen.kt` |
+| D-146 | 도감 필터 | 칸(시대·먹이·등급)마다 하나만 고르고(전체 / 값 하나), 칸끼리는 AND. 고른 칩을 다시 누르면 그 칸만 전체로 돌아간다. 칩은 버튼과 같은 56dp 높이 알약이고 고르면 진하게 채워진다(등급 칩은 등급 색). 한 줄에 다 안 들어가면 옆으로 밀지 않고 다음 줄로 넘긴다(FlowRow) → 작은 폰에서도 "백악기" 칩이 잘려 숨지 않는다(기기 확인 때 411dp 폭에서 잘려 바꿨다). 식성은 `diet` 만 본다(D-024). | `DexFilter.kt`, `DexFilterBar.kt` |
+| D-147 | 도감 필터 | 아직 못 만난 공룡도 조건에 맞으면 실루엣 그대로 결과에 넣는다(이름은 여전히 "???") → "백악기 공룡 17마리 중 몇 마리를 모았나" 를 볼 수 있다(컬렉션 보상 목표와 같음). 시대 힌트(D-068)·확률 공개(D-108)로 이미 알려 주는 정도의 정보다. | `DexFilter.kt` |
+| D-148 | 도감 필터 | 칩 세 줄은 그리드 맨 위 칸으로 넣어 카드와 함께 스크롤한다(고정하면 작은 폰에서 카드가 한 줄만 보임). 수집 현황은 그대로 고정·전체 기준(D-069)이고, 조건을 고르면 칩 아래 "N마리 중에 M마리를 모았어요" 를 보여 준다. 0건이면 카드 자리에 "이 조건에 맞는 공룡은 없어요" + [모두 보기](모든 칸 전체). 고른 칩은 ViewModel 메모리에 둔다(탭을 오가도 유지, 앱을 새로 켜면 전체). | `DexScreen.kt`, `DexViewModel.kt`, `DexUiState.kt` |
+| D-149 | 그림·문구 | 체크 아이콘 `ic_check`(tint), 흑백 공룡 그림(`DinosaurImage(grayscale)`), 시대 이름 문자열(`Period.labelRes`)을 추가했다. 운석 설명의 "15초" 는 GameConfig 값으로 채운다. | `res/drawable/ic_check.xml`, `DinosaurImage.kt`, `DinosaurLabels.kt`, `strings.xml` |
+| D-150 | 테스트 | 로비에 [시작하기] 가 둘이라 게임별 testTag(`RUNNER_PLAY_TAG`, `METEOR_PLAY_TAG`)로 찾는다. 운석 UI 테스트는 실제 시간으로 흘러 판마다 십몇 초 걸린다. 부수는 판은 프레임을 멈추고(`autoAdvance = false`) 0.11초마다 탭한다(탭마다 최대 0.1초씩 시간이 반영돼 약 11.9초에 부서짐). | `MiniGameLobbyScreen.kt`, `MeteorScreenTest.kt` |

@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -16,6 +17,7 @@ import com.dinohatchery.R
 /**
  * 공룡 그림. [imageRes] 는 DinosaurSpecies.imageRes (예: "dino_velociraptor").
  * @param silhouette true 면 검은 실루엣(미획득 공룡, FN-DOCK-001).
+ * @param grayscale true 면 흑백(고를 수 없는 공룡: 탐험 중, FN-GAME-003). [silhouette] 가 우선이다.
  */
 @Composable
 fun DinosaurImage(
@@ -23,15 +25,22 @@ fun DinosaurImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     silhouette: Boolean = false,
+    grayscale: Boolean = false,
 ) {
     Image(
         painter = painterResource(rememberDrawableIdByName(imageRes, fallback = R.drawable.ic_tab_dex)),
         contentDescription = contentDescription,
         modifier = modifier,
         contentScale = ContentScale.Fit,
-        colorFilter = if (silhouette) ColorFilter.tint(Color.Black) else null,
+        colorFilter = when {
+            silhouette -> ColorFilter.tint(Color.Black)
+            grayscale -> GrayscaleFilter
+            else -> null
+        },
     )
 }
+
+private val GrayscaleFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /**
  * 리소스 이름 → drawable id. 없으면 [fallback].
