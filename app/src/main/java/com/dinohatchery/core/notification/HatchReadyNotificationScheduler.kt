@@ -52,4 +52,7 @@ abstract class NotificationModule {
 
     @Binds
     abstract fun bindPermissionChecker(impl: AndroidNotificationPermissionChecker): NotificationPermissionChecker
+
+    @Binds
+    abstract fun bindExpeditionScheduler(impl: WorkManagerExpeditionNotificationScheduler): ExpeditionNotificationScheduler
 }

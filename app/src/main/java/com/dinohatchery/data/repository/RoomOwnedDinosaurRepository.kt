@@ -15,6 +15,8 @@ class RoomOwnedDinosaurRepository @Inject constructor(
     override val ownedDinosaurs: Flow<List<OwnedDinosaur>> =
         ownedDinosaurDao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
+    override suspend fun getAll(): List<OwnedDinosaur> = ownedDinosaurDao.getAll().map { it.toDomain() }
+
     override suspend fun addOne(speciesId: String, now: Long): AddDinosaurResult {
         val after = ownedDinosaurDao.addOne(speciesId, now)
         return AddDinosaurResult(speciesId = speciesId, isNew = after.count == 1, count = after.count)

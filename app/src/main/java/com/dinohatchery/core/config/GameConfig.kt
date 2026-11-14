@@ -376,6 +376,18 @@ object GameConfig {
         const val MIN_DINOS = 1
         const val MAX_DINOS = 3
 
+        /**
+         * 결정(D-151): 탐험을 보내도 탐험 중이 아닌 공룡이 이만큼은 집에 남아야 한다
+         * → 미니게임에서 함께 뛸 친구가 늘 있다(D-144 의 "모두 탐험 중" 경우가 생기지 않는다).
+         */
+        const val MIN_DINOS_AT_HOME = 1
+
+        /** 결정(D-151): 탐험지마다 한 번에 탐험대 하나만 보낸다 → 동시에 최대 3개(탐험지 수). */
+        const val MAX_PARTIES_PER_DESTINATION = 1
+
+        /** 탐험 시간 단위(1시간). 끝나는 시각 = 시작 시각 + 시간 × 이 값(기기 시간 기준). */
+        const val HOUR_MILLIS = 3_600_000L
+
         /** 파견 공룡 1마리 추가당 보상 증가율(%). 결정: 골드에만 적용, 알 확률·개수는 그대로. */
         const val EXTRA_DINO_BONUS_PERCENT = 20
 
@@ -403,6 +415,11 @@ object GameConfig {
         )
 
         val DURATION_HOURS: List<Int> = REWARD_TABLES.map { it.durationHours }
+
+        /** 탐험 준비 화면에서 처음 골라져 있는 시간. 결정: 가장 짧은 시간(아이가 금방 결과를 본다). */
+        val DEFAULT_DURATION_HOURS: Int = DURATION_HOURS.first()
+
+        fun rewardTable(durationHours: Int): RewardTable? = REWARD_TABLES.firstOrNull { it.durationHours == durationHours }
     }
 
     /** [FN-SYS-001] 저장. 탭은 메모리에서 세고 디바운스 후 DB 반영. */

@@ -38,7 +38,6 @@ import androidx.navigation.compose.composable
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
-import com.dinohatchery.core.designsystem.component.ScreenPlaceholder
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
@@ -49,12 +48,17 @@ import com.dinohatchery.feature.shop.component.BoostItemCard
 import com.dinohatchery.feature.shop.component.EggBoxCard
 import com.dinohatchery.feature.shop.component.HatchHammerNoteCard
 import com.dinohatchery.feature.shop.component.HatchOddsSheet
+import com.dinohatchery.feature.expedition.ExpeditionContent
+import com.dinohatchery.feature.expedition.ExpeditionScreen
+import com.dinohatchery.feature.expedition.ExpeditionUiState
+import com.dinohatchery.feature.expedition.DestinationCardUi
 import com.dinohatchery.feature.shop.component.ShopDialogHost
 import kotlinx.serialization.Serializable
 
 /**
  * 4.0 상점 / 탐험 (하단 탭 4).
  * 결정(D-011): [상점][탐험] 세그먼트는 이 화면 내부 상태로 전환한다(탐험 UI 는 feature/expedition 에 둔다).
+ * [탐험] 세그먼트는 탐험 화면(ExpeditionScreen, 자체 ViewModel)을 그대로 넣는다.
  */
 @Serializable
 data object ShopRoute
@@ -64,12 +68,14 @@ data object ShopRoute
  * @param onGoHatchery 산 알을 부화대에 올린 뒤 / 아이템 구매 후 [부화장에 가기] → 부화장 탭으로.
  * @param focusRequest 다른 화면이 요청한 "바로 보여 줄 곳"(예: 가속 아이템). 읽을 때마다 최신 값.
  * @param onFocusHandled 요청한 곳으로 옮긴 뒤 부른다(같은 요청을 두 번 처리하지 않게).
+ * @param onOpenExpeditionSetup 탐험지 카드의 [탐험 보내기] → 탐험 준비 화면.
  */
 fun NavGraphBuilder.shopScreen(
     onGoMiniGame: () -> Unit,
     onGoHatchery: () -> Unit,
     focusRequest: () -> ShopFocus? = { null },
     onFocusHandled: () -> Unit = {},
+    onOpenExpeditionSetup: (destinationId: String) -> Unit = {},
 ) {
     composable<ShopRoute> {
         ShopScreen(
@@ -77,6 +83,7 @@ fun NavGraphBuilder.shopScreen(
             onGoHatchery = onGoHatchery,
             focus = focusRequest(),
             onFocusHandled = onFocusHandled,
+            onOpenExpeditionSetup = onOpenExpeditionSetup,
         )
     }
 }
@@ -88,10 +95,11 @@ fun ShopScreen(
     modifier: Modifier = Modifier,
     focus: ShopFocus? = null,
     onFocusHandled: () -> Unit = {},
+    onOpenExpeditionSetup: (destinationId: String) -> Unit = {},
     viewModel: ShopViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // 탐험(FN-SHOP-003)이 생기기 전까지 세그먼트는 화면에만 의미 있는 상태라 ViewModel 에 두지 않는다.
+    // 세그먼트는 화면에만 의미 있는 상태라 ViewModel 에 두지 않는다. 탐험 준비에 다녀와도 rememberSaveable 로 [탐험] 이 유지된다.
     var segment by rememberSaveable { mutableStateOf(ShopSegment.SHOP) }
     val listState = rememberLazyListState()
 
@@ -129,9 +137,13 @@ fun ShopScreen(
         },
         listState = listState,
         modifier = modifier,
+        expeditionContent = { contentModifier ->
+            ExpeditionScreen(onOpenSetup = onOpenExpeditionSetup, modifier = contentModifier)
+        },
     )
 }
 
+/** @param expeditionContent [탐험] 세그먼트에 그릴 화면. 미리보기에서는 가짜 상태로 바꿔 끼운다. */
 @Composable
 fun ShopContent(
     uiState: ShopUiState,
@@ -141,6 +153,7 @@ fun ShopContent(
     onGoMiniGame: () -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
+    expeditionContent: @Composable (Modifier) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         ShopSegmentRow(
@@ -157,11 +170,8 @@ fun ShopContent(
                 listState = listState,
                 modifier = Modifier.weight(1f),
             )
-            // FN-SHOP-003 탐험대 파견은 P2 단계에서 만든다.
-            ShopSegment.EXPEDITION -> ScreenPlaceholder(
-                title = stringResource(R.string.screen_expedition),
-                modifier = Modifier.weight(1f),
-            )
+            // FN-SHOP-003 탐험대 파견.
+            ShopSegment.EXPEDITION -> expeditionContent(Modifier.weight(1f))
         }
     }
 
@@ -368,5 +378,28 @@ private fun ShopBoostItemsPreview() {
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun ShopExpeditionPreview() {
-    ShopPreview(ShopUiState(wallet = Wallet(gold = 1_000, diamond = 50)), segment = ShopSegment.EXPEDITION)
+    DinoTheme {
+        ShopContent(
+            uiState = ShopUiState(wallet = Wallet(gold = 1_000, diamond = 50)),
+            segment = ShopSegment.EXPEDITION,
+            onSegmentSelected = {},
+            onEvent = {},
+            onGoMiniGame = {},
+            expeditionContent = { contentModifier ->
+                ExpeditionContent(
+                    uiState = ExpeditionUiState(
+                        isLoading = false,
+                        cards = listOf(
+                            DestinationCardUi.Idle("volcano"),
+                            DestinationCardUi.Idle("ancient_forest"),
+                            DestinationCardUi.Idle("coastal_cliff"),
+                        ),
+                    ),
+                    onEvent = {},
+                    onOpenSetup = {},
+                    modifier = contentModifier,
+                )
+            },
+        )
+    }
 }

@@ -1,15 +1,12 @@
 package com.dinohatchery.feature.minigame.result
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,10 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
@@ -30,14 +24,10 @@ import com.dinohatchery.R
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
-import com.dinohatchery.core.designsystem.component.CountUpText
 import com.dinohatchery.core.designsystem.component.DinoPopupContent
-import com.dinohatchery.core.designsystem.eggLabelRes
+import com.dinohatchery.core.designsystem.component.RewardRow
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.formatSeconds
-import com.dinohatchery.core.designsystem.iconRes
-import com.dinohatchery.core.designsystem.labelRes
-import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.MeteorReward
 import com.dinohatchery.domain.model.MeteorRunResult
@@ -193,36 +183,6 @@ private fun RewardSummary(run: MeteorRunResult, reward: MeteorReward) {
     }
 }
 
-/** 보상 한 줄: 설명 ─ 아이콘 + 양. TalkBack 은 "골드 200개" 처럼 최종 양만 읽는다(카운트업 숫자는 읽지 않음). */
-@Composable
-private fun RewardRow(label: String, reward: Reward, countUp: Boolean, modifier: Modifier = Modifier) {
-    val description = rewardDescription(reward)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        RewardIcon(rewardIconRes(reward))
-        val amount = rewardAmount(reward)
-        if (countUp) {
-            CountUpText(
-                target = amount,
-                style = MaterialTheme.typography.titleLarge,
-                format = { rewardAmountText(reward, it) },
-            )
-        } else {
-            Text(text = rewardAmountText(reward, formatAmount(amount)), style = MaterialTheme.typography.titleLarge)
-        }
-    }
-}
-
 @Composable
 private fun HintText(text: String) {
     Text(
@@ -230,52 +190,6 @@ private fun HintText(text: String) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-@Composable
-private fun RewardIcon(@DrawableRes iconRes: Int) {
-    Icon(
-        painter = painterResource(iconRes),
-        contentDescription = null, // 줄 설명이 같은 내용을 읽어 준다
-        tint = Color.Unspecified,
-        modifier = Modifier.size(DinoDimens.IconLarge),
-    )
-}
-
-// 결정: 운석 보상은 GameConfig 에서 골드가 아닌 것(다이아·알·아이템)으로 바꿔도 그대로 보이도록 모든 보상 종류를 그린다.
-
-private fun rewardAmount(reward: Reward): Long = when (reward) {
-    is Reward.Gold -> reward.amount
-    is Reward.Diamond -> reward.amount
-    is Reward.Item -> reward.count.toLong()
-    is Reward.Egg -> reward.count.toLong()
-}
-
-@DrawableRes
-private fun rewardIconRes(reward: Reward): Int = when (reward) {
-    is Reward.Gold -> Currency.GOLD.iconRes()
-    is Reward.Diamond -> Currency.DIAMOND.iconRes()
-    is Reward.Item -> reward.type.iconRes()
-    is Reward.Egg -> R.drawable.ic_tab_hatchery
-}
-
-@Composable
-private fun rewardAmountText(reward: Reward, amount: String): String = when (reward) {
-    is Reward.Gold -> stringResource(R.string.reward_gold, amount)
-    is Reward.Diamond -> stringResource(R.string.reward_diamond, amount)
-    is Reward.Item -> stringResource(R.string.reward_item, stringResource(reward.type.labelRes()), amount)
-    is Reward.Egg -> stringResource(R.string.reward_egg, stringResource(reward.grade.eggLabelRes()), amount)
-}
-
-@Composable
-private fun rewardDescription(reward: Reward): String {
-    val amount = formatAmount(rewardAmount(reward))
-    return when (reward) {
-        is Reward.Gold -> stringResource(R.string.currency_gold_amount, amount)
-        is Reward.Diamond -> stringResource(R.string.currency_diamond_amount, amount)
-        is Reward.Item -> stringResource(R.string.reward_item, stringResource(reward.type.labelRes()), amount)
-        is Reward.Egg -> stringResource(R.string.reward_egg, stringResource(reward.grade.eggLabelRes()), amount)
-    }
 }
 
 private const val MILLIS_PER_SECOND = 1_000L

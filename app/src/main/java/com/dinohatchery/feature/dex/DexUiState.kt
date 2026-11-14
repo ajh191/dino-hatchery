@@ -42,6 +42,7 @@ sealed interface DexCardUi {
  * @param filter 고른 칩 (FN-DOCK-003). 기본값 = 전체.
  * @param cards 필터에 맞는 카드만, 도감 번호 순.
  * @param filteredProgress 필터에 맞는 공룡 중 모은 수("4마리 중에 2마리").
+ * @param claimableRewardCount 지금 받을 수 있는 도감 보상 수(FN-DOCK-004). 0 보다 크면 [도감 보상] 버튼에 숫자 뱃지.
  */
 data class DexUiState(
     val isLoading: Boolean = true,
@@ -49,6 +50,7 @@ data class DexUiState(
     val filter: DexFilter = DexFilter(),
     val cards: List<DexCardUi> = emptyList(),
     val filteredProgress: CollectionProgress = CollectionProgress(discovered = 0, total = 0),
+    val claimableRewardCount: Int = 0,
 ) {
     /** 불러왔는데 조건에 맞는 공룡이 하나도 없다 → 빈 결과 안내. */
     val isFilterResultEmpty: Boolean get() = !isLoading && cards.isEmpty()

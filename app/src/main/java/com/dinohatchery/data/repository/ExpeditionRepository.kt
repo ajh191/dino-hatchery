@@ -8,6 +8,9 @@ interface ExpeditionRepository {
     /** 보상을 아직 받지 않은 탐험 목록. */
     val activeExpeditions: Flow<List<Expedition>>
 
+    /** 지금 보상을 받지 않은 탐험. 트랜잭션 안에서 다시 확인할 때 쓴다. */
+    suspend fun getActive(): List<Expedition>
+
     suspend fun get(expeditionId: Long): Expedition?
 
     /** 파견을 기록하고 expeditionId 를 돌려준다. */

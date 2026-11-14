@@ -7,6 +7,7 @@ import com.dinohatchery.core.sound.BgmTrack
 import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.asset.DinosaurCatalogParser
+import com.dinohatchery.data.repository.CollectionRewardRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.data.repository.EggRepository
 import com.dinohatchery.data.repository.ExpeditionRepository
@@ -60,6 +61,12 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
     /** true 면 알 추가가 예외를 던진다(구매 롤백 검증용: 재화만 빠지고 알이 없는 일이 없어야 한다). */
     var failEggAdd = false
 
+    /** true 면 재화 지급이 예외를 던진다(보상 롤백 검증용: 지급 없이 수령 표시만 남는 일이 없어야 한다). */
+    var failEarn = false
+
+    /** 컬렉션 보상 수령 기록: 보상 id → 받은 시각. 키가 없으면 아직 받지 않은 것. */
+    val collectionClaimsState = MutableStateFlow<Map<String, Long>>(emptyMap())
+
     /** 부화대 저장 횟수 (디바운스 검증용). */
     var incubatorSaveCount = 0
         private set
@@ -95,6 +102,13 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         )
     }
 
+    /** [speciesIds] 를 한 마리씩 보유한 것으로 더한다(이미 있으면 그대로). */
+    fun own(vararg speciesIds: String): FakeGameData = apply {
+        val now = clock.nowMillis()
+        val existing = ownedState.value.map { it.speciesId }.toSet()
+        ownedState.value = ownedState.value + speciesIds.filterNot { it in existing }.distinct().map { OwnedDinosaur(it, count = 1, firstObtainedAt = now) }
+    }
+
     fun ownedCount(speciesId: String): Int = ownedState.value.firstOrNull { it.speciesId == speciesId }?.count ?: 0
 
     // ─── 저장소 ───
@@ -105,6 +119,7 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         override suspend fun get(): Wallet? = walletState.value
 
         override suspend fun earn(amount: CurrencyAmount) {
+            check(!failEarn) { "재화 지급 실패(테스트)" }
             walletState.value = walletState.value.let {
                 when (amount.currency) {
                     Currency.GOLD -> it.copy(gold = it.gold + amount.amount)
@@ -158,6 +173,8 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
 
     val ownedDinosaurRepository = object : OwnedDinosaurRepository {
         override val ownedDinosaurs: Flow<List<OwnedDinosaur>> = ownedState
+
+        override suspend fun getAll(): List<OwnedDinosaur> = ownedState.value
 
         override suspend fun addOne(speciesId: String, now: Long): AddDinosaurResult {
             val existing = ownedState.value.firstOrNull { it.speciesId == speciesId }
@@ -217,6 +234,8 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
     val expeditionRepository = object : ExpeditionRepository {
         override val activeExpeditions: Flow<List<Expedition>> = expeditionsState.map { all -> all.filterNot { it.claimed } }
 
+        override suspend fun getActive(): List<Expedition> = expeditionsState.value.filterNot { it.claimed }
+
         override suspend fun get(expeditionId: Long): Expedition? =
             expeditionsState.value.firstOrNull { it.expeditionId == expeditionId }
 
@@ -234,6 +253,17 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         }
     }
 
+    /** Room(CollectionRewardDao.claim)과 같은 규칙: 처음 받을 때만 true. */
+    val collectionRewardRepository = object : CollectionRewardRepository {
+        override val claimedRewardIds: Flow<Set<String>> = collectionClaimsState.map { it.keys }
+
+        override suspend fun claim(rewardId: String, now: Long): Boolean {
+            if (rewardId in collectionClaimsState.value) return false
+            collectionClaimsState.value = collectionClaimsState.value + (rewardId to now)
+            return true
+        }
+    }
+
     val transactionRunner = object : TransactionRunner {
         private val lock = Mutex()
 
@@ -245,6 +275,8 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 ownedState.value,
                 itemsState.value,
                 recordsState.value,
+                expeditionsState.value,
+                collectionClaimsState.value,
             )
             try {
                 block()
@@ -255,6 +287,8 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 ownedState.value = snapshot.owned
                 itemsState.value = snapshot.items
                 recordsState.value = snapshot.records
+                expeditionsState.value = snapshot.expeditions
+                collectionClaimsState.value = snapshot.collectionClaims
                 throw e
             }
         }
@@ -267,6 +301,8 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         val owned: List<OwnedDinosaur>,
         val items: Map<ItemType, Int>,
         val records: Map<MiniGameType, Long>,
+        val expeditions: List<Expedition>,
+        val collectionClaims: Map<String, Long>,
     )
 }
 

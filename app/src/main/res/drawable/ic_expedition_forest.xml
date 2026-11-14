@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 탐험지 고대 숲: 큰 나무 두 그루. 원본 색 유지(tint = Color.Unspecified). -->
+    <path
+        android:fillColor="#FF8D6E63"
+        android:pathData="M7,15h2v6.5h-2Z" />
+    <path
+        android:fillColor="#FF8D6E63"
+        android:pathData="M15.4,13h2.4v8.5h-2.4Z" />
+    <path
+        android:fillColor="#FF66BB6A"
+        android:pathData="M8,4.5l4.6,6h-2.2l3.2,4.8h-11.2l3.2,-4.8h-2.2Z" />
+    <path
+        android:fillColor="#FF2E7D32"
+        android:pathData="M16.6,2.5a5,5 0,0 1,4.9 6a4.2,4.2 0,0 1,-1.4 5.3h-7a4.2,4.2 0,0 1,-1.4 -5.3a5,5 0,0 1,4.9 -6Z" />
+    <path
+        android:fillColor="#FF5D4037"
+        android:pathData="M2.5,21h19v1h-19Z" />
+</vector>

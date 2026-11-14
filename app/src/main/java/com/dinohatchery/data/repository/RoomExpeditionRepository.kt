@@ -15,6 +15,8 @@ class RoomExpeditionRepository @Inject constructor(
     override val activeExpeditions: Flow<List<Expedition>> =
         expeditionDao.observeActive().map { rows -> rows.map { it.toDomain() } }
 
+    override suspend fun getActive(): List<Expedition> = expeditionDao.getActive().map { it.toDomain() }
+
     override suspend fun get(expeditionId: Long): Expedition? = expeditionDao.get(expeditionId)?.toDomain()
 
     override suspend fun start(destinationId: String, dinoIds: List<String>, startAt: Long, durationHours: Int): Long =

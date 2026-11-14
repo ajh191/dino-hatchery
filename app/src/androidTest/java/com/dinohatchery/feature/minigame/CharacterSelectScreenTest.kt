@@ -95,6 +95,10 @@ class CharacterSelectScreenTest {
         }
 
         card(PICK).performClick()
+        // 고르면 DataStore 에 저장된 뒤 Flow 로 돌아와 표시된다. Compose 는 DataStore 쓰기를 기다리지 않으므로 기다린다.
+        composeRule.waitUntil(LOAD_TIMEOUT) {
+            runCatching { card(PICK).assertIsSelected() }.isSuccess
+        }
         card(PICK).assertIsSelected()
 
         composeRule.onNodeWithText(str(R.string.action_done_select)).performClick()

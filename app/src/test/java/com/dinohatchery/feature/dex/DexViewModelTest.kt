@@ -14,6 +14,8 @@ import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
 import com.dinohatchery.testutil.TestCatalog
+import com.dinohatchery.testutil.newClaimCollectionReward
+import com.dinohatchery.testutil.newObserveCollectionRewards
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -37,7 +39,10 @@ class DexViewModelTest {
     private val data = FakeGameData().seedNewUser() // 벨로키랍토르 1마리, 부화대 = 일반 알(eggId 1)
     private val catalog = FakeCatalogRepository()
 
-    private fun newViewModel() = DexViewModel(ObserveDexUseCase(catalog, data.ownedDinosaurRepository))
+    private fun newViewModel() = DexViewModel(
+        ObserveDexUseCase(catalog, data.ownedDinosaurRepository),
+        newObserveCollectionRewards(data, catalog),
+    )
 
     /** uiState 는 구독자가 있어야 흐른다. */
     private fun TestScope.subscribe(vm: DexViewModel) {
@@ -221,5 +226,19 @@ class DexViewModelTest {
         assertEquals(listOf("coelophysis"), vm.discoveredIds)
         assertEquals(CollectionProgress(discovered = 1, total = 4), vm.uiState.value.filteredProgress)
         assertEquals(Period.TRIASSIC, vm.uiState.value.filter.period) // 고른 칩은 그대로
+    }
+
+    @Test
+    fun `도감 보상은 받을 수 있는 수만큼 뱃지로 세고 받으면 줄어든다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        assertEquals(0, vm.uiState.value.claimableRewardCount)
+
+        // 트라이아스기 4종 + 한국 공룡 2종을 모은다 → 보상 2개를 받을 수 있다.
+        data.own("eoraptor", "coelophysis", "plateosaurus", "herrerasaurus", "koreanosaurus", "koreaceratops")
+        assertEquals(2, vm.uiState.value.claimableRewardCount)
+
+        newClaimCollectionReward(data, catalog)("korean_dinosaurs")
+        assertEquals(1, vm.uiState.value.claimableRewardCount)
     }
 }

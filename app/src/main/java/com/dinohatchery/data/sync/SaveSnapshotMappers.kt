@@ -1,0 +1,98 @@
+package com.dinohatchery.data.sync
+
+import com.dinohatchery.data.local.db.dao.SaveSnapshotRows
+import com.dinohatchery.data.local.db.entity.CollectionRewardEntity
+import com.dinohatchery.data.local.db.entity.EggEntity
+import com.dinohatchery.data.local.db.entity.ExpeditionEntity
+import com.dinohatchery.data.local.db.entity.IncubatorEntity
+import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
+import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
+import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
+import com.dinohatchery.data.local.db.entity.WalletEntity
+
+/** Room 행 ↔ [SaveSnapshot] 변환. 순수 Kotlin 이라 단위 테스트로 왕복을 확인한다. */
+
+/** 지갑이 아직 없으면(시드 전) 0 / 0, 부화대 행이 없으면 빈 부화대로 담는다. */
+fun SaveSnapshotRows.toSnapshot(updatedAt: Long): SaveSnapshot = SaveSnapshot(
+    updatedAt = updatedAt,
+    wallet = WalletSnapshot(gold = wallet?.gold ?: 0, diamond = wallet?.diamond ?: 0),
+    items = items.map { ItemSnapshot(type = it.itemType, count = it.count) },
+    eggs = eggs.map {
+        EggSnapshot(
+            eggId = it.eggId,
+            grade = it.grade,
+            colorVariant = it.colorVariant,
+            source = it.source,
+            acquiredAt = it.acquiredAt,
+        )
+    },
+    incubator = incubator?.let {
+        IncubatorSnapshot(
+            eggId = it.eggId,
+            grade = it.grade,
+            totalTaps = it.totalTaps,
+            remainingTaps = it.remainingTaps,
+            autoHammerStartAt = it.autoHammerStartAt,
+            autoHammerEndAt = it.autoHammerEndAt,
+            lastSettledAt = it.lastSettledAt,
+        )
+    } ?: IncubatorSnapshot.EMPTY,
+    dinosaurs = dinosaurs.map {
+        DinosaurSnapshot(speciesId = it.speciesId, count = it.count, firstObtainedAt = it.firstObtainedAt)
+    },
+    collectionRewards = collectionRewards.map {
+        CollectionRewardSnapshot(rewardId = it.rewardId, claimed = it.claimed, claimedAt = it.claimedAt)
+    },
+    expeditions = expeditions.map {
+        ExpeditionSnapshot(
+            expeditionId = it.expeditionId,
+            destinationId = it.destinationId,
+            dinoIds = it.dinoIds,
+            startAt = it.startAt,
+            durationHours = it.durationHours,
+            claimed = it.claimed,
+        )
+    },
+    miniGameRecords = miniGameRecords.map { MiniGameRecordSnapshot(gameType = it.gameType, bestScore = it.bestScore) },
+)
+
+/** 결정(D-157): 복원하면 지갑·부화대 행이 늘 생긴다 → 시드 완료로 보여(RoomInitialSeedStore) 다시 시드되지 않는다. */
+fun SaveSnapshot.toRows(): SaveSnapshotRows = SaveSnapshotRows(
+    wallet = WalletEntity(gold = wallet.gold, diamond = wallet.diamond),
+    items = items.map { ItemInventoryEntity(itemType = it.type, count = it.count) },
+    eggs = eggs.map {
+        EggEntity(
+            eggId = it.eggId,
+            grade = it.grade,
+            colorVariant = it.colorVariant,
+            source = it.source,
+            acquiredAt = it.acquiredAt,
+        )
+    },
+    incubator = IncubatorEntity(
+        eggId = incubator.eggId,
+        grade = incubator.grade,
+        totalTaps = incubator.totalTaps,
+        remainingTaps = incubator.remainingTaps,
+        autoHammerStartAt = incubator.autoHammerStartAt,
+        autoHammerEndAt = incubator.autoHammerEndAt,
+        lastSettledAt = incubator.lastSettledAt,
+    ),
+    dinosaurs = dinosaurs.map {
+        OwnedDinosaurEntity(speciesId = it.speciesId, count = it.count, firstObtainedAt = it.firstObtainedAt)
+    },
+    collectionRewards = collectionRewards.map {
+        CollectionRewardEntity(rewardId = it.rewardId, claimed = it.claimed, claimedAt = it.claimedAt)
+    },
+    expeditions = expeditions.map {
+        ExpeditionEntity(
+            expeditionId = it.expeditionId,
+            destinationId = it.destinationId,
+            dinoIds = it.dinoIds,
+            startAt = it.startAt,
+            durationHours = it.durationHours,
+            claimed = it.claimed,
+        )
+    },
+    miniGameRecords = miniGameRecords.map { MiniGameRecordEntity(gameType = it.gameType, bestScore = it.bestScore) },
+)

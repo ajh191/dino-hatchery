@@ -12,6 +12,10 @@ abstract class OwnedDinosaurDao {
     @Query("SELECT * FROM owned_dinosaur ORDER BY firstObtainedAt ASC")
     abstract fun observeAll(): Flow<List<OwnedDinosaurEntity>>
 
+    /** 트랜잭션 안에서 지금 보유 공룡을 다시 확인할 때 쓴다(컬렉션 보상·탐험 출발). */
+    @Query("SELECT * FROM owned_dinosaur ORDER BY firstObtainedAt ASC")
+    abstract suspend fun getAll(): List<OwnedDinosaurEntity>
+
     @Query("SELECT * FROM owned_dinosaur WHERE speciesId = :speciesId")
     abstract suspend fun get(speciesId: String): OwnedDinosaurEntity?
 

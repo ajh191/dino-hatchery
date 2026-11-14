@@ -1,18 +1,24 @@
 package com.dinohatchery.testutil
 
 import com.dinohatchery.core.haptic.HapticManager
+import com.dinohatchery.core.notification.ExpeditionNotificationScheduler
 import com.dinohatchery.core.notification.HatchReadyNotificationScheduler
 import com.dinohatchery.core.notification.NotificationPermissionChecker
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
+import com.dinohatchery.domain.usecase.ClaimCollectionRewardUseCase
+import com.dinohatchery.domain.usecase.ClaimExpeditionRewardUseCase
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
 import com.dinohatchery.domain.usecase.HatchEggUseCase
 import com.dinohatchery.domain.usecase.ObserveCharacterRosterUseCase
+import com.dinohatchery.domain.usecase.ObserveCollectionRewardsUseCase
+import com.dinohatchery.domain.usecase.ObserveExpeditionBoardUseCase
 import com.dinohatchery.domain.usecase.ObservePlayCharacterUseCase
 import com.dinohatchery.domain.usecase.PlaceEggUseCase
 import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
 import com.dinohatchery.domain.usecase.ScheduleHatchReadyNotificationUseCase
 import com.dinohatchery.domain.usecase.ShouldAskNotificationPermissionUseCase
+import com.dinohatchery.domain.usecase.StartExpeditionUseCase
 import com.dinohatchery.domain.usecase.TapEggUseCase
 import com.dinohatchery.domain.usecase.TickAutoHammerUseCase
 import com.dinohatchery.domain.usecase.UseBoostItemUseCase
@@ -78,3 +84,59 @@ fun newHatcheryViewModel(
         applicationScope = applicationScope,
     )
 }
+
+/** 보상 지급 UseCase (알 색 변형은 [random]). */
+fun newGrantReward(data: FakeGameData, random: Random = FixedRandom(0)): GrantRewardUseCase =
+    GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, random)
+
+fun newObserveCollectionRewards(
+    data: FakeGameData,
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+): ObserveCollectionRewardsUseCase =
+    ObserveCollectionRewardsUseCase(catalog, data.ownedDinosaurRepository, data.collectionRewardRepository)
+
+fun newClaimCollectionReward(
+    data: FakeGameData,
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+    random: Random = FixedRandom(0),
+): ClaimCollectionRewardUseCase = ClaimCollectionRewardUseCase(
+    transactionRunner = data.transactionRunner,
+    catalogRepository = catalog,
+    ownedDinosaurRepository = data.ownedDinosaurRepository,
+    collectionRewardRepository = data.collectionRewardRepository,
+    grantReward = newGrantReward(data, random),
+    clock = data.clock,
+)
+
+fun newObserveExpeditionBoard(
+    data: FakeGameData,
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+): ObserveExpeditionBoardUseCase =
+    ObserveExpeditionBoardUseCase(catalog, data.ownedDinosaurRepository, data.expeditionRepository)
+
+fun newStartExpedition(
+    data: FakeGameData,
+    scheduler: ExpeditionNotificationScheduler = FakeExpeditionScheduler(),
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+): StartExpeditionUseCase = StartExpeditionUseCase(
+    transactionRunner = data.transactionRunner,
+    catalogRepository = catalog,
+    ownedDinosaurRepository = data.ownedDinosaurRepository,
+    expeditionRepository = data.expeditionRepository,
+    scheduler = scheduler,
+    clock = data.clock,
+)
+
+/** [random] 은 확률 보상(0~99 중 뽑은 수)과 알 색 변형에 함께 쓴다. */
+fun newClaimExpeditionReward(
+    data: FakeGameData,
+    scheduler: ExpeditionNotificationScheduler = FakeExpeditionScheduler(),
+    random: Random = FixedRandom(99),
+): ClaimExpeditionRewardUseCase = ClaimExpeditionRewardUseCase(
+    transactionRunner = data.transactionRunner,
+    expeditionRepository = data.expeditionRepository,
+    grantReward = newGrantReward(data, random),
+    scheduler = scheduler,
+    clock = data.clock,
+    random = random,
+)

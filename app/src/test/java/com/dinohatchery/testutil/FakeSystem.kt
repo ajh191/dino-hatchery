@@ -1,5 +1,6 @@
 package com.dinohatchery.testutil
 
+import com.dinohatchery.core.notification.ExpeditionNotificationScheduler
 import com.dinohatchery.core.notification.HatchReadyNotificationScheduler
 import com.dinohatchery.core.notification.NotificationPermissionChecker
 import com.dinohatchery.data.repository.PlayCharacterRepository
@@ -63,4 +64,23 @@ class FakeNotificationPermissionChecker(
 ) : NotificationPermissionChecker {
     override fun canPostNotifications(): Boolean = canPost
     override fun canRequestPermission(): Boolean = canRequest
+}
+
+/** 탐험 알림 예약을 기록만 한다. [scheduled] = 탐험 id → 지연 ms. */
+class FakeExpeditionScheduler : ExpeditionNotificationScheduler {
+    val scheduled = mutableMapOf<Long, Long>()
+    val cancelled = mutableListOf<Long>()
+
+    /** true 면 예약이 예외를 던진다(알림 실패가 게임을 막지 않는지 확인). */
+    var failSchedule = false
+
+    override fun schedule(expeditionId: Long, delayMillis: Long) {
+        check(!failSchedule) { "알림 예약 실패(테스트)" }
+        scheduled[expeditionId] = delayMillis
+    }
+
+    override fun cancel(expeditionId: Long) {
+        scheduled.remove(expeditionId)
+        cancelled += expeditionId
+    }
 }

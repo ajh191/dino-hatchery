@@ -11,6 +11,7 @@ import com.dinohatchery.data.local.db.dao.IncubatorDao
 import com.dinohatchery.data.local.db.dao.ItemInventoryDao
 import com.dinohatchery.data.local.db.dao.MiniGameRecordDao
 import com.dinohatchery.data.local.db.dao.OwnedDinosaurDao
+import com.dinohatchery.data.local.db.dao.SaveSnapshotDao
 import com.dinohatchery.data.local.db.dao.WalletDao
 import dagger.Module
 import dagger.Provides
@@ -53,4 +54,7 @@ object DatabaseModule {
 
     @Provides
     fun provideMiniGameRecordDao(db: DinoDatabase): MiniGameRecordDao = db.miniGameRecordDao()
+
+    @Provides
+    fun provideSaveSnapshotDao(db: DinoDatabase): SaveSnapshotDao = db.saveSnapshotDao()
 }

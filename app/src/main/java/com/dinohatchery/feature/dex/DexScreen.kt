@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +41,7 @@ import com.dinohatchery.feature.dex.component.DexCard
 import com.dinohatchery.feature.dex.component.DexFilterBar
 import com.dinohatchery.feature.dex.component.DexFilterEmpty
 import com.dinohatchery.feature.dex.component.DexFilterResultLine
+import com.dinohatchery.feature.dex.component.DexRewardsButton
 import kotlinx.serialization.Serializable
 
 /** 2.0 공룡 도감 (하단 탭 2). */
@@ -57,8 +61,9 @@ fun NavController.navigateToDexDetail(speciesId: String) {
     navigate(DexDetailRoute(speciesId)) { popUpTo<DexRoute>() }
 }
 
-fun NavGraphBuilder.dexScreen(onOpenDetail: (speciesId: String) -> Unit) {
-    composable<DexRoute> { DexScreen(onOpenDetail = onOpenDetail) }
+/** @param onOpenRewards [도감 보상] 버튼 → 2.3 도감 보상 화면. */
+fun NavGraphBuilder.dexScreen(onOpenDetail: (speciesId: String) -> Unit, onOpenRewards: () -> Unit) {
+    composable<DexRoute> { DexScreen(onOpenDetail = onOpenDetail, onOpenRewards = onOpenRewards) }
 }
 
 fun NavGraphBuilder.dexDetailScreen(onBackClick: () -> Unit) {
@@ -77,14 +82,22 @@ fun NavGraphBuilder.dexDetailScreen(onBackClick: () -> Unit) {
 fun DexScreen(
     onOpenDetail: (speciesId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenRewards: () -> Unit = {},
     viewModel: DexViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    DexContent(uiState = uiState, onCardClick = onOpenDetail, onEvent = viewModel::onEvent, modifier = modifier)
+    DexContent(
+        uiState = uiState,
+        onCardClick = onOpenDetail,
+        onEvent = viewModel::onEvent,
+        onOpenRewards = onOpenRewards,
+        modifier = modifier,
+    )
 }
 
 /**
- * 2.1 도감 메인: 제목 → 수집 현황(고정) → [칩 필터 → 3열 그리드](함께 스크롤).
+ * 2.1 도감 메인: 제목 + [도감 보상] → 수집 현황(고정) → [칩 필터 → 3열 그리드](함께 스크롤).
+ * 결정(D-155): [도감 보상] 버튼은 제목 줄 오른쪽에 둔다(세로 공간을 더 쓰지 않게). 받을 수 있는 보상이 있으면 주황 + 숫자 뱃지.
  * 결정: 칩 세 줄(약 180dp)을 고정하면 작은 폰에서 카드가 한 줄밖에 안 보여서, 칩은 그리드 맨 위 칸으로 넣어 함께 스크롤한다.
  * 수집 현황은 그대로 고정이다(D-069). 결과가 0건이면 카드 자리에 빈 결과 안내 + [모두 보기].
  */
@@ -94,6 +107,7 @@ fun DexContent(
     onCardClick: (speciesId: String) -> Unit,
     onEvent: (DexUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenRewards: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -102,11 +116,24 @@ fun DexContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
     ) {
-        Text(
-            text = stringResource(R.string.screen_dex),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(top = DinoDimens.SpaceM),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = DinoDimens.SpaceS),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.screen_dex),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            DexRewardsButton(
+                claimableCount = if (uiState.isLoading) 0 else uiState.claimableRewardCount,
+                onClick = onOpenRewards,
+            )
+        }
         if (uiState.isLoading) {
             // 결정: 불러오기 전에는 "0 / 0마리" 가 깜빡이지 않게 비워 둔다 (D-014 와 같은 이유).
             Box(Modifier.weight(1f))
@@ -194,6 +221,7 @@ private fun DexContentPreview() {
                 progress = CollectionProgress(discovered = 6, total = 30),
                 cards = PreviewCards,
                 filteredProgress = CollectionProgress(discovered = 6, total = 30),
+                claimableRewardCount = 2,
             ),
             onCardClick = {},
             onEvent = {},

@@ -3,12 +3,16 @@ package com.dinohatchery.feature.dex
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dinohatchery.domain.model.DexFilter
+import com.dinohatchery.domain.usecase.ObserveCollectionRewardsUseCase
 import com.dinohatchery.domain.usecase.ObserveDexUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
@@ -18,16 +22,27 @@ import javax.inject.Inject
  * 보유 공룡이 바뀌면(부화) Room Flow → [ObserveDexUseCase] 를 타고 카드 색·수집률이 바로 바뀐다.
  * 칩 필터는 [DexFilter] 규칙(AND 결합, 다시 누르면 전체)을 그대로 따른다.
  *
+ * 도감 보상(FN-DOCK-004)은 받을 수 있는 수만 세어 [도감 보상] 버튼 뱃지로 보여 준다.
+ *
  * 결정: 고른 칩은 ViewModel 메모리에 둔다 → 다른 탭에 다녀와도 그대로이고, 앱을 새로 켜면 기본값(전체)이다.
  */
 @HiltViewModel
 class DexViewModel @Inject constructor(
     observeDex: ObserveDexUseCase,
+    observeCollectionRewards: ObserveCollectionRewardsUseCase,
 ) : ViewModel() {
 
     private val filter = MutableStateFlow(DexFilter())
 
-    val uiState: StateFlow<DexUiState> = combine(observeDex(), filter) { dex, f -> dex.toUiState(f) }
+    /** 보상 계산이 늦거나 실패해도 도감은 먼저 보인다(뱃지만 0). */
+    private val claimableCount = observeCollectionRewards()
+        .map { statuses -> statuses.count { it.canClaim } }
+        .onStart { emit(0) }
+        .catch { emit(0) }
+
+    val uiState: StateFlow<DexUiState> = combine(observeDex(), filter, claimableCount) { dex, f, claimable ->
+        dex.toUiState(f).copy(claimableRewardCount = claimable)
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

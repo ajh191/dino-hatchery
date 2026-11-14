@@ -31,6 +31,15 @@
             </intent-filter>
         </activity>
 
+        <!-- 기기 시간이 바뀌면 탐험 완료 알림을 기기 시간 기준으로 다시 예약한다(FN-SHOP-003, D-153). 시스템 방송만 받는다. -->
+        <receiver
+            android:name=".core.notification.TimeChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+
         <!-- WorkManager 는 DinoHatcheryApp(Configuration.Provider)이 Hilt 작업 팩토리로 초기화한다. -->
         <provider
             android:name="androidx.startup.InitializationProvider"

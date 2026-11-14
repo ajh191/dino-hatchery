@@ -1,0 +1,106 @@
+package com.dinohatchery.data.sync
+
+import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.model.EggSource
+import com.dinohatchery.domain.model.ItemType
+import com.dinohatchery.domain.model.MiniGameType
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * 클라우드 저장 한 벌 (명세 6절 SaveSnapshot, FN-SYS-004: Firestore users/{uid}/save/main 문서 하나).
+ * Room 의 진행 데이터 전부를 하나로 묶은 직렬화 모델이다. 기준 데이터는 늘 Room 이고, 이것은 그 사본이다.
+ *
+ * 결정(D-157):
+ * - 명세의 목록(지갑, 아이템, 알, 부화대, 보유 공룡, 컬렉션 보상, 탐험, 미니게임 기록)을 모두 담는다.
+ *   광고 시청 횟수(ad_watch)는 담지 않는다(광고는 이번 범위 밖). 설정·계정·고른 캐릭터(DataStore, D-143)도 담지 않는다.
+ * - Room Entity 를 그대로 쓰지 않고 따로 둔다 → DB 컬럼을 바꿔도 저장된 클라우드 형식은 [schemaVersion] 으로 따로 관리한다.
+ * - enum 은 이름으로 저장한다(DB 와 같은 규칙 D-029: 저장된 enum 상수 이름은 바꾸지 않는다).
+ * - 알·탐험 id 를 그대로 담는다 → 부화대가 가리키는 알(D-028)이 복원 뒤에도 같은 알이다.
+ * - 모르는 키는 무시하고 읽는다(새 버전이 필드를 더해도 이전 앱이 깨지지 않음). 더 새 [schemaVersion] 은 읽지 않는다.
+ */
+@Serializable
+data class SaveSnapshot(
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    /** 이 사본을 만든 시각(기기 시간). 로그인 직후 병합 때 "마지막 플레이 시각" 으로 보여 준다. */
+    val updatedAt: Long,
+    val wallet: WalletSnapshot,
+    val items: List<ItemSnapshot> = emptyList(),
+    val eggs: List<EggSnapshot> = emptyList(),
+    val incubator: IncubatorSnapshot = IncubatorSnapshot.EMPTY,
+    val dinosaurs: List<DinosaurSnapshot> = emptyList(),
+    val collectionRewards: List<CollectionRewardSnapshot> = emptyList(),
+    val expeditions: List<ExpeditionSnapshot> = emptyList(),
+    val miniGameRecords: List<MiniGameRecordSnapshot> = emptyList(),
+) {
+    fun toJson(): String = json.encodeToString(serializer(), this)
+
+    companion object {
+        const val CURRENT_SCHEMA_VERSION = 1
+
+        private val json = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
+
+        /** @throws IllegalArgumentException 이 앱보다 새 형식이거나 형식이 틀렸을 때. */
+        fun fromJson(text: String): SaveSnapshot {
+            val snapshot = json.decodeFromString(serializer(), text)
+            require(snapshot.schemaVersion in 1..CURRENT_SCHEMA_VERSION) {
+                "읽을 수 없는 저장 형식이에요: ${snapshot.schemaVersion}"
+            }
+            return snapshot
+        }
+    }
+}
+
+@Serializable
+data class WalletSnapshot(val gold: Long, val diamond: Long)
+
+@Serializable
+data class ItemSnapshot(val type: ItemType, val count: Int)
+
+@Serializable
+data class EggSnapshot(
+    val eggId: Long,
+    val grade: EggGrade,
+    val colorVariant: Int,
+    val source: EggSource,
+    val acquiredAt: Long,
+)
+
+@Serializable
+data class IncubatorSnapshot(
+    val eggId: Long? = null,
+    val grade: EggGrade? = null,
+    val totalTaps: Int = 0,
+    val remainingTaps: Int = 0,
+    val autoHammerStartAt: Long? = null,
+    val autoHammerEndAt: Long? = null,
+    val lastSettledAt: Long = 0,
+) {
+    companion object {
+        val EMPTY = IncubatorSnapshot()
+    }
+}
+
+@Serializable
+data class DinosaurSnapshot(val speciesId: String, val count: Int, val firstObtainedAt: Long)
+
+/** FN-DOCK-004 컬렉션 보상 수령 기록. 행이 없는 보상 = 아직 받지 않음. */
+@Serializable
+data class CollectionRewardSnapshot(val rewardId: String, val claimed: Boolean, val claimedAt: Long? = null)
+
+/** FN-SHOP-003 탐험 기록. 진행 중(claimed = false)인 탐험도 시작 시각 그대로 담아 이어서 진행된다. */
+@Serializable
+data class ExpeditionSnapshot(
+    val expeditionId: Long,
+    val destinationId: String,
+    val dinoIds: List<String>,
+    val startAt: Long,
+    val durationHours: Int,
+    val claimed: Boolean,
+)
+
+@Serializable
+data class MiniGameRecordSnapshot(val gameType: MiniGameType, val bestScore: Long)

@@ -12,6 +12,10 @@ interface ExpeditionDao {
     @Query("SELECT * FROM expedition WHERE claimed = 0 ORDER BY startAt ASC")
     fun observeActive(): Flow<List<ExpeditionEntity>>
 
+    /** 트랜잭션 안에서 지금 진행 중인 탐험을 다시 확인할 때 쓴다(탐험 출발). */
+    @Query("SELECT * FROM expedition WHERE claimed = 0 ORDER BY startAt ASC")
+    suspend fun getActive(): List<ExpeditionEntity>
+
     @Query("SELECT * FROM expedition WHERE expeditionId = :expeditionId")
     suspend fun get(expeditionId: Long): ExpeditionEntity?
 

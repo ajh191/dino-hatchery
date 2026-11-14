@@ -10,6 +10,10 @@ import androidx.navigation.compose.NavHost
 import com.dinohatchery.feature.dex.dexDetailScreen
 import com.dinohatchery.feature.dex.dexScreen
 import com.dinohatchery.feature.dex.navigateToDexDetail
+import com.dinohatchery.feature.dex.reward.collectionRewardScreen
+import com.dinohatchery.feature.dex.reward.navigateToCollectionRewards
+import com.dinohatchery.feature.expedition.setup.expeditionSetupScreen
+import com.dinohatchery.feature.expedition.setup.navigateToExpeditionSetup
 import com.dinohatchery.feature.hatchery.HatcheryRoute
 import com.dinohatchery.feature.hatchery.hatcheryScreen
 import com.dinohatchery.feature.minigame.character.characterSelectScreen
@@ -21,6 +25,7 @@ import com.dinohatchery.feature.minigame.runner.navigateToRunner
 import com.dinohatchery.feature.minigame.runner.runnerScreen
 import com.dinohatchery.feature.settings.settingsScreen
 import com.dinohatchery.feature.shop.ShopFocus
+import com.dinohatchery.feature.shop.ShopRoute
 import com.dinohatchery.feature.shop.shopScreen
 
 /** 앱 전체 내비게이션 그래프. 시작 탭 = 부화장 (명세 4절). */
@@ -52,8 +57,13 @@ fun DinoNavHost(
             },
             onOpenMiniGame = { navController.navigateToTopLevel(TopLevelDestination.MINIGAME) },
         )
-        dexScreen(onOpenDetail = navController::navigateToDexDetail)
+        dexScreen(
+            onOpenDetail = navController::navigateToDexDetail,
+            onOpenRewards = navController::navigateToCollectionRewards,
+        )
         dexDetailScreen(onBackClick = { navController.navigateUp() })
+        // 2.3 도감 보상: 받는 순간 저장되므로 뒤로 가기는 도감으로 돌아가기만 한다.
+        collectionRewardScreen(onBackClick = { navController.navigateUp() })
         miniGameScreen(
             onOpenRunner = navController::navigateToRunner,
             onOpenMeteor = navController::navigateToMeteor,
@@ -70,7 +80,12 @@ fun DinoNavHost(
             onGoHatchery = { navController.navigateToTopLevel(TopLevelDestination.HATCHERY) },
             focusRequest = { shopFocusRequest.value },
             onFocusHandled = { shopFocusRequest.value = null },
+            onOpenExpeditionSetup = { destinationId ->
+                navController.navigateToExpeditionSetup(destinationId) { popUpTo<ShopRoute>() }
+            },
         )
+        // 4.2.1 탐험 준비: 출발하거나 뒤로 가면 상점 탭의 [탐험] 세그먼트로 돌아간다.
+        expeditionSetupScreen(onBackClick = { navController.navigateUp() })
         // navigateUp 은 시작 화면에서 더 뒤로 가지 않아 뒤로 가기 연타에도 안전하다.
         settingsScreen(onBackClick = { navController.navigateUp() })
     }

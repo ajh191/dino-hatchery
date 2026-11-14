@@ -69,6 +69,22 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 - 자동 망치 휘두르기 연출은 `ic_item_auto_hammer` 를 좌우로 뒤집어 손잡이 끝 (4.5, 19.5) 을 축으로 돌린다(`TappableEgg.kt`).
   그림을 바꿀 때 손잡이 끝 위치가 달라지면 `HammerPivot` 도 함께 바꾼다.
 
+## 도감 보상 · 탐험
+
+직접 그린 벡터(24dp)다. 색 포함 아이콘은 tint 없이, "tint" 표시는 Compose 에서 칠한다.
+
+| 파일 | 뜻 | 쓰는 곳 |
+|---|---|---|
+| `ic_gift.xml` | 선물 상자 (tint) | 도감 [도감 보상] 버튼, 컬렉션 카드, [보상 받기] 버튼 |
+| `ic_gift_color.xml` | 주황 상자 + 초록 리본 (색 포함) | "선물을 받았어요!" 팝업 |
+| `ic_clock.xml` | 시계 (tint, 탐험지 색) | 탐험 카드 "3시간 12분 남았어요" |
+| `ic_expedition_volcano.xml` | 용암이 흐르는 화산 (색 포함) | 탐험지 "화산 지대" 카드·준비 화면·돌아온 팝업 |
+| `ic_expedition_forest.xml` | 큰 나무 두 그루 (색 포함) | 탐험지 "고대 숲" |
+| `ic_expedition_cliff.xml` | 절벽 + 파도 (색 포함) | 탐험지 "해안 절벽" |
+
+- 탐험지 그림·색·이름은 `ExpeditionDestinations` 표 한 곳에 있다. 탐험지를 더하면 GameConfig id, strings.xml `expedition_{id}`·`expedition_{id}_desc`, 이 표를 함께 더한다(빠지면 단위 테스트가 실패한다).
+- 탐험 완료 알림은 부화 알림과 같은 작은 아이콘(`ic_notification`)을 쓴다.
+
 ## 사운드
 
 | 키 | 파일 | 쓰는 곳 | 비고 |
@@ -76,11 +92,11 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 | tap | `res/raw/tap.ogg` | 알 탭, 운석 탭, 자동 망치 켤 때, 설정의 효과음 음량 미리 듣기 | 아주 짧게(100ms 이하). 초당 10번까지 겹쳐 재생된다. 자동 망치가 칠 때는 소리를 내지 않는다 |
 | crack | `res/raw/crack.ogg` | 알·운석 균열 단계가 바뀔 때, 부화 탭, 부화 물약·부화 망치 사용 | |
 | hatch | `res/raw/hatch.ogg` | 부화 결과 | |
-| coin | `res/raw/coin.ogg` | 공룡 러닝 코인 먹기, 상점 구매(알·가속 아이템) | 아주 짧게. 코인 줄을 먹으면 빠르게 이어서 난다 |
-| jump | `res/raw/jump.ogg` | 공룡 러닝 점프 | |
+| coin | `res/raw/coin.ogg` | 공룡 러닝 코인 먹기, 상점 구매(알·가속 아이템), 도감 보상·탐험 보상 받기 | 아주 짧게. 코인 줄을 먹으면 빠르게 이어서 난다 |
+| jump | `res/raw/jump.ogg` | 공룡 러닝 점프, 탐험 출발 | |
 | fail | `res/raw/fail.ogg` | 공룡 러닝 부딪힘(게임 끝), 운석 부수기 시간 끝 | 무섭지 않은 "뿅" 같은 소리 권장(아동 대상) |
 | smash | `res/raw/smash.ogg` | 운석 부수기에서 운석이 부서질 때 | 신나는 "쾅!" + 반짝 소리. 1초 이내 |
-| roar_{id} | `res/raw/roar_{id}.ogg` | 도감 상세에서 보유한 공룡 그림 터치 | `{id}` 는 공룡 id. 공룡이 튀는 0.9초 동안은 다시 재생하지 않으므로 1초 안팎 권장 |
+| roar_{id} | `res/raw/roar_{id}.ogg` | 도감 상세에서 보유한 공룡 그림 터치, 탐험 준비에서 함께 갈 공룡 고르기 | `{id}` 는 공룡 id. 공룡이 튀는 0.9초 동안은 다시 재생하지 않으므로 1초 안팎 권장 |
 | bgm_main | `res/raw/bgm_main.ogg` | 부화장·도감·로비·상점·설정 화면 | MediaPlayer 반복 재생. 처음과 끝이 자연스럽게 이어지게(루프) |
 | bgm_game | `res/raw/bgm_game.ogg` | 미니게임 플레이 화면(공룡 러닝·운석 부수기) | MediaPlayer 반복 재생 |
 

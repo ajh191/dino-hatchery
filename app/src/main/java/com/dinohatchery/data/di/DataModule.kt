@@ -28,6 +28,8 @@ import com.dinohatchery.data.repository.RoomWalletRepository
 import com.dinohatchery.data.repository.SettingsRepository
 import com.dinohatchery.data.repository.TransactionRunner
 import com.dinohatchery.data.repository.WalletRepository
+import com.dinohatchery.data.sync.RoomSaveSnapshotStore
+import com.dinohatchery.data.sync.SaveSnapshotStore
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -81,4 +83,7 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindPlayCharacterRepository(impl: DataStorePlayCharacterRepository): PlayCharacterRepository
+
+    @Binds
+    abstract fun bindSaveSnapshotStore(impl: RoomSaveSnapshotStore): SaveSnapshotStore
 }

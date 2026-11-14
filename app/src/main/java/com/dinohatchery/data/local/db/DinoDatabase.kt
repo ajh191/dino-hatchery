@@ -11,6 +11,7 @@ import com.dinohatchery.data.local.db.dao.IncubatorDao
 import com.dinohatchery.data.local.db.dao.ItemInventoryDao
 import com.dinohatchery.data.local.db.dao.MiniGameRecordDao
 import com.dinohatchery.data.local.db.dao.OwnedDinosaurDao
+import com.dinohatchery.data.local.db.dao.SaveSnapshotDao
 import com.dinohatchery.data.local.db.dao.WalletDao
 import com.dinohatchery.data.local.db.entity.AdWatchEntity
 import com.dinohatchery.data.local.db.entity.CollectionRewardEntity
@@ -53,6 +54,9 @@ abstract class DinoDatabase : RoomDatabase() {
     abstract fun expeditionDao(): ExpeditionDao
     abstract fun adWatchDao(): AdWatchDao
     abstract fun miniGameRecordDao(): MiniGameRecordDao
+
+    /** 클라우드 저장용 전체 읽기·바꾸기 (FN-SYS-004). 테이블을 더하지 않아 스키마 버전은 그대로다. */
+    abstract fun saveSnapshotDao(): SaveSnapshotDao
 
     companion object {
         /** backup_rules.xml / data_extraction_rules.xml 의 파일 이름과 맞춘다. */
