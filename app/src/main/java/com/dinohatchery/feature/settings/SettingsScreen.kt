@@ -53,6 +53,13 @@ import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoBackTopBar
 import com.dinohatchery.domain.model.GameSettings
+import com.dinohatchery.feature.settings.account.AccountEffect
+import com.dinohatchery.feature.settings.account.AccountSection
+import com.dinohatchery.feature.settings.account.AccountUi
+import com.dinohatchery.feature.settings.account.AccountUiEvent
+import com.dinohatchery.feature.settings.account.AccountUiState
+import com.dinohatchery.feature.settings.account.AccountViewModel
+import com.dinohatchery.feature.start.component.rememberGoogleSignInLauncher
 import kotlinx.serialization.Serializable
 
 /** 5.0 시스템 / 설정 (상단 우측 톱니 아이콘으로 진입, 하단 탭 없음). */
@@ -76,16 +83,18 @@ object SettingsTags {
 }
 
 /**
- * 5.1 환경 설정 (FN-SYS-002). 탭 밖 화면이라 자체 상단 바(뒤로 가기)를 가진다.
- * 5.2 계정 관리(부모님 확인 게이트 뒤)는 다음 단계에서 이 아래에 붙인다.
+ * 5.1 환경 설정 (FN-SYS-002) + 5.2 계정 관리 (FN-SYS-003·004). 탭 밖 화면이라 자체 상단 바(뒤로 가기)를 가진다.
+ * 로그아웃이 끝나면 계정 상태를 보고 앱(DinoApp)이 시작 화면으로 옮긴다.
  */
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    accountViewModel: AccountViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val accountUiState by accountViewModel.uiState.collectAsStateWithLifecycle()
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.onEvent(SettingsUiEvent.PermissionResult)
@@ -101,6 +110,18 @@ fun SettingsScreen(
             }
         }
     }
+    // 5.2 [Google 계정 연결하기]: 로그인 창은 Activity 위에 떠야 해서 화면이 띄우고 결과만 넘긴다.
+    val launchGoogleSignIn = rememberGoogleSignInLauncher { accountViewModel.onEvent(AccountUiEvent.GoogleResult(it)) }
+    val currentLaunchGoogleSignIn by rememberUpdatedState(launchGoogleSignIn)
+    LaunchedEffect(accountViewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            accountViewModel.effects.collect { effect ->
+                when (effect) {
+                    AccountEffect.LaunchGoogleSignIn -> currentLaunchGoogleSignIn()
+                }
+            }
+        }
+    }
     // 기기 설정에서 알림을 켜고 돌아왔으면 안내를 지운다.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.onEvent(SettingsUiEvent.ScreenResumed)
@@ -111,6 +132,8 @@ fun SettingsScreen(
         onEvent = viewModel::onEvent,
         onBackClick = onBackClick,
         modifier = modifier,
+        accountUiState = accountUiState,
+        onAccountEvent = accountViewModel::onEvent,
     )
 }
 
@@ -120,6 +143,8 @@ fun SettingsContent(
     onEvent: (SettingsUiEvent) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    accountUiState: AccountUiState = AccountUiState(),
+    onAccountEvent: (AccountUiEvent) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -199,6 +224,14 @@ fun SettingsContent(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+            }
+
+            if (accountUiState.account != null) {
+                SectionTitle(
+                    text = stringResource(R.string.settings_section_account),
+                    modifier = Modifier.padding(top = DinoDimens.SpaceS),
+                )
+                AccountSection(uiState = accountUiState, onEvent = onAccountEvent)
             }
         }
     }
@@ -320,6 +353,7 @@ private fun SettingsContentPreview() {
             uiState = SettingsUiState(settings = GameSettings()),
             onEvent = {},
             onBackClick = {},
+            accountUiState = AccountUiState(account = AccountUi.Guest),
         )
     }
 }

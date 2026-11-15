@@ -40,6 +40,7 @@ import com.dinohatchery.feature.dex.component.DEX_PROGRESS_TAG
 import com.dinohatchery.feature.dex.component.DexFilterGroup
 import com.dinohatchery.feature.dex.component.dexCardTag
 import com.dinohatchery.feature.dex.component.dexFilterChipTag
+import com.dinohatchery.testutil.StartAsGuestRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -55,7 +56,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DexScreenTest {
 
-    @get:Rule
+    /** 시작 화면(0.0)을 건너뛰고 부화장에서 시작한다. */
+    @get:Rule(order = 0)
+    val startAsGuest = StartAsGuestRule()
+
+    @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     private fun str(@StringRes id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)

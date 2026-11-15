@@ -39,6 +39,12 @@ android {
     }
 }
 
+// FN-SYS-003·004: Firebase 콘솔에서 받은 app/google-services.json 이 있을 때만 플러그인을 적용한다(docs/FIREBASE_SETUP.md).
+// 결정(D-163): 파일이 없어도 빌드되고 게스트로 모든 기능을 할 수 있다. 그때 [Google로 로그인] 은 "지금은 로그인할 수 없어요" 안내만 한다.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
 ksp {
     // Room 스키마는 마이그레이션 검증을 위해 저장소에 남긴다.
     arg("room.schemaLocation", "$projectDir/schemas")
@@ -77,6 +83,16 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+
+    // FN-SYS-003·004: Sign in with Google(Credential Manager) → Firebase Auth, 클라우드 저장(Firestore).
+    // 분석(Analytics)·광고 SDK 는 넣지 않는다(명세 9절).
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -38,6 +38,10 @@ class FakePlayCharacterRepository(initial: String? = null) : PlayCharacterReposi
     override suspend fun select(speciesId: String) {
         state.value = speciesId
     }
+
+    override suspend fun clear() {
+        state.value = null
+    }
 }
 
 /** 예약한 알림을 기록만 한다. [scheduled] = (알 id, 지연 ms). null 이면 예약 없음. */

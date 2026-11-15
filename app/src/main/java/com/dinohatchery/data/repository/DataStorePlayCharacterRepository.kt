@@ -10,4 +10,6 @@ class DataStorePlayCharacterRepository @Inject constructor(
     override val selectedSpeciesId: Flow<String?> = settingsDataStore.playCharacterId
 
     override suspend fun select(speciesId: String) = settingsDataStore.setPlayCharacterId(speciesId)
+
+    override suspend fun clear() = settingsDataStore.clearPlayCharacterId()
 }

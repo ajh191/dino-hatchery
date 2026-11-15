@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 계정: 동그란 얼굴 + 어깨 (Compose 에서 tint). Google 로고 대신 쓰는 일반 아이콘(D-175) -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M12,3.5a4.2,4.2 0,1 1,0 8.4a4.2,4.2 0,1 1,0 -8.4Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M4,19.2c0,-3.3 3.6,-5.6 8,-5.6s8,2.3 8,5.6v0.8a1,1 0,0 1,-1 1h-14a1,1 0,0 1,-1 -1Z" />
+</vector>

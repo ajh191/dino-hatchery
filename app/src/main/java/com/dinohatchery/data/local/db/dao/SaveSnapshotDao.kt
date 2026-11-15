@@ -45,9 +45,47 @@ abstract class SaveSnapshotDao {
         miniGameRecords = miniGameRecords(),
     )
 
-    /** 진행 데이터를 [rows] 로 통째로 바꾼다. 알·탐험 id 도 그대로 넣는다. */
+    /**
+     * 진행 데이터를 [rows] 로 통째로 바꾼다.
+     *
+     * 결정(D-168): 알·탐험 id 는 새로 매기고(AUTOINCREMENT → 이 기기에서 한 번도 쓰지 않은 번호) 부화대가 새 알 id 를 가리키게 고친다.
+     * 기기마다 시드 알 id 가 같아서(1, 2) 그대로 넣으면, 화면이 메모리에 들고 있던 옛 알의 탭 진행이나 예약해 둔 알림이
+     * 같은 번호의 다른 알·탐험에 붙을 수 있다. 번호가 달라지면 옛 저장·알림은 "알이 바뀜" 으로 무시된다.
+     * 부화대가 가리키는 알이 사본에 없으면(깨진 기록) 빈 부화대로 넣는다.
+     */
     @Transaction
     open suspend fun replaceAll(rows: SaveSnapshotRows) {
+        clearAll()
+        rows.wallet?.let { insertWallet(it) }
+        insertItems(rows.items)
+        val newEggIds = rows.eggs.sortedBy { it.eggId }.associate { egg -> egg.eggId to insertEgg(egg.copy(eggId = 0)) }
+        rows.incubator?.let { incubator ->
+            val newEggId = incubator.eggId?.let(newEggIds::get)
+            insertIncubator(
+                if (newEggId != null) {
+                    incubator.copy(eggId = newEggId)
+                } else {
+                    IncubatorEntity(
+                        eggId = null,
+                        grade = null,
+                        totalTaps = 0,
+                        remainingTaps = 0,
+                        autoHammerStartAt = null,
+                        autoHammerEndAt = null,
+                        lastSettledAt = incubator.lastSettledAt,
+                    )
+                },
+            )
+        }
+        insertDinosaurs(rows.dinosaurs)
+        insertCollectionRewards(rows.collectionRewards)
+        rows.expeditions.sortedBy { it.expeditionId }.forEach { insertExpedition(it.copy(expeditionId = 0)) }
+        insertMiniGameRecords(rows.miniGameRecords)
+    }
+
+    /** 진행 데이터를 모두 지운다(로그아웃 초기화·기록 바꾸기). 광고 횟수(ad_watch)는 진행 데이터가 아니라 건드리지 않는다(D-157). */
+    @Transaction
+    open suspend fun clearAll() {
         deleteWallet()
         deleteItems()
         deleteEggs()
@@ -56,14 +94,6 @@ abstract class SaveSnapshotDao {
         deleteCollectionRewards()
         deleteExpeditions()
         deleteMiniGameRecords()
-        rows.wallet?.let { insertWallet(it) }
-        insertItems(rows.items)
-        insertEggs(rows.eggs)
-        rows.incubator?.let { insertIncubator(it) }
-        insertDinosaurs(rows.dinosaurs)
-        insertCollectionRewards(rows.collectionRewards)
-        insertExpeditions(rows.expeditions)
-        insertMiniGameRecords(rows.miniGameRecords)
     }
 
     @Query("SELECT * FROM wallet WHERE id = 0")
@@ -120,8 +150,9 @@ abstract class SaveSnapshotDao {
     @Insert
     protected abstract suspend fun insertItems(entities: List<ItemInventoryEntity>)
 
+    /** @return 새로 매긴 알 id. */
     @Insert
-    protected abstract suspend fun insertEggs(entities: List<EggEntity>)
+    protected abstract suspend fun insertEgg(entity: EggEntity): Long
 
     @Insert
     protected abstract suspend fun insertIncubator(entity: IncubatorEntity)
@@ -133,7 +164,7 @@ abstract class SaveSnapshotDao {
     protected abstract suspend fun insertCollectionRewards(entities: List<CollectionRewardEntity>)
 
     @Insert
-    protected abstract suspend fun insertExpeditions(entities: List<ExpeditionEntity>)
+    protected abstract suspend fun insertExpedition(entity: ExpeditionEntity): Long
 
     @Insert
     protected abstract suspend fun insertMiniGameRecords(entities: List<MiniGameRecordEntity>)

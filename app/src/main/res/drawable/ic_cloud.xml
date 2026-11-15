@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 계정 기록 / 지금 저장하기: 구름 + 위 화살표 구멍 (Compose 에서 tint) -->
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M6.5,19.5a4.5,4.5 0,0 1,-0.6 -8.96a6.5,6.5 0,0 1,12.3 -1.3a5,5 0,0 1,-0.7 10.26ZM12,9.2l-3.6,3.6h2.4v3.4h2.4v-3.4h2.4Z" />
+</vector>

@@ -4,6 +4,8 @@
    진행 데이터(Room DB)와 설정(DataStore)만 백업한다. 개인정보는 저장하지 않는다(명세 9절).
    DB 파일 이름은 DinoDatabase.NAME, DataStore 파일 이름은 SettingsDataStore.FILE_NAME 과 맞춘다.
    백업에서 복원되면 DB 에 지갑 행이 이미 있으므로 초기 데이터 시드는 다시 실행되지 않는다.
+   계정 상태(datastore/account.preferences_pb), Firebase 로그인 정보, Firestore 캐시는 포함하지 않는다(D-164):
+   백업으로 되살린 앱은 시작 화면(0.0)부터 다시 고르고, 로그인하면 클라우드 기록과 병합한다(FN-SYS-004).
 -->
 <full-backup-content>
     <include domain="database" path="dino_hatchery.db" />

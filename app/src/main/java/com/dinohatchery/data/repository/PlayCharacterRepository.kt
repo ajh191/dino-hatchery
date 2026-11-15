@@ -8,4 +8,7 @@ interface PlayCharacterRepository {
     val selectedSpeciesId: Flow<String?>
 
     suspend fun select(speciesId: String)
+
+    /** 고른 것을 지운다(로그아웃으로 기기 기록을 초기화할 때, FN-SYS-003) → 기본 캐릭터로 돌아간다. */
+    suspend fun clear()
 }

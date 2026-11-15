@@ -427,6 +427,24 @@ object GameConfig {
         const val TAP_DEBOUNCE_MILLIS = 300L
     }
 
+    /** [FN-SYS-003·004] 로그인·클라우드 저장. */
+    object CloudSave {
+        /** 주요 이벤트(부화·구매·보상 등) 뒤 이만큼 조용하면 올린다(명세: 5초 디바운스). */
+        const val UPLOAD_DEBOUNCE_MILLIS = 5_000L
+
+        /** 결정(D-170): Firebase 로그인을 기다리는 최대 시간. 넘으면 "지금은 로그인할 수 없어요". */
+        const val SIGN_IN_TIMEOUT_MILLIS = 15_000L
+
+        /** 결정(D-170): 로그인 직후 클라우드 기록을 읽는 최대 시간. 넘으면 로그인 실패로 보고 게스트로 남는다. */
+        const val LOAD_TIMEOUT_MILLIS = 15_000L
+
+        /**
+         * 결정(D-170): [지금 저장하기]·계정 연결·로그아웃 때 서버가 받았다고 확인해 주기를 기다리는 시간.
+         * 넘으면 기기에 쌓아 두고(연결되면 자동 업로드) "인터넷이 연결되면 저장할게요" 로 안내한다. 로그아웃은 하지 않는다.
+         */
+        const val CONFIRM_WAIT_MILLIS = 10_000L
+    }
+
     /** [FN-SYS-002] 설정 기본값. */
     object SettingsDefault {
         const val BGM_ENABLED = true

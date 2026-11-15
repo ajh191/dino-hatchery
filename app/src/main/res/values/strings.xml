@@ -314,6 +314,63 @@
     <string name="settings_state_off">꺼짐</string>
     <string name="cd_volume">%1$s 소리 크기</string>
 
+    <!-- 0.0 시작 화면 (FN-SYS-003) -->
+    <string name="start_subtitle">알을 두드려서\n공룡을 깨우세요!</string>
+    <string name="action_sign_in_google">Google로 로그인</string>
+    <string name="start_google_desc">계정에 저장하면 다른 기기에서도 이어서 놀 수 있어요</string>
+    <string name="action_start_guest">게스트로 시작하기</string>
+    <string name="start_guest_desc">기록은 이 기기에만 저장돼요</string>
+    <string name="start_signing_in">로그인하는 중이에요…</string>
+
+    <!-- 로그인 실패 / 기록 고르기 (FN-SYS-003·004, 시작 화면과 설정이 함께 씀) -->
+    <string name="sign_in_failed_title">지금은 로그인할 수 없어요</string>
+    <string name="sign_in_failed_message">게스트로 먼저 놀아 볼까요?</string>
+    <string name="action_play_as_guest">게스트로 놀기</string>
+    <string name="action_close">닫기</string>
+    <string name="choose_save_title">어떤 기록으로 이어서 할까요?</string>
+    <string name="choose_save_message">고르지 않은 기록은 지워져요</string>
+    <string name="save_card_device">이 기기 기록</string>
+    <string name="save_card_cloud">계정 기록</string>
+    <string name="save_card_dinosaurs">%1$s마리</string>
+    <string name="save_card_last_played">마지막으로 논 때</string>
+    <string name="action_choose_this_save">이걸로 할래요</string>
+    <string name="cd_collected_dinosaurs">모은 공룡</string>
+
+    <!-- 날짜·시각 (기록 요약, 마지막 저장 시각) -->
+    <string name="time_am">오전</string>
+    <string name="time_pm">오후</string>
+    <string name="time_date">%1$s월 %2$s일</string>
+    <string name="time_date_with_year">%1$s년 %2$s월 %3$s일</string>
+    <string name="time_clock">%1$s %2$s시 %3$s분</string>
+    <string name="time_date_time">%1$s %2$s</string>
+
+    <!-- 5.2 계정 관리 (FN-SYS-003·004) -->
+    <string name="settings_section_account">계정</string>
+    <string name="account_guest_title">게스트로 플레이 중이에요</string>
+    <string name="account_guest_warning">앱을 지우면 기록이 사라질 수 있어요</string>
+    <string name="action_link_google">Google 계정 연결하기</string>
+    <string name="account_link_desc">연결하면 지금까지의 기록이 그대로 계정에 저장돼요</string>
+    <string name="account_google_title">%1$s 님으로 로그인했어요</string>
+    <string name="account_google_title_no_name">Google 계정으로 로그인했어요</string>
+    <string name="account_last_saved">마지막 저장: %1$s</string>
+    <string name="account_not_saved_yet">아직 계정에 저장하지 않았어요</string>
+    <string name="action_save_now">지금 저장하기</string>
+    <string name="action_sign_out">로그아웃</string>
+    <string name="account_working">잠깐만 기다려 주세요…</string>
+    <string name="account_linked_title">계정에 연결했어요!</string>
+    <string name="account_linked_uploaded">지금까지의 기록을 계정에 저장했어요</string>
+    <string name="account_linked_restored">계정에 있던 기록을 불러왔어요</string>
+    <string name="sign_out_confirm_title">로그아웃할까요?</string>
+    <string name="sign_out_confirm_message">이 기기에서는 기록이 지워지지만 계정에는 남아 있어요</string>
+    <string name="sign_out_failed_title">지금은 로그아웃할 수 없어요</string>
+    <string name="sign_out_failed_message">기록을 계정에 저장하지 못했어요. 인터넷을 연결하고 다시 해 볼까요?</string>
+    <string name="save_done_title">저장했어요!</string>
+    <string name="save_done_message">기록을 계정에 잘 넣어 두었어요</string>
+    <string name="save_pending_title">인터넷이 연결되면 저장할게요</string>
+    <string name="save_pending_message">기록은 이 기기에 그대로 있어요</string>
+    <string name="save_failed_title">지금은 저장할 수 없어요</string>
+    <string name="save_failed_message">기록은 이 기기에 그대로 있어요. 잠시 뒤에 다시 해 볼까요?</string>
+
     <!-- 로컬 알림 (FN-MAIN-004) -->
     <string name="notification_channel_hatch_name">알 부화 알림</string>
     <string name="notification_channel_hatch_desc">자동 망치가 알을 다 깨면 알려 줘요</string>
@@ -414,4 +471,5 @@
     <string name="preview_popup_title">골드가 조금 모자라요!</string>
     <string name="preview_popup_message">미니게임에서 골드를 모아 보세요!</string>
     <string name="preview_popup_confirm">미니게임 하러 가기</string>
+    <string name="preview_display_name">공룡 박사</string>
 </resources>

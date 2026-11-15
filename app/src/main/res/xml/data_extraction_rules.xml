@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
    Android 12+ 백업/기기 이전 규칙. FN-SYS-001. backup_rules.xml 과 같은 대상을 포함한다.
+   계정 상태·Firebase 로그인 정보·Firestore 캐시는 포함하지 않는다(D-164).
 -->
 <data-extraction-rules>
     <cloud-backup>

@@ -85,6 +85,20 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 - 탐험지 그림·색·이름은 `ExpeditionDestinations` 표 한 곳에 있다. 탐험지를 더하면 GameConfig id, strings.xml `expedition_{id}`·`expedition_{id}_desc`, 이 표를 함께 더한다(빠지면 단위 테스트가 실패한다).
 - 탐험 완료 알림은 부화 알림과 같은 작은 아이콘(`ic_notification`)을 쓴다.
 
+## 시작 화면 · 계정 (FN-SYS-003·004)
+
+직접 그린 벡터(24dp, 모두 tint).
+
+| 파일 | 뜻 | 쓰는 곳 |
+|---|---|---|
+| `ic_account.xml` | 얼굴 + 어깨 | 시작 화면 [Google로 로그인], 설정 계정 카드 제목, [Google 계정 연결하기] |
+| `ic_cloud.xml` | 구름 + 위 화살표 | 기록 고르기 "계정 기록" 카드, [지금 저장하기] |
+| `ic_device.xml` | 휴대폰 | 기록 고르기 "이 기기 기록" 카드 |
+| `ic_logout.xml` | 문 + 나가는 화살표 | [로그아웃] |
+
+- **출시 전 교체 필요**: [Google로 로그인] 버튼은 Google 의 Sign in with Google 브랜드 가이드(공식 "G" 로고, 버튼 모양·문구)를 따라야 한다.
+  지금은 공식 로고 대신 `ic_account` 를 쓴다(D-175). 공식 에셋을 받아 `GoogleSignInButton`(`StartScreen.kt`)의 아이콘만 바꾸면 된다.
+
 ## 사운드
 
 | 키 | 파일 | 쓰는 곳 | 비고 |

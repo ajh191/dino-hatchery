@@ -6,6 +6,10 @@ import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.MiniGameType
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * 클라우드 저장 한 벌 (명세 6절 SaveSnapshot, FN-SYS-004: Firestore users/{uid}/save/main 문서 하나).
@@ -17,6 +21,7 @@ import kotlinx.serialization.json.Json
  * - Room Entity 를 그대로 쓰지 않고 따로 둔다 → DB 컬럼을 바꿔도 저장된 클라우드 형식은 [schemaVersion] 으로 따로 관리한다.
  * - enum 은 이름으로 저장한다(DB 와 같은 규칙 D-029: 저장된 enum 상수 이름은 바꾸지 않는다).
  * - 알·탐험 id 를 그대로 담는다 → 부화대가 가리키는 알(D-028)이 복원 뒤에도 같은 알이다.
+ *   (D-168: 기기에 넣을 때는 id 를 새로 매기고 부화대가 새 id 를 가리키게 고친다.)
  * - 모르는 키는 무시하고 읽는다(새 버전이 필드를 더해도 이전 앱이 깨지지 않음). 더 새 [schemaVersion] 은 읽지 않는다.
  */
 @Serializable
@@ -35,6 +40,9 @@ data class SaveSnapshot(
 ) {
     fun toJson(): String = json.encodeToString(serializer(), this)
 
+    /** Firestore 문서로 바꾸기 전 단계(SaveSnapshotFirestoreCodec). */
+    fun toJsonElement(): JsonElement = json.encodeToJsonElement(serializer(), this)
+
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
 
@@ -44,12 +52,16 @@ data class SaveSnapshot(
         }
 
         /** @throws IllegalArgumentException 이 앱보다 새 형식이거나 형식이 틀렸을 때. */
-        fun fromJson(text: String): SaveSnapshot {
-            val snapshot = json.decodeFromString(serializer(), text)
-            require(snapshot.schemaVersion in 1..CURRENT_SCHEMA_VERSION) {
-                "읽을 수 없는 저장 형식이에요: ${snapshot.schemaVersion}"
-            }
-            return snapshot
+        fun fromJson(text: String): SaveSnapshot = fromJsonElement(json.parseToJsonElement(text))
+
+        /**
+         * @throws IllegalArgumentException 이 앱보다 새 형식이거나 형식이 틀렸을 때.
+         * 결정: schemaVersion 을 먼저 본다 → 더 새 형식은 구조가 달라 해석이 깨지기 전에 "새 형식" 으로 거절된다.
+         */
+        fun fromJsonElement(element: JsonElement): SaveSnapshot {
+            val version = (element as? JsonObject)?.get("schemaVersion")?.jsonPrimitive?.intOrNull
+            require(version != null && version in 1..CURRENT_SCHEMA_VERSION) { "읽을 수 없는 저장 형식이에요: $version" }
+            return json.decodeFromJsonElement(serializer(), element)
         }
     }
 }

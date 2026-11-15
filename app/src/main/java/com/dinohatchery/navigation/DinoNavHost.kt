@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.dinohatchery.feature.dex.dexDetailScreen
@@ -27,21 +26,32 @@ import com.dinohatchery.feature.settings.settingsScreen
 import com.dinohatchery.feature.shop.ShopFocus
 import com.dinohatchery.feature.shop.ShopRoute
 import com.dinohatchery.feature.shop.shopScreen
+import com.dinohatchery.feature.start.StartRoute
+import com.dinohatchery.feature.start.startScreen
 
-/** 앱 전체 내비게이션 그래프. 시작 탭 = 부화장 (명세 4절). */
+/**
+ * 앱 전체 내비게이션 그래프. 첫 실행·로그아웃 뒤에는 시작 화면(0.0), 그 밖에는 부화장 탭(명세 4절)에서 시작한다.
+ * 메인에 들어가면 시작 화면은 백스택에서 지운다 → 부화장이 늘 메인 백스택의 맨 아래다.
+ */
 @Composable
 fun DinoNavHost(
     navController: NavHostController,
     modifier: Modifier = Modifier,
+    startDestination: AppStart = AppStart.MAIN,
 ) {
     // 결정: 상점 탭은 탭마다 상태를 저장·복원하므로(restoreState) 경로 인자로는 "어디를 보여 줄지" 가 전달되지 않는다.
     // 그래서 요청을 여기 화면 상태로 들고 있다가 상점 화면이 처리하면 지운다.
     val shopFocusRequest = remember { mutableStateOf<ShopFocus?>(null) }
     NavHost(
         navController = navController,
-        startDestination = HatcheryRoute,
+        startDestination = when (startDestination) {
+            AppStart.START -> StartRoute
+            AppStart.MAIN -> HatcheryRoute
+        },
         modifier = modifier,
     ) {
+        // 0.0 시작 화면: 게스트로 시작하거나 로그인(+ 병합)이 끝나면 메인(부화장)으로.
+        startScreen(onEnterMain = navController::navigateToMainFromStart)
         hatcheryScreen(
             // 결정: [도감에서 보기] 는 도감 탭으로 옮긴 뒤 그 위에 상세를 연다
             // → 상세에서 뒤로 가면 방금 컬러로 바뀐 도감 목록과 늘어난 수집률이 보인다.
@@ -93,11 +103,32 @@ fun DinoNavHost(
 
 /**
  * 하단 탭 이동: 탭마다 백스택 상태를 저장/복원하고, 같은 탭 중복 쌓임을 막는다.
+ * 결정(D-177): 그래프의 시작 화면이 시작 화면(0.0)일 수 있어서 graph.findStartDestination() 대신 메인 백스택의 맨 아래인 부화장까지 꺼낸다.
  */
 fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
     navigate(destination.route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        popUpTo<HatcheryRoute> { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
+}
+
+/** 시작 화면 → 메인(부화장). 시작 화면은 지운다 → 부화장에서 뒤로 가기 = 앱 나가기. */
+fun NavHostController.navigateToMainFromStart() {
+    navigate(HatcheryRoute) {
+        popUpTo<StartRoute> { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+/**
+ * 로그아웃 → 시작 화면. 메인 백스택을 모두 지우고(화면 ViewModel 정리), 탭마다 저장해 둔 상태도 지운다
+ * → 다시 들어가면 지운 기록의 화면(예: 도감 상세)이 되살아나지 않는다.
+ */
+fun NavHostController.navigateToStart() {
+    navigate(StartRoute) {
+        popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
+    }
+    TopLevelDestination.entries.forEach { clearBackStack(it.route) }
 }

@@ -1,8 +1,12 @@
 package com.dinohatchery.data.di
 
+import com.dinohatchery.data.auth.AuthRepository
+import com.dinohatchery.data.auth.FirebaseAuthRepository
 import com.dinohatchery.data.local.db.RoomTransactionRunner
 import com.dinohatchery.data.local.seed.InitialSeedStore
 import com.dinohatchery.data.local.seed.RoomInitialSeedStore
+import com.dinohatchery.data.remote.CloudSaveDataSource
+import com.dinohatchery.data.remote.FirestoreSaveDataSource
 import com.dinohatchery.data.repository.AdWatchRepository
 import com.dinohatchery.data.repository.AssetDinosaurCatalogRepository
 import com.dinohatchery.data.repository.CollectionRewardRepository
@@ -28,6 +32,8 @@ import com.dinohatchery.data.repository.RoomWalletRepository
 import com.dinohatchery.data.repository.SettingsRepository
 import com.dinohatchery.data.repository.TransactionRunner
 import com.dinohatchery.data.repository.WalletRepository
+import com.dinohatchery.data.sync.LocalChangeSource
+import com.dinohatchery.data.sync.RoomLocalChangeSource
 import com.dinohatchery.data.sync.RoomSaveSnapshotStore
 import com.dinohatchery.data.sync.SaveSnapshotStore
 import dagger.Binds
@@ -37,7 +43,7 @@ import dagger.hilt.components.SingletonComponent
 
 /**
  * Repository 인터페이스 → 구현 바인딩.
- * Phase 3 클라우드 동기화 때는 여기서 구현만 바꿔 끼우면 된다.
+ * 클라우드 저장(FN-SYS-004)도 인터페이스(AuthRepository, CloudSaveDataSource) 뒤에 있어 테스트에서 가짜로 바꿔 끼운다.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -86,4 +92,13 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindSaveSnapshotStore(impl: RoomSaveSnapshotStore): SaveSnapshotStore
+
+    @Binds
+    abstract fun bindAuthRepository(impl: FirebaseAuthRepository): AuthRepository
+
+    @Binds
+    abstract fun bindCloudSaveDataSource(impl: FirestoreSaveDataSource): CloudSaveDataSource
+
+    @Binds
+    abstract fun bindLocalChangeSource(impl: RoomLocalChangeSource): LocalChangeSource
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dinohatchery.MainActivity
 import com.dinohatchery.R
+import com.dinohatchery.testutil.StartAsGuestRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,7 +23,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DinoAppNavigationTest {
 
-    @get:Rule
+    /** 시작 화면(0.0)을 건너뛰고 부화장에서 시작한다. */
+    @get:Rule(order = 0)
+    val startAsGuest = StartAsGuestRule()
+
+    @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     private fun str(@StringRes id: Int) = composeRule.activity.getString(id)

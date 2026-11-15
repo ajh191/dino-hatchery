@@ -3,11 +3,16 @@ package com.dinohatchery
 import android.app.Application
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import com.dinohatchery.core.coroutine.ApplicationScope
 import com.dinohatchery.core.notification.ExpeditionNotifier
 import com.dinohatchery.core.notification.HatchReadyNotifier
+import com.dinohatchery.data.auth.AuthRepository
 import com.dinohatchery.data.local.seed.InitialDataSeeder
+import com.dinohatchery.data.sync.SyncManager
 import com.dinohatchery.domain.usecase.RescheduleExpeditionNotificationsUseCase
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CancellationException
@@ -41,6 +46,13 @@ class DinoHatcheryApp : Application(), Configuration.Provider {
     @Inject
     lateinit var rescheduleExpeditionNotifications: RescheduleExpeditionNotificationsUseCase
 
+    @Inject
+    lateinit var syncManager: SyncManager
+
+    /** 계정 상태. 연결 테스트(androidTest)가 시작 화면을 건너뛰려고 게스트로 정할 때도 쓴다. */
+    @Inject
+    lateinit var authRepository: AuthRepository
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
@@ -69,6 +81,13 @@ class DinoHatcheryApp : Application(), Configuration.Provider {
                 Log.e(TAG, "탐험 알림 다시 예약 실패", e)
             }
         }
+        // FN-SYS-004: 주요 이벤트 5초 디바운스 업로드 + 앱이 화면에서 사라질 때(ON_STOP) 업로드. 로그인 상태에서만 올린다.
+        syncManager.start()
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onStop(owner: LifecycleOwner) = syncManager.onAppStopped()
+            },
+        )
     }
 
     private companion object {

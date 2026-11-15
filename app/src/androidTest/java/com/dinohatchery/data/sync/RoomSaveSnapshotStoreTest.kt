@@ -16,6 +16,7 @@ import com.dinohatchery.data.repository.AssetDinosaurCatalogRepository
 import com.dinohatchery.data.repository.RoomCollectionRewardRepository
 import com.dinohatchery.data.repository.RoomEggRepository
 import com.dinohatchery.data.repository.RoomExpeditionRepository
+import com.dinohatchery.data.repository.RoomIncubatorRepository
 import com.dinohatchery.data.repository.RoomItemRepository
 import com.dinohatchery.data.repository.RoomOwnedDinosaurRepository
 import com.dinohatchery.data.repository.RoomWalletRepository
@@ -28,6 +29,7 @@ import com.dinohatchery.domain.model.StartExpeditionResult
 import com.dinohatchery.domain.usecase.ClaimCollectionRewardUseCase
 import com.dinohatchery.domain.usecase.ClaimExpeditionRewardUseCase
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
+import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
 import com.dinohatchery.domain.usecase.StartExpeditionUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -44,7 +46,8 @@ import kotlin.random.Random
  * 실제 Room(파일 DB)으로 확인한다.
  * - FN-SHOP-003: 출발 → 기기 시간을 앞으로 돌림 → 보상 받기가 지갑·알·탐험 테이블에 정확히 한 번 들어간다.
  * - FN-DOCK-004: 컬렉션 보상 수령이 조건부 UPDATE 로 한 번만 된다.
- * - FN-SYS-004(기기 쪽): 이 진행 데이터 전부가 SaveSnapshot 으로 나가고, 다른 DB 에 그대로 들어간다(알·탐험 id 포함).
+ * - FN-SYS-004(기기 쪽): 이 진행 데이터 전부가 SaveSnapshot 으로 나가고, 다른 DB 에 그대로 들어간다(알·탐험 id 는 새로 매김, D-168).
+ * - FN-SYS-003 로그아웃: 진행 데이터를 지우고 신규 유저 상태로 되돌린다.
  */
 @RunWith(AndroidJUnit4::class)
 class RoomSaveSnapshotStoreTest {
@@ -159,7 +162,7 @@ class RoomSaveSnapshotStoreTest {
         )
         db.miniGameRecordDao().submit(com.dinohatchery.domain.model.MiniGameType.RUNNER, 640)
 
-        val exported = RoomSaveSnapshotStore(db.saveSnapshotDao(), clock).export()
+        val exported = newStore(db).export()
 
         assertEquals(clock.now, exported.updatedAt)
         assertEquals(listOf(CollectionRewardSnapshot("korean_dinosaurs", true, clock.now)), exported.collectionRewards)
@@ -168,17 +171,82 @@ class RoomSaveSnapshotStoreTest {
         // 부화대가 가리키는 알(시드: 인벤토리 알 다음에 넣은 부화대 알)도 사본 안에 있다.
         assertTrue(exported.eggs.any { it.eggId == exported.incubator.eggId })
 
-        // JSON 을 거쳐 빈 DB 에 넣으면 같은 사본이 다시 나온다.
-        val restoredStore = RoomSaveSnapshotStore(restoreDb.saveSnapshotDao(), clock)
+        // JSON 을 거쳐 빈 DB 에 넣으면 같은 사본이 다시 나온다(빈 DB 라 id 도 1부터 같은 순서로 매겨진다).
+        val restoredStore = newStore(restoreDb)
         restoredStore.import(SaveSnapshot.fromJson(exported.toJson()))
         assertEquals(exported, restoredStore.export())
 
         // 복원한 DB 에서도 진행 중인 탐험이 이어지고, 공룡은 탐험 중이다.
         assertEquals(listOf("koreanosaurus"), restoreDb.expeditionDao().getActive().single().dinoIds)
-        // 다시 넣어도(덮어쓰기) 두 벌이 되지 않는다.
+        // 다시 넣어도(덮어쓰기) 두 벌이 되지 않는다. 알·탐험 id 는 새로 매기고 부화대는 같은 알을 가리킨다(D-168).
         restoredStore.import(exported)
-        assertEquals(exported, restoredStore.export())
+        val again = restoredStore.export()
+        assertEquals(exported.withoutIds(), again.withoutIds())
+        assertTrue(again.eggs.none { egg -> exported.eggs.any { it.eggId == egg.eggId } })
+        assertTrue(again.expeditions.none { it.expeditionId == expeditionId })
+        assertEquals(exported.incubatorEgg().copy(eggId = 0), again.incubatorEgg().copy(eggId = 0))
     }
+
+    @Test
+    fun 기록을_넣은_뒤에는_옛_알_id_로_늦게_도착한_탭_저장이_무시된다() = runBlocking {
+        val store = newStore(db)
+        val before = store.export()
+        val oldEggId = checkNotNull(before.incubator.eggId)
+        // 다른 기기의 클라우드 기록: 시드가 같아 알 id(1, 2)가 이 기기와 같고, 튜토리얼 알을 30번 두드렸다.
+        val cloud = before.copy(incubator = before.incubator.copy(remainingTaps = before.incubator.totalTaps - 30))
+
+        store.import(cloud)
+        // 부화장 화면이 메모리에 들고 있던 옛 진행(10탭 남음)이 기록을 바꾼 뒤에 저장되려 한다.
+        val saved = SaveHatchProgressUseCase(RoomTransactionRunner(db), RoomIncubatorRepository(db.incubatorDao()))(oldEggId, 10)
+
+        assertEquals(false, saved)
+        assertEquals(cloud.incubator.remainingTaps, store.export().incubator.remainingTaps)
+    }
+
+    @Test
+    fun 로그아웃_초기화는_진행_데이터를_지우고_신규_유저_상태로_되돌린다() = runBlocking {
+        db.ownedDinosaurDao().addOne("koreanosaurus", clock.now)
+        db.collectionRewardDao().claim("korean_dinosaurs", clock.now)
+        RoomExpeditionRepository(db.expeditionDao()).start("volcano", listOf("koreanosaurus"), clock.now, 1)
+        db.miniGameRecordDao().submit(com.dinohatchery.domain.model.MiniGameType.RUNNER, 640)
+        val store = newStore(db)
+        val oldEggIds = store.export().eggs.map { it.eggId }.toSet()
+
+        store.resetToNewUser()
+
+        val after = store.export()
+        assertEquals(listOf(GameConfig.NewUser.STARTER_SPECIES_ID), after.dinosaurs.map { it.speciesId })
+        assertEquals(WalletSnapshot(GameConfig.NewUser.GOLD, GameConfig.NewUser.DIAMOND), after.wallet)
+        assertTrue(after.collectionRewards.isEmpty())
+        assertTrue(after.expeditions.isEmpty())
+        assertTrue(after.miniGameRecords.isEmpty())
+        assertEquals(2, after.eggs.size)
+        assertTrue(after.eggs.none { it.eggId in oldEggIds })
+        assertTrue(after.eggs.any { it.eggId == after.incubator.eggId })
+        assertTrue(!SaveMergeRules.hasProgress(after))
+    }
+
+    private fun newStore(database: DinoDatabase) = RoomSaveSnapshotStore(
+        dao = database.saveSnapshotDao(),
+        seedStore = RoomInitialSeedStore(
+            database.walletDao(),
+            database.ownedDinosaurDao(),
+            database.itemInventoryDao(),
+            database.eggDao(),
+            database.incubatorDao(),
+        ),
+        transactionRunner = RoomTransactionRunner(database),
+        clock = clock,
+    )
+
+    /** id 를 뺀 내용(새로 매긴 id 와 비교할 때). */
+    private fun SaveSnapshot.withoutIds() = copy(
+        eggs = eggs.map { it.copy(eggId = 0) },
+        incubator = incubator.copy(eggId = null),
+        expeditions = expeditions.map { it.copy(expeditionId = 0) },
+    )
+
+    private fun SaveSnapshot.incubatorEgg() = eggs.single { it.eggId == incubator.eggId }
 
     private companion object {
         const val TEST_DB = "snapshot-test.db"

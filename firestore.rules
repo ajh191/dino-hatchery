@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// 공룡알 부화장 클라우드 저장 (FN-SYS-004) 보안 규칙.
+// - 로그인한 사람은 자기 uid 의 문서 users/{uid}/save/main 하나만 읽고 쓸 수 있다.
+// - 그 밖의 모든 경로(다른 사람 문서, 다른 컬렉션)는 아무도 읽고 쓸 수 없다(규칙이 없으면 거절).
+// - 앱이 쓰는 저장 형식(SaveSnapshot)의 기본 모양만 확인한다. 앱이 필드를 더해도(새 schemaVersion) 규칙을 바꿀 필요가 없게
+//   꼭 있어야 하는 필드만 본다.
+// 콘솔: Firestore Database → 규칙 탭에 이 파일 내용을 붙여 넣고 [게시] (docs/FIREBASE_SETUP.md 5단계).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isValidSave(data) {
+      return data.keys().hasAll(['schemaVersion', 'updatedAt', 'wallet'])
+        && data.schemaVersion is int && data.schemaVersion >= 1
+        && data.updatedAt is int
+        && data.wallet is map
+        && data.wallet.gold is int && data.wallet.gold >= 0
+        && data.wallet.diamond is int && data.wallet.diamond >= 0;
+    }
+
+    match /users/{uid}/save/{docId} {
+      allow read: if isOwner(uid) && docId == 'main';
+      allow create, update: if isOwner(uid) && docId == 'main' && isValidSave(request.resource.data);
+      // 앱은 지우지 않는다. 본인이 자기 기록을 지우는 것(콘솔·나중의 기록 지우기 기능)만 허용한다.
+      allow delete: if isOwner(uid) && docId == 'main';
+    }
+  }
+}

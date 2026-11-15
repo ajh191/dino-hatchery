@@ -7,4 +7,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt) apply false
+    // app/google-services.json 이 있을 때만 app 모듈에 적용한다(app/build.gradle.kts).
+    alias(libs.plugins.google.services) apply false
 }

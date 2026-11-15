@@ -1,6 +1,7 @@
 package com.dinohatchery.navigation
 
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -9,6 +10,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,12 +36,22 @@ import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.feature.minigame.meteor.MeteorRoute
 import com.dinohatchery.feature.minigame.runner.RunnerRoute
 import com.dinohatchery.feature.settings.navigateToSettings
+import com.dinohatchery.feature.start.StartRoute
 
-/** 앱 루트. ViewModel 을 연결하고 상태 없는 [DinoAppContent] 에 넘긴다. */
+/**
+ * 앱 루트. ViewModel 을 연결하고 상태 없는 [DinoAppContent] 에 넘긴다.
+ * 계정 상태를 읽기 전(아주 짧은 순간)에는 배경만 그린다 → 메인이 잠깐 보였다가 시작 화면으로 바뀌는 깜빡임이 없다.
+ */
 @Composable
 fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    DinoAppContent(uiState = uiState, onScreenChanged = viewModel::onScreenChanged)
+    val startDestination by viewModel.startDestination.collectAsStateWithLifecycle()
+    val start = startDestination
+    if (start == null) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
+        return
+    }
+    DinoAppContent(uiState = uiState, startDestination = start, onScreenChanged = viewModel::onScreenChanged)
 }
 
 /**
@@ -49,6 +61,7 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
 @Composable
 fun DinoAppContent(
     uiState: DinoAppUiState,
+    startDestination: AppStart = AppStart.MAIN,
     navController: NavHostController = rememberNavController(),
     /** 화면이 바뀔 때 미니게임 플레이 화면인지 알려 준다(배경 음악 곡 선택). */
     onScreenChanged: (isMiniGamePlay: Boolean) -> Unit = {},
@@ -56,11 +69,17 @@ fun DinoAppContent(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val currentTab = currentDestination?.topLevelDestination()
-    // 첫 프레임(백스택 준비 전)에도 바가 깜빡이지 않도록 null 이면 탭 화면으로 본다.
-    val showAppBars = currentDestination == null || currentTab != null
+    // 첫 프레임(백스택 준비 전)에도 바가 깜빡이지 않도록 null 이면 첫 화면이 탭 화면인지로 정한다.
+    val showAppBars = if (currentDestination == null) startDestination == AppStart.MAIN else currentTab != null
     val isMiniGamePlay = currentDestination?.let { it.hasRoute(RunnerRoute::class) || it.hasRoute(MeteorRoute::class) } == true
     val currentOnScreenChanged by rememberUpdatedState(onScreenChanged)
     LaunchedEffect(isMiniGamePlay) { currentOnScreenChanged(isMiniGamePlay) }
+    // FN-SYS-003 로그아웃: 계정이 지워지면(시작 화면 미완료) 어느 화면에 있든 시작 화면으로 간다.
+    // 결정(D-177): 설정 화면이 보낸 일회성 이벤트가 아니라 계정 상태를 보고 옮긴다 → 로그아웃 도중 설정을 떠나도 빠짐없이 옮긴다.
+    LaunchedEffect(uiState.startScreenDone) {
+        val onStart = navController.currentDestination?.hasRoute(StartRoute::class)
+        if (uiState.startScreenDone == false && onStart == false) navController.navigateToStart()
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -84,6 +103,7 @@ fun DinoAppContent(
     ) { padding ->
         DinoNavHost(
             navController = navController,
+            startDestination = startDestination,
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),

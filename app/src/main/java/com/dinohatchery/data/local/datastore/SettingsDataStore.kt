@@ -59,6 +59,10 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setPlayCharacterId(speciesId: String) = put(Keys.PLAY_CHARACTER_ID, speciesId)
 
+    suspend fun clearPlayCharacterId() {
+        dataStore.edit { it.remove(Keys.PLAY_CHARACTER_ID) }
+    }
+
     suspend fun setBgmEnabled(enabled: Boolean) = put(Keys.BGM_ENABLED, enabled)
 
     suspend fun setBgmVolume(volume: Float) = put(Keys.BGM_VOLUME, volume.coerceVolume())
