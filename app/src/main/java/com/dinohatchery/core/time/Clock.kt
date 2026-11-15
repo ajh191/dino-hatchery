@@ -5,13 +5,13 @@ import javax.inject.Inject
 
 /**
  * 테스트 가능한 시간 주입용 인터페이스 (코딩 규칙: System.currentTimeMillis 직접 호출 금지).
- * 오프라인 진행·탐험·광고 일일 초기화 등 시간 의존 로직은 모두 이 인터페이스를 주입받는다.
+ * 오프라인 진행·탐험 등 시간 의존 로직은 모두 이 인터페이스를 주입받는다.
  */
 interface Clock {
     /** 현재 시각 (epoch millis). 저장하는 시각(획득 시각, 탐험 시작 등)에 쓴다. */
     fun nowMillis(): Long
 
-    /** 기기 로컬 시간대. 광고 횟수 자정 초기화의 기준. */
+    /** 기기 로컬 시간대. 날짜·시각 표시(마지막 저장 시각 등)의 기준. */
     fun zoneId(): ZoneId
 
     /**

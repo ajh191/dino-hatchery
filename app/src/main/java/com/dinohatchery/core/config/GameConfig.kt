@@ -344,28 +344,12 @@ object GameConfig {
         /** 상점에서 파는 가속 아이템 (4.1.2). 선언 순서 = 상점 표시 순서. */
         val FOR_SALE: List<ItemType> = ItemType.entries.filter { forType(it) != null }
 
-        /** 부화 망치는 미니게임·광고 보상 전용이라 판매하지 않는다(null). */
+        /** 부화 망치는 미니게임 보상 전용이라 판매하지 않는다(null). */
         fun forType(type: ItemType): CurrencyAmount? = when (type) {
             ItemType.AUTO_HAMMER -> AUTO_HAMMER
             ItemType.POTION -> POTION
             ItemType.HATCH_HAMMER -> null
         }
-    }
-
-    /** [FN-SHOP-002] 리워드 광고. */
-    object Ad {
-        const val DAILY_LIMIT = 5
-
-        /** 사용자가 고르는 보상 선택지. */
-        val REWARD_CHOICES: List<Reward> = listOf(
-            Reward.Egg(EggGrade.COMMON, 1),
-            Reward.Diamond(10),
-            Reward.Item(ItemType.HATCH_HAMMER, 1),
-        )
-
-        /** FakeAdProvider 의 가짜 로딩 시간. */
-        const val FAKE_AD_LOADING_MILLIS = 2_000L
-        // 일일 횟수는 기기 로컬 시간 자정에 초기화 (Clock 의 zone 기준 dateKey "yyyy-MM-dd").
     }
 
     /** [FN-SHOP-003] 방치형 탐험대 파견. */

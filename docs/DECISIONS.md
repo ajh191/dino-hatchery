@@ -20,7 +20,7 @@
 | D-012 | 데이터 | ~~Room 구현 전까지 재화바는 `InMemoryWalletRepository` 로 연결한다.~~ → 2단계에서 `RoomWalletRepository` 로 교체하고 임시 구현은 삭제했다. | `data/repository`, `data/di` |
 | D-013 | 아키텍처 | 상태를 바꾸지 않는 단순 조회는 ViewModel 이 Repository 를 직접 구독하고, 상태를 바꾸는 로직은 UseCase 로 분리한다. | `DinoAppViewModel.kt` |
 | D-014 | 재화바 | 재화를 불러오기 전(`wallet == null`)에는 재화바를 비워 둔다. 0 → 1,000 카운트업이 시작할 때마다 보이는 것을 막는다. | `DinoTopBar.kt` |
-| D-015 | 시간 | `Clock` 은 `nowMillis()` 와 `zoneId()` 를 제공한다. `zoneId` 는 광고 횟수 자정 초기화(기기 로컬 시간)용이다. | `core/time/Clock.kt` |
+| D-015 | 시간 | `Clock` 은 `nowMillis()` 와 `zoneId()` 를 제공한다. ~~`zoneId` 는 광고 횟수 자정 초기화(기기 로컬 시간)용이다.~~ → 광고 코드는 지웠고(D-182) `zoneId` 는 날짜·시각 표시(D-176)에 쓴다. | `core/time/Clock.kt` |
 | D-016 | 보상 모델 | 모든 보상을 `sealed interface Reward`(Gold/Diamond/Egg/Item)로 통일하고, 확률은 정수 퍼센트(`ChanceReward.chancePercent`)로 표현한다. | `domain/model/Reward.kt` |
 | D-017 | 공룡 id | 공룡 id 는 영문 이름 소문자(`velociraptor`)로 하고, 리소스 이름 `dino_{id}` 와 맞춘다. | `GameConfig.Character` |
 | D-018 | 밸런스 | 가속 아이템 가격(명세에 없음): 자동 망치 800골드, 부화 물약 1,200골드. 부화 망치는 판매하지 않는다(보상 전용). | `GameConfig.ItemPrice` |
@@ -41,10 +41,10 @@
 | D-028 | DB | 부화대에 올린 알도 `egg` 테이블에 남기고 `incubator.eggId` 로 가리킨다(색 변형 보존). 인벤토리 = 전체 알 − 부화대 알. 부화가 끝나면 알 행을 지운다. 외래 키는 두지 않고 UseCase 트랜잭션으로 정합성을 지킨다. | `EggEntity.kt`, `EggDao.kt` |
 | D-029 | DB | enum 은 Room 기본 변환(이름 TEXT)으로 저장한다 → 저장된 enum 상수 이름은 바꾸지 않는다. `List<String>` 은 JSON 배열 문자열로 저장한다. | `Converters.kt` |
 | D-030 | DB | 재화 차감·아이템 사용·보상 수령·광고 횟수는 "조건부 UPDATE 한 문장"으로 처리하고 바뀐 행 수로 성공 여부를 판단한다 → 음수·중복 수령이 구조적으로 불가능. | `dao/*` |
-| D-031 | DB | minSdk 26 의 SQLite 는 UPSERT 문법이 없어 "INSERT OR IGNORE(0) → 상대값 UPDATE" 를 `@Transaction` 으로 묶는다. | `ItemInventoryDao`, `AdWatchDao`, `MiniGameRecordDao`, `CollectionRewardDao` |
+| D-031 | DB | minSdk 26 의 SQLite 는 UPSERT 문법이 없어 "INSERT OR IGNORE(0) → 상대값 UPDATE" 를 `@Transaction` 으로 묶는다. | `ItemInventoryDao`, `MiniGameRecordDao`, `CollectionRewardDao` (`AdWatchDao` 는 D-182 에서 지움) |
 | D-032 | DB | 여러 Repository 에 걸친 원자적 작업은 `TransactionRunner`(Room `withTransaction`)로 묶는다. UseCase 가 Room 을 직접 알지 않게 인터페이스로 둔다. | `TransactionRunner.kt`, `RoomTransactionRunner.kt` |
 | D-033 | DB | `fallbackToDestructiveMigration` 은 쓰지 않는다(아이 진행 데이터 보호). 스키마 변경 시 version 올리고 Migration 작성. | `DinoDatabase.kt` |
-| D-034 | DB | 행이 없으면 기본값으로 본다: 컬렉션 보상 = 미수령, 광고 = 0회, 미니게임 최고 기록 = 0. 지난 날짜 광고 기록은 오늘 기록을 올릴 때 지운다. | `dao/*`, `Room*Repository` |
+| D-034 | DB | 행이 없으면 기본값으로 본다: 컬렉션 보상 = 미수령, ~~광고 = 0회~~, 미니게임 최고 기록 = 0. ~~지난 날짜 광고 기록은 오늘 기록을 올릴 때 지운다.~~ (광고 부분은 D-182 에서 지움) | `dao/*`, `Room*Repository` |
 | D-035 | 시드 | "시드 완료" 표시는 같은 DB 의 지갑 행 존재 여부로 판단한다. DataStore 플래그는 DB 와 함께 커밋되지 않아 중간 종료·백업 복원 시 중복/누락 위험이 있어 쓰지 않는다. | `RoomInitialSeedStore.kt` |
 | D-036 | 시드 | 확인(isSeeded)과 쓰기를 한 트랜잭션 + 시더 Mutex 안에서 한다. 중간에 실패하면 롤백되고 다음 실행에서 다시 시도한다. 시드 실패로 앱을 죽이지 않고 로그만 남긴다. | `InitialDataSeeder.kt`, `DinoHatcheryApp.kt` |
 | D-037 | 시드 | 시드는 `Application.onCreate` 에서 앱 스코프로 비동기 실행한다. 지갑·부화대 Flow 는 행이 생길 때까지 아무것도 내보내지 않으므로(filterNotNull) 화면은 시드 커밋 순간 자동으로 채워진다. | `DinoHatcheryApp.kt`, `RoomWalletRepository.kt` |
@@ -144,7 +144,7 @@
 | D-106 | 바로가기 | 구매 완료 팝업의 [부화대에 올리기] 는 부화대가 비어 있을 때만 보인다(팝업을 띄운 순간이 아니라 DB 의 실시간 부화대 상태로 판단). 누르면 `PlaceEggUseCase` 로 올린 뒤 부화장 탭으로 간다. 그 사이 다른 알이 올라갔으면 올리지 않고 부화장으로만 간다. 부화대가 차 있으면 "내 알 목록에 넣었어요" + [확인]. | `ShopViewModel.kt`, `ShopDialogs.kt` |
 | D-107 | 확률 공개 | 등급별로 나올 수 있는 공룡과 확률을 바텀시트로 공개한다(명세 9절). 확률 = 1 / 종 수(균등), 소수 둘째 자리까지 반올림(7.14% / 9.09% / 20%). 부화와 공개 목록이 같은 `HatchingEngine.speciesPool` 을 써서 어긋날 수 없고, "공개 목록 i번째 = 실제 i번째 부화 결과" 를 단위 테스트로 확인한다. 중복일 때 돌려받는 양도 함께 보여 준다. | `HatchOdds.kt`, `GetHatchOddsUseCase.kt`, `HatchOddsSheet.kt` |
 | D-108 | 확률 공개 | 확률 공개가 도감 비밀(D-067)보다 우선이다: 아직 못 만난 공룡도 이름·확률을 보여 주고 그림만 실루엣으로 둔다(처음 부화할 때 모습을 보는 재미는 남김). 이미 모은 공룡에는 "모았어요" 표시. | `HatchOddsSheet.kt` |
-| D-109 | 화면 | [상점][탐험] 세그먼트 선택은 화면 상태(`rememberSaveable`)로 둔다(D-011). ~~탐험(FN-SHOP-003)은 "곧 만나요!" 자리만 있다.~~ → 9단계에서 탐험 화면을 넣었다(D-156). 가속 아이템(4.1.2)·광고 보상(4.1.3)은 P1 단계에서 알 상자 목록 아래에 붙인다. → 가속 아이템은 7단계에서 붙였다(D-124). | `ShopScreen.kt` |
+| D-109 | 화면 | [상점][탐험] 세그먼트 선택은 화면 상태(`rememberSaveable`)로 둔다(D-011). ~~탐험(FN-SHOP-003)은 "곧 만나요!" 자리만 있다.~~ → 9단계에서 탐험 화면을 넣었다(D-156). 가속 아이템(4.1.2)·~~광고 보상(4.1.3)~~은 P1 단계에서 알 상자 목록 아래에 붙인다(광고는 명세에서 빠짐, D-182). → 가속 아이템은 7단계에서 붙였다(D-124). | `ShopScreen.kt` |
 | D-110 | 이동 | 부화장 이동 요청은 `Channel` 로 보내 화면이 잠깐 멈춰 있어도 잃지 않는다. [미니게임 하러 가기] 는 팝업을 닫고 미니게임 탭으로 간다(하단 탭 이동 규칙 그대로). 구매 효과음은 `coin` 을 재사용한다. | `ShopViewModel.kt`, `ShopScreen.kt`, `DinoNavHost.kt` |
 | D-111 | 저장소 | `WalletRepository.get()` 을 추가했다. 재화 부족량을 같은 트랜잭션 안에서 읽어 "N개가 더 있어야 해요" 를 정확히 알려 준다. | `WalletRepository.kt` |
 
@@ -242,3 +242,9 @@
 | D-179 | 마지막 플레이 | 기록 고르기의 "이 기기 기록 · 마지막으로 논 때" 는 주요 기록이 바뀔 때(5초 디바운스)와 앱을 닫을 때 적는 `lastPlayedAt`(게스트도 적음), 없으면 지금. 계정 기록은 마지막으로 올린 시각(updatedAt). | `SyncManager.recordPlayedAndUpload`, `SaveMergeRules.decide` |
 | D-180 | 구조 | 5.2 계정 관리는 설정 ViewModel 과 나눈 `AccountViewModel` 이 맡는다(설정 화면 한 칸). 로그인 실패·기록 고르기 팝업과 로그인 창 띄우기는 시작 화면과 함께 쓴다(`feature/start/component`). 병합 판단은 `SaveMergeRules`(순수 Kotlin), 업로드 시점·병합 실행·로그아웃 순서는 `SyncManager`, 화면은 UseCase(`SignInWithGoogleUseCase`, `SaveNowUseCase`, `SignOutUseCase`, `ContinueAsGuestUseCase`)만 부른다. | `feature/settings/account/*`, `data/sync/*`, `AccountUseCases.kt` |
 | D-181 | 테스트 | MainActivity 를 띄우는 UI 테스트는 시작 전에 게스트로 정하는 규칙(`StartAsGuestRule`, 앱의 계정 저장소 싱글턴을 그대로 씀 — 같은 파일에 DataStore 를 하나 더 만들면 안 된다)으로 시작 화면을 건너뛴다. 실제 Firebase 를 쓰는 로그인·업로드는 콘솔 설정이 필요해 자동 테스트하지 않고, 같은 계약의 가짜(`FakeCloudSaveDataSource`·`FakeAuthRepository`)로 SyncManager·병합·로그아웃·완료 기준 시나리오(게스트 3마리 → 연결 → 재설치 → 복원)를 단위 테스트한다. 수동 확인 절차는 `docs/FIREBASE_SETUP.md` 6단계. | `androidTest/testutil/StartAsGuestRule.kt`, `test/testutil/FakeAccount.kt`, `SyncManagerTest.kt` |
+
+## 10단계 보완 — 광고 코드 정리 (2026-11-15)
+
+| # | 영역 | 결정 | 위치 |
+|---|---|---|---|
+| D-182 | 아동 정책 | 명세 9절(광고 의존성·코드·자리 UI 금지)에 맞춰 예전 명세(FN-SHOP-002 리워드 광고)에서 남아 있던 광고 코드를 지웠다: `ad_watch` 표(AdWatchEntity·AdWatchDao), AdWatchRepository·구현·Hilt 바인딩, `GameConfig.Ad`, 그 단위 테스트, 광고를 말하던 주석. 화면·의존성에는 원래 광고가 없었다. DB 는 버전 2 로 올리고 Room 자동 마이그레이션(`@DeleteTable` 로 `ad_watch` 만 삭제)을 쓴다 → 다른 표의 진행 데이터는 그대로다(fallbackToDestructiveMigration 은 여전히 쓰지 않음). 스키마 JSON 을 androidTest 에셋에 넣어 `MigrationTestHelper` 로 1 → 2 를 검증한다. `Clock.zoneId` 는 날짜·시각 표시용으로 남긴다. | `DinoDatabase.kt`, `app/schemas/.../2.json`, `app/build.gradle.kts`, `DinoDatabaseMigrationTest.kt` |

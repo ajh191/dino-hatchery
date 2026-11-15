@@ -229,7 +229,6 @@ internal object ShopListIndex {
 
 /**
  * 4.1.1 알 상자 3종 + 4.1.2 가속 아이템(자동 망치·부화 물약) + 부화 망치 안내.
- * 광고 보상(4.1.3)은 P1 단계에서 이 목록 아래에 붙인다.
  */
 @Composable
 private fun ShopList(

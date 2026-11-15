@@ -3,7 +3,6 @@ package com.dinohatchery.data.di
 import android.content.Context
 import androidx.room.Room
 import com.dinohatchery.data.local.db.DinoDatabase
-import com.dinohatchery.data.local.db.dao.AdWatchDao
 import com.dinohatchery.data.local.db.dao.CollectionRewardDao
 import com.dinohatchery.data.local.db.dao.EggDao
 import com.dinohatchery.data.local.db.dao.ExpeditionDao
@@ -48,9 +47,6 @@ object DatabaseModule {
 
     @Provides
     fun provideExpeditionDao(db: DinoDatabase): ExpeditionDao = db.expeditionDao()
-
-    @Provides
-    fun provideAdWatchDao(db: DinoDatabase): AdWatchDao = db.adWatchDao()
 
     @Provides
     fun provideMiniGameRecordDao(db: DinoDatabase): MiniGameRecordDao = db.miniGameRecordDao()

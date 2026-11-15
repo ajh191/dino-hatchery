@@ -7,7 +7,6 @@ import com.dinohatchery.data.local.seed.InitialSeedStore
 import com.dinohatchery.data.local.seed.RoomInitialSeedStore
 import com.dinohatchery.data.remote.CloudSaveDataSource
 import com.dinohatchery.data.remote.FirestoreSaveDataSource
-import com.dinohatchery.data.repository.AdWatchRepository
 import com.dinohatchery.data.repository.AssetDinosaurCatalogRepository
 import com.dinohatchery.data.repository.CollectionRewardRepository
 import com.dinohatchery.data.repository.DataStorePlayCharacterRepository
@@ -20,7 +19,6 @@ import com.dinohatchery.data.repository.ItemRepository
 import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
 import com.dinohatchery.data.repository.PlayCharacterRepository
-import com.dinohatchery.data.repository.RoomAdWatchRepository
 import com.dinohatchery.data.repository.RoomCollectionRewardRepository
 import com.dinohatchery.data.repository.RoomEggRepository
 import com.dinohatchery.data.repository.RoomExpeditionRepository
@@ -74,9 +72,6 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindExpeditionRepository(impl: RoomExpeditionRepository): ExpeditionRepository
-
-    @Binds
-    abstract fun bindAdWatchRepository(impl: RoomAdWatchRepository): AdWatchRepository
 
     @Binds
     abstract fun bindMiniGameRecordRepository(impl: RoomMiniGameRecordRepository): MiniGameRecordRepository

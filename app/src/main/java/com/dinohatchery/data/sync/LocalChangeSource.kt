@@ -27,7 +27,7 @@ class RoomLocalChangeSource @Inject constructor(
         .map { }
 
     private companion object {
-        /** 각 Entity 의 tableName. 부화대(incubator)와 광고 횟수(ad_watch)는 뺀다. */
+        /** 각 Entity 의 tableName. 부화대(incubator)는 뺀다. */
         val MAJOR_TABLES = arrayOf(
             "wallet",
             "item_inventory",

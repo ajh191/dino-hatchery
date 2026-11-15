@@ -37,6 +37,10 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets {
+        // Room 마이그레이션 연결 테스트(MigrationTestHelper)가 app/schemas 의 스키마 JSON 을 읽는다.
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
 }
 
 // FN-SYS-003·004: Firebase 콘솔에서 받은 app/google-services.json 이 있을 때만 플러그인을 적용한다(docs/FIREBASE_SETUP.md).

@@ -69,19 +69,6 @@ class GameConfigTest {
     }
 
     @Test
-    fun `광고 보상 선택지는 일반 알 다이아 10 부화 망치`() {
-        assertEquals(
-            listOf(
-                Reward.Egg(EggGrade.COMMON, 1),
-                Reward.Diamond(10),
-                Reward.Item(ItemType.HATCH_HAMMER, 1),
-            ),
-            GameConfig.Ad.REWARD_CHOICES,
-        )
-        assertEquals(5, GameConfig.Ad.DAILY_LIMIT)
-    }
-
-    @Test
     fun `공룡 러닝 보상과 규칙은 명세 기본값과 같다`() {
         with(GameConfig.Runner) {
             assertEquals(10, METERS_PER_GOLD)

@@ -1,7 +1,7 @@
 package com.dinohatchery.domain.model
 
 /**
- * 지급 가능한 보상 한 단위. 중복 환급·컬렉션·광고·탐험·미니게임 보상 정의에 공통 사용.
+ * 지급 가능한 보상 한 단위. 중복 환급·컬렉션·탐험·미니게임 보상 정의에 공통 사용.
  * 결정: 보상 종류를 sealed interface 로 통일해 지급 UseCase 가 한 곳에서 처리하도록 한다.
  */
 sealed interface Reward {

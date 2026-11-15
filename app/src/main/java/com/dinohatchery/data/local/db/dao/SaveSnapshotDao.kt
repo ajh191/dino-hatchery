@@ -13,7 +13,7 @@ import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
 
-/** 클라우드 저장(SaveSnapshot)에 담는 진행 데이터 행 전부. 광고 시청 횟수(ad_watch)는 없다(D-157). */
+/** 클라우드 저장(SaveSnapshot)에 담는 진행 데이터 행 전부. */
 data class SaveSnapshotRows(
     val wallet: WalletEntity?,
     val items: List<ItemInventoryEntity>,
@@ -83,7 +83,7 @@ abstract class SaveSnapshotDao {
         insertMiniGameRecords(rows.miniGameRecords)
     }
 
-    /** 진행 데이터를 모두 지운다(로그아웃 초기화·기록 바꾸기). 광고 횟수(ad_watch)는 진행 데이터가 아니라 건드리지 않는다(D-157). */
+    /** 진행 데이터를 모두 지운다(로그아웃 초기화·기록 바꾸기). */
     @Transaction
     open suspend fun clearAll() {
         deleteWallet()
