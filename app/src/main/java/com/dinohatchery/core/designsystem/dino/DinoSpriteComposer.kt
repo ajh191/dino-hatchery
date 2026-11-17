@@ -1,0 +1,61 @@
+package com.dinohatchery.core.designsystem.dino
+
+/** 불투명 픽셀이 있는 영역 (양 끝 포함). */
+data class PixelBounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    val width: Int get() = right - left + 1
+    val height: Int get() = bottom - top + 1
+}
+
+/**
+ * 레이어 → 64×64 문자 격자 → ARGB 픽셀. Android 의존성이 없어 단위 테스트한다.
+ * Android 비트맵 변환과 캐시는 [DinoSpriteCache].
+ */
+object DinoSpriteComposer {
+
+    /** [pose] 의 레이어를 칸 순서(뒤 → 앞)대로 겹쳐 64줄 × 64글자 격자를 만든다. 칸 밖으로 나간 픽셀은 버린다(검증에서 걸림). */
+    fun compose(sprite: DinoSprite, pose: DinoPose): List<String> {
+        val size = DinoSpriteSpec.SIZE
+        val grid = Array(size) { CharArray(size) { DinoPixel.TRANSPARENT } }
+        val placements = sprite.poses[pose].orEmpty().sortedBy { it.slot.ordinal }
+        for (placement in placements) {
+            val layer = placement.layer
+            layer.rows.forEachIndexed { row, line ->
+                line.forEachIndexed { col, pixel ->
+                    val x = layer.x + col + placement.dx
+                    val y = layer.y + row + placement.dy
+                    if (pixel != DinoPixel.TRANSPARENT && x in 0 until size && y in 0 until size) grid[y][x] = pixel
+                }
+            }
+        }
+        return grid.map { String(it) }
+    }
+
+    /** 격자 → ARGB 배열(가로줄 순서). 투명은 0. 팔레트에 없는 문자도 투명으로 둔다(검증에서 걸림). */
+    fun toArgb(grid: List<String>, palette: DinoPalette): IntArray {
+        val width = grid.firstOrNull()?.length ?: 0
+        val pixels = IntArray(width * grid.size)
+        grid.forEachIndexed { y, line ->
+            line.forEachIndexed { x, pixel -> pixels[y * width + x] = palette.colorOf(pixel)?.toInt() ?: 0 }
+        }
+        return pixels
+    }
+
+    /** 불투명 픽셀 영역. 모두 투명이면 null. (러닝 게임 히트박스·검증에 쓴다) */
+    fun opaqueBounds(grid: List<String>): PixelBounds? {
+        var left = Int.MAX_VALUE
+        var top = Int.MAX_VALUE
+        var right = -1
+        var bottom = -1
+        grid.forEachIndexed { y, line ->
+            line.forEachIndexed { x, pixel ->
+                if (pixel != DinoPixel.TRANSPARENT) {
+                    left = minOf(left, x)
+                    right = maxOf(right, x)
+                    top = minOf(top, y)
+                    bottom = maxOf(bottom, y)
+                }
+            }
+        }
+        return if (right < 0) null else PixelBounds(left, top, right, bottom)
+    }
+}

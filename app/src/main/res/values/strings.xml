@@ -101,6 +101,8 @@
     <string name="hatch_refund_diamond">선물로 다이아 %1$s개를 받았어요!</string>
     <string name="cd_cracking_egg">알이 깨지고 있어요</string>
     <string name="cd_dinosaur_image">%1$s 그림</string>
+    <!-- 명세 11-2: DinoImage 실루엣(미획득 공룡)의 접근성 설명 -->
+    <string name="cd_dino_unmet">아직 만나지 못한 공룡</string>
     <string name="action_view_in_dex">도감에서 보기</string>
 
     <!-- 2.1 도감 메인 -->

@@ -2,15 +2,24 @@
 
 지금은 모든 이미지·사운드가 placeholder 이거나 비어 있다. 아래 이름 규칙대로 파일을 넣기만 하면 코드 수정 없이 반영된다.
 
-## 공룡 이미지
+## 공룡 이미지 (도트 스프라이트, 명세 11절)
+
+공룡 그림은 64×64 도트 스프라이트다. 지금은 코드 격자(`core/designsystem/dino/sprite/{이름}Sprite.kt`)로 그리고,
+도트 디자이너가 다듬은 PNG 스프라이트 시트를 넣으면 코드 수정 없이 그 그림이 먼저 쓰인다(`DinoImage`).
+코드 격자로 그린 공룡: velociraptor, triceratops, brachiosaurus (나머지 27종은 Step 13 까지 placeholder `dino_{id}.xml`).
 
 | 항목 | 규칙 |
 |---|---|
-| 위치 | `app/src/main/res/drawable/` (또는 `drawable-nodpi/`) |
-| 파일 이름 | `dino_{id}.webp` (권장) / `.png` — `{id}` 는 `dinosaurs.json` 의 `id` (영문 소문자) |
-| 권장 해상도 | 512 × 512 px, 정사각형, 투명 배경 |
-| 실루엣 | 별도 파일 불필요. 미획득 공룡은 같은 그림에 검은색 ColorFilter 를 씌운다 → 배경이 투명해야 실루엣이 공룡 모양이 된다 |
-| 교체 방법 | 같은 이름의 placeholder `dino_{id}.xml` 을 지우고 그림 파일을 넣는다 (같은 이름의 xml 과 png 가 함께 있으면 빌드 오류) |
+| 위치 | `app/src/main/res/drawable-nodpi/` (기기 해상도에 따라 늘리지 않게 nodpi) |
+| 파일 이름 | `dino_{id}.png` — `{id}` 는 `dinosaurs.json` 의 `id` (영문 소문자) |
+| 크기 | 가로 384 × 세로 64 px = 64×64 칸 6개. 칸 순서(왼쪽부터): IDLE_A, IDLE_B, RUN_A, RUN_B, JUMP, SLIDE |
+| 그리는 규칙 | 투명 배경, 오른쪽을 보는 옆모습, 발은 y=59 바닥줄, 칸의 약 80%, 1픽셀 외곽선, 8색 이하, 볼터치 없음(D-194), 반투명·안티앨리어싱 없음 (명세 11-1) |
+| 확대 | 앱이 정수 배율 + 최근접(흐림 없음)으로 늘린다. 큰 그림을 따로 만들 필요 없다 |
+| 실루엣 | 별도 파일 불필요. 같은 그림을 #2B2B2B 한 색으로 칠한다 → 배경이 투명해야 실루엣이 공룡 모양이 된다 |
+| 반투명 픽셀 | 내보내기 도구가 섞어 넣어도 앱이 알파 128 이상은 불투명, 미만은 투명으로 바꾼다 |
+| 크기가 다르면 | 무시하고 코드 격자를 쓴다(logcat `DinoSpriteCache` 경고) |
+| 교체 방법 | Step 13 전까지는 같은 이름의 placeholder `dino_{id}.xml`(`drawable/`)을 먼저 지우고 PNG 를 넣는다 (같은 이름의 벡터와 PNG 를 함께 두지 않는다) |
+| 확인 | 디버그 빌드의 "도트 미리보기" 앱 아이콘 → 1× / 4× / 8×, 컬러 / 실루엣, 6프레임, IDLE·RUN 애니메이션 |
 
 현재 30종: eoraptor, coelophysis, plateosaurus, herrerasaurus, stegosaurus, archaeopteryx, compsognathus,
 kentrosaurus, dilophosaurus, allosaurus, diplodocus, mamenchisaurus, brachiosaurus, velociraptor, iguanodon,
