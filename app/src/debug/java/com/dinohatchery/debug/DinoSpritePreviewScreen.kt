@@ -221,7 +221,34 @@ private fun SectionTitle(text: String) {
 
 @StringRes
 private fun nameRes(speciesId: String): Int = when (speciesId) {
+    "eoraptor" -> R.string.debug_dino_name_eoraptor
+    "coelophysis" -> R.string.debug_dino_name_coelophysis
+    "plateosaurus" -> R.string.debug_dino_name_plateosaurus
+    "herrerasaurus" -> R.string.debug_dino_name_herrerasaurus
+    "stegosaurus" -> R.string.debug_dino_name_stegosaurus
+    "archaeopteryx" -> R.string.debug_dino_name_archaeopteryx
+    "compsognathus" -> R.string.debug_dino_name_compsognathus
+    "kentrosaurus" -> R.string.debug_dino_name_kentrosaurus
+    "dilophosaurus" -> R.string.debug_dino_name_dilophosaurus
+    "allosaurus" -> R.string.debug_dino_name_allosaurus
+    "diplodocus" -> R.string.debug_dino_name_diplodocus
+    "mamenchisaurus" -> R.string.debug_dino_name_mamenchisaurus
     "velociraptor" -> R.string.debug_dino_name_velociraptor
+    "iguanodon" -> R.string.debug_dino_name_iguanodon
+    "protoceratops" -> R.string.debug_dino_name_protoceratops
+    "oviraptor" -> R.string.debug_dino_name_oviraptor
+    "gallimimus" -> R.string.debug_dino_name_gallimimus
+    "pachycephalosaurus" -> R.string.debug_dino_name_pachycephalosaurus
+    "koreanosaurus" -> R.string.debug_dino_name_koreanosaurus
+    "ankylosaurus" -> R.string.debug_dino_name_ankylosaurus
+    "parasaurolophus" -> R.string.debug_dino_name_parasaurolophus
+    "therizinosaurus" -> R.string.debug_dino_name_therizinosaurus
+    "deinonychus" -> R.string.debug_dino_name_deinonychus
+    "koreaceratops" -> R.string.debug_dino_name_koreaceratops
+    "tyrannosaurus" -> R.string.debug_dino_name_tyrannosaurus
+    "spinosaurus" -> R.string.debug_dino_name_spinosaurus
+    "giganotosaurus" -> R.string.debug_dino_name_giganotosaurus
+    "argentinosaurus" -> R.string.debug_dino_name_argentinosaurus
     "triceratops" -> R.string.debug_dino_name_triceratops
     "brachiosaurus" -> R.string.debug_dino_name_brachiosaurus
     else -> R.string.debug_dino_preview_title

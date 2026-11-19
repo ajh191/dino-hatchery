@@ -6,7 +6,9 @@
 
 공룡 그림은 64×64 도트 스프라이트다. 지금은 코드 격자(`core/designsystem/dino/sprite/{이름}Sprite.kt`)로 그리고,
 도트 디자이너가 다듬은 PNG 스프라이트 시트를 넣으면 코드 수정 없이 그 그림이 먼저 쓰인다(`DinoImage`).
-코드 격자로 그린 공룡: velociraptor, triceratops, brachiosaurus (나머지 27종은 Step 13 까지 placeholder `dino_{id}.xml`).
+코드 격자로 그린 공룡: 도감 30종 전부(`DinoSprites.all`, 도감 번호 순). 기존 화면은 아직 placeholder `dino_{id}.xml`(`DinosaurImage`)을
+쓰고, `DinoImage` 로 바꾸는 일은 다음 단계에서 한다. 다리·꼬리 바탕 일부는 체형별 공유 레이어(`sprite/SharedSpriteLayers.kt`)라,
+PNG 시트로 바꾸는 공룡은 그 공룡 그림만 바뀐다(공유 레이어를 고치면 같은 체형 공룡이 함께 바뀐다).
 
 | 항목 | 규칙 |
 |---|---|
@@ -18,7 +20,7 @@
 | 실루엣 | 별도 파일 불필요. 같은 그림을 #2B2B2B 한 색으로 칠한다 → 배경이 투명해야 실루엣이 공룡 모양이 된다 |
 | 반투명 픽셀 | 내보내기 도구가 섞어 넣어도 앱이 알파 128 이상은 불투명, 미만은 투명으로 바꾼다 |
 | 크기가 다르면 | 무시하고 코드 격자를 쓴다(logcat `DinoSpriteCache` 경고) |
-| 교체 방법 | Step 13 전까지는 같은 이름의 placeholder `dino_{id}.xml`(`drawable/`)을 먼저 지우고 PNG 를 넣는다 (같은 이름의 벡터와 PNG 를 함께 두지 않는다) |
+| 교체 방법 | placeholder 를 지우는 단계 전까지는 같은 이름의 placeholder `dino_{id}.xml`(`drawable/`)을 먼저 지우고 PNG 를 넣는다 (같은 이름의 벡터와 PNG 를 함께 두지 않는다) |
 | 확인 | 디버그 빌드의 "도트 미리보기" 앱 아이콘 → 1× / 4× / 8×, 컬러 / 실루엣, 6프레임, IDLE·RUN 애니메이션 |
 
 현재 30종: eoraptor, coelophysis, plateosaurus, herrerasaurus, stegosaurus, archaeopteryx, compsognathus,
