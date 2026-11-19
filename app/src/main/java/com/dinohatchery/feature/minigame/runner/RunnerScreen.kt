@@ -32,6 +32,8 @@ import com.dinohatchery.domain.logic.runner.RunnerEngine
 import com.dinohatchery.domain.logic.runner.RunnerWorldView
 import com.dinohatchery.domain.model.RunnerRunResult
 import com.dinohatchery.feature.minigame.result.RunnerResultDialog
+import com.dinohatchery.core.designsystem.dino.GridDinoFrameBounds
+import com.dinohatchery.domain.logic.runner.RunnerCharacter
 import com.dinohatchery.feature.minigame.runner.component.GROUND_LEVEL
 import com.dinohatchery.feature.minigame.runner.component.RunnerControls
 import com.dinohatchery.feature.minigame.runner.component.RunnerCountdownOverlay
@@ -40,6 +42,7 @@ import com.dinohatchery.feature.minigame.runner.component.RunnerHud
 import com.dinohatchery.feature.minigame.runner.component.RunnerPauseDialog
 import com.dinohatchery.feature.minigame.runner.component.RunnerReadyOverlay
 import kotlinx.coroutines.isActive
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
@@ -116,7 +119,11 @@ fun RunnerContent(
     val shake = remember { Animatable(0f) }
     val crashed = phase == RunnerPhase.Finishing && worldProvider().crashedObstacleId != null
     LaunchedEffect(crashed) {
-        if (!crashed) return@LaunchedEffect
+        // 흔들기가 끝나기 전에 새 판이 시작되면(느린 기기) 흔들린 자리에 멈춰 있지 않게 제자리로 돌린다.
+        if (!crashed) {
+            shake.snapTo(0f)
+            return@LaunchedEffect
+        }
         repeat(SHAKE_COUNT) {
             shake.animateTo(SHAKE_PX, tween(SHAKE_STEP_MILLIS))
             shake.animateTo(-SHAKE_PX, tween(SHAKE_STEP_MILLIS))
@@ -131,10 +138,12 @@ fun RunnerContent(
                 worldProvider = worldProvider,
                 alphaProvider = alphaProvider,
                 frameTick = frameTick,
-                characterImageRes = uiState.characterImageRes,
+                characterSpeciesId = uiState.characterSpeciesId,
+                onWidthChanged = { onEvent(RunnerUiEvent.ViewSized(it)) },
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { translationX = shake.value },
+                    // 정수 픽셀만 흔든다 → 공룡 도트가 흐려지지 않는다.
+                    .graphicsLayer { translationX = shake.value.roundToInt().toFloat() },
             )
         }
         // 조작 버튼은 땅 아래 빈 흙 부분에 둔다 → 버튼이 공룡·장애물을 가리지 않는다.
@@ -185,8 +194,12 @@ private const val SHAKE_STEP_MILLIS = 40
 
 // ─── 미리보기 (가짜 월드·UiState) ───
 
-/** 나무 위 코인 아치, 다가오는 익룡과 운석이 있는 장면. */
-private fun previewWorld(): RunnerWorldView = RunnerEngine(Random(PREVIEW_SEED), autoSpawn = false).apply {
+/** 나무 위 코인 아치, 다가오는 익룡과 운석이 있는 장면(벨로키랍토르 모양). */
+private fun previewWorld(): RunnerWorldView = RunnerEngine(
+    Random(PREVIEW_SEED),
+    autoSpawn = false,
+    character = GridDinoFrameBounds.runnerCharacter("velociraptor") ?: RunnerCharacter.Fallback,
+).apply {
     placeObstacle(ObstacleKind.TREE, x = 5.0)
     placeCoin(centerX = 5.0, centerY = 1.35)
     placeCoin(centerX = 5.7, centerY = 1.85)
@@ -223,7 +236,7 @@ private fun RunnerPlayingPreview() {
             distanceMeters = 123,
             coins = 7,
             bestScore = 456,
-            characterImageRes = "dino_velociraptor",
+            characterSpeciesId = "velociraptor",
         ),
     )
 }
@@ -231,14 +244,14 @@ private fun RunnerPlayingPreview() {
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun RunnerReadyPreview() {
-    RunnerPreview(RunnerUiState(phase = RunnerPhase.Ready, characterImageRes = "dino_velociraptor"))
+    RunnerPreview(RunnerUiState(phase = RunnerPhase.Ready, characterSpeciesId = "velociraptor"))
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun RunnerCountdownPreview() {
     RunnerPreview(
-        RunnerUiState(phase = RunnerPhase.Countdown(2), distanceMeters = 87, coins = 3, characterImageRes = "dino_velociraptor"),
+        RunnerUiState(phase = RunnerPhase.Countdown(2), distanceMeters = 87, coins = 3, characterSpeciesId = "velociraptor"),
     )
 }
 
@@ -248,7 +261,7 @@ private fun RunnerSettleFailedPreview() {
     RunnerPreview(
         RunnerUiState(
             phase = RunnerPhase.Result(RunnerRunResult(distanceMeters = 87, coins = 3), settlement = null),
-            characterImageRes = "dino_velociraptor",
+            characterSpeciesId = "velociraptor",
         ),
     )
 }

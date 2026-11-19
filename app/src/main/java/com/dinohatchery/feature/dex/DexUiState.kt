@@ -13,26 +13,26 @@ import com.dinohatchery.domain.model.progress
 
 /** 2.1.3 도감 그리드의 카드 한 장. */
 sealed interface DexCardUi {
+    /** 공룡 id = 도트 그림 id. 미획득이면 같은 그림을 검은 실루엣으로 그린다 (FN-DOCK-001). */
     val speciesId: String
     val number: Int
 
-    /** 그림 리소스 이름. 미획득이면 같은 그림을 검은 실루엣으로 그린다 (FN-DOCK-001). */
-    val imageRes: String
-
-    /** 부화시킨 공룡: 원본 그림 + 이름 + 등급 색. */
+    /** 부화시킨 공룡: 숨 쉬는 도트 그림 + 이름 + 등급 테두리 (+ 우리나라 공룡 리본). */
     data class Discovered(
         override val speciesId: String,
         override val number: Int,
-        override val imageRes: String,
         val name: String,
         val grade: EggGrade,
+        val isKorean: Boolean = false,
     ) : DexCardUi
 
-    /** 아직 못 만난 공룡: 실루엣 + "???". 결정: 이름·등급은 아예 들고 있지 않는다 → 화면에 새어 나갈 수 없다. */
+    /**
+     * 아직 못 만난 공룡: 실루엣 + "???". 결정: 이름·등급은 아예 들고 있지 않는다 → 화면에 새어 나갈 수 없다.
+     * 결정(D-214): 우리나라 공룡 리본도 미획득 카드에는 붙이지 않는다(미획득 힌트는 시대뿐, 명세 2.2 ※).
+     */
     data class Locked(
         override val speciesId: String,
         override val number: Int,
-        override val imageRes: String,
     ) : DexCardUi
 }
 
@@ -81,12 +81,12 @@ fun DexEntry.toCardUi(): DexCardUi = if (isDiscovered) {
     DexCardUi.Discovered(
         speciesId = species.id,
         number = number,
-        imageRes = species.imageRes,
         name = species.nameKo,
         grade = species.grade,
+        isKorean = species.isKorean,
     )
 } else {
-    DexCardUi.Locked(speciesId = species.id, number = number, imageRes = species.imageRes)
+    DexCardUi.Locked(speciesId = species.id, number = number)
 }
 
 /** 2.2 공룡 상세 화면 상태. */
@@ -106,7 +106,7 @@ sealed interface DexDetailUiState {
     /** 미획득 공룡: 실루엣 + 시대만 힌트로 공개 (2.2 ※). 다른 정보는 들고 있지 않는다. */
     data class Locked(
         val number: Int,
-        val imageRes: String,
+        val speciesId: String,
         val periodDetail: String,
     ) : DexDetailUiState
 }
@@ -114,7 +114,7 @@ sealed interface DexDetailUiState {
 fun DexEntry?.toDetailUiState(): DexDetailUiState = when {
     this == null -> DexDetailUiState.NotFound
     isDiscovered -> DexDetailUiState.Discovered(number = number, species = species, ownedCount = ownedCount)
-    else -> DexDetailUiState.Locked(number = number, imageRes = species.imageRes, periodDetail = species.periodDetail)
+    else -> DexDetailUiState.Locked(number = number, speciesId = species.id, periodDetail = species.periodDetail)
 }
 
 /** 상세 화면 → ViewModel. */

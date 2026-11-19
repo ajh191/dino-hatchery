@@ -1,5 +1,6 @@
 package com.dinohatchery.core.config
 
+import com.dinohatchery.core.designsystem.dino.DinoSpriteSpec
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.ItemType
@@ -92,11 +93,13 @@ class GameConfigTest {
     }
 
     @Test
-    fun `익룡은 서 있으면 부딪히고 슬라이딩하면 밑으로 지나간다`() {
-        with(GameConfig.Runner.Size) {
-            assertTrue(PLAYER_HEIGHT > PTEROSAUR_ALTITUDE)
-            assertTrue(PLAYER_SLIDE_HEIGHT < PTEROSAUR_ALTITUDE)
-        }
+    fun `러닝 공룡 도트 규격은 스프라이트 규격과 같다`() {
+        // 바닥줄(y=59 픽셀 줄)의 아래 경계 = 발이 땅에 닿는 선.
+        assertEquals(DinoSpriteSpec.BASELINE_Y + 1, GameConfig.Runner.Size.SPRITE_FOOT_LINE)
+        // RUN_A ↔ RUN_B 기본 간격 = 명세 11-2 의 0.12초.
+        assertEquals(DinoSpriteSpec.RUN_FRAME_MILLIS / 1_000.0, GameConfig.Runner.RUN_FRAME_SECONDS, 1e-9)
+        // 명세 11-2: 히트박스는 불투명 영역의 가운데 80%.
+        assertEquals(80, GameConfig.Runner.PLAYER_HITBOX_PERCENT)
     }
 
     @Test

@@ -11,8 +11,11 @@ import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.domain.logic.FixedTimestep
+import com.dinohatchery.core.designsystem.dino.DinoFrameBoundsSource
+import com.dinohatchery.domain.logic.runner.RunnerCharacter
 import com.dinohatchery.domain.logic.runner.RunnerEngine
 import com.dinohatchery.domain.logic.runner.RunnerEvent
+import com.dinohatchery.domain.logic.runner.RunnerViewport
 import com.dinohatchery.domain.logic.runner.RunnerWorldView
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.RunnerRunResult
@@ -27,6 +30,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -42,6 +47,7 @@ import kotlin.random.Random
  *
  * 결정: 엔진은 ViewModel 이 들고 있어 화면 구성이 바뀌어도(글자 크기 변경 등) 판이 이어진다.
  * 진행 중인 판은 저장하지 않는다(앱이 완전히 꺼지면 그 판은 보상 없이 사라진다).
+ * 플레이 공룡이 정해지면 그 공룡의 도트 프레임(불투명 픽셀 영역)으로 엔진의 공룡 모양·히트박스를 정한다(결정 D-212).
  */
 @HiltViewModel
 class RunnerViewModel @Inject constructor(
@@ -50,11 +56,18 @@ class RunnerViewModel @Inject constructor(
     miniGameRecordRepository: MiniGameRecordRepository,
     private val soundManager: SoundManager,
     private val hapticManager: HapticManager,
+    private val frameBounds: DinoFrameBoundsSource,
     private val random: Random,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
-    private var engine = RunnerEngine(random)
+    /** 플레이 공룡 모양. 그림을 불러오기 전에는 보통 크기 공룡. */
+    private var character: RunnerCharacter = RunnerCharacter.Fallback
+
+    /** 화면에 보이는 땅 길이(m). 화면 폭을 알기 전에는 기본 10m. */
+    private var viewWidth: Double = GameConfig.Runner.Size.VIEW_WIDTH
+
+    private var engine = newEngine()
 
     /** 그리기용 월드. [다시하기] 를 하면 새 판으로 바뀐다. 메인 스레드에서만 읽는다. */
     val world: RunnerWorldView get() = engine
@@ -85,7 +98,7 @@ class RunnerViewModel @Inject constructor(
             distanceMeters = s.distanceMeters,
             coins = s.coins,
             bestScore = best,
-            characterImageRes = character?.imageRes,
+            characterSpeciesId = character?.id,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -95,6 +108,15 @@ class RunnerViewModel @Inject constructor(
 
     private val phase: RunnerPhase get() = session.value.phase
     private var countdownJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            observePlayCharacter().map { it?.id }.distinctUntilChanged().collect { speciesId ->
+                character = speciesId?.let { frameBounds.runnerCharacter(it) } ?: RunnerCharacter.Fallback
+                engine.character = character
+            }
+        }
+    }
 
     fun onEvent(event: RunnerUiEvent) {
         when (event) {
@@ -114,6 +136,10 @@ class RunnerViewModel @Inject constructor(
             RunnerUiEvent.ResumeClicked -> resume()
             RunnerUiEvent.QuitClicked -> if (phase == RunnerPhase.Paused) finishRun(crashed = false)
             RunnerUiEvent.RetryClicked -> if (phase is RunnerPhase.Result) retry()
+            is RunnerUiEvent.ViewSized -> {
+                viewWidth = RunnerViewport.forWidth(event.widthPx).viewWidthMeters
+                engine.setViewWidth(viewWidth)
+            }
         }
     }
 
@@ -172,8 +198,11 @@ class RunnerViewModel @Inject constructor(
         }
     }
 
+    private fun newEngine(): RunnerEngine =
+        RunnerEngine(random, character = character).also { it.setViewWidth(viewWidth) }
+
     private fun retry() {
-        engine = RunnerEngine(random)
+        engine = newEngine()
         timestep.reset()
         renderAlpha = 1f
         session.update { Session(phase = RunnerPhase.Ready, runId = it.runId + 1) }

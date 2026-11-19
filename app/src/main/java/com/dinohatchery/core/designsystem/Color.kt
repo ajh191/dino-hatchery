@@ -52,4 +52,19 @@ object DinoColors {
         EggGrade.RARE -> GradeRareContainer
         EggGrade.LEGENDARY -> GradeLegendaryContainer
     }
+
+    // 도트 카드 테두리(명세 11-1, 결정 D-213): 외곽선 / 빛을 받는 위·왼쪽 / 아래·오른쪽(= 등급 색)
+    val FrameCommonOutline = Color(0xFF2E7D32)
+    val FrameCommonLight = Color(0xFF8BD88E)
+    val FrameRareOutline = Color(0xFF332A8C)
+    val FrameRareLight = Color(0xFF5B9BF5) // 파랑
+    val FrameRareDark = Color(0xFF8E6CF0) // 보라
+    val FrameRareSparkle = Color(0xFFCFE3FF)
+    val FrameLegendaryOutline = Color(0xFF946000)
+    val FrameLegendaryLight = Color(0xFFFFD54F)
+    val FrameLegendaryGlow = Color(0xFFFFF3B0)
+    val FrameSparkleCore = Color(0xFFFFFFFF)
+
+    /** "우리나라 공룡" 리본 (명세 11-1). 흰 글자와 대비 4.5:1 이상. */
+    val KoreanRibbon = Color(0xFFD12F3F)
 }

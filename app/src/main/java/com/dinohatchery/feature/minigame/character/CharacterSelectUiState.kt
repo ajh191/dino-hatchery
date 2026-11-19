@@ -8,7 +8,6 @@ import com.dinohatchery.domain.model.EggGrade
 data class CharacterCardUi(
     val speciesId: String,
     val name: String,
-    val imageRes: String,
     /** 고를 때 들려줄 울음소리(roar_{id}). 파일이 없으면 조용하다. */
     val soundRes: String,
     val grade: EggGrade,
@@ -36,7 +35,6 @@ fun CharacterRoster.toUiState(): CharacterSelectUiState = CharacterSelectUiState
 fun CharacterChoice.toCardUi(): CharacterCardUi = CharacterCardUi(
     speciesId = species.id,
     name = species.nameKo,
-    imageRes = species.imageRes,
     soundRes = species.soundRes,
     grade = species.grade,
     isSelected = isSelected,

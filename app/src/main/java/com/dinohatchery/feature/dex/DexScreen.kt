@@ -191,24 +191,24 @@ const val DEX_GRID_TAG = "dex_grid"
 // ─── 미리보기 (가짜 UiState) ───
 
 private val PreviewCards = listOf(
-    DexCardUi.Discovered("eoraptor", 1, "dino_eoraptor", "에오랍토르", EggGrade.COMMON),
-    DexCardUi.Locked("coelophysis", 2, "dino_coelophysis"),
-    DexCardUi.Discovered("plateosaurus", 3, "dino_plateosaurus", "플라테오사우루스", EggGrade.COMMON),
-    DexCardUi.Discovered("herrerasaurus", 4, "dino_herrerasaurus", "헤레라사우루스", EggGrade.RARE),
-    DexCardUi.Locked("stegosaurus", 5, "dino_stegosaurus"),
+    DexCardUi.Discovered("eoraptor", 1, "에오랍토르", EggGrade.COMMON),
+    DexCardUi.Locked("coelophysis", 2),
+    DexCardUi.Discovered("plateosaurus", 3, "플라테오사우루스", EggGrade.COMMON),
+    DexCardUi.Discovered("herrerasaurus", 4, "헤레라사우루스", EggGrade.RARE),
+    DexCardUi.Locked("stegosaurus", 5),
     DexCardUi.Discovered(
         "archaeopteryx",
         6,
-        "dino_archaeopteryx",
         "아르카이옵테릭스(시조새)",
         EggGrade.COMMON,
     ),
-    DexCardUi.Locked("compsognathus", 7, "dino_compsognathus"),
-    DexCardUi.Locked("kentrosaurus", 8, "dino_kentrosaurus"),
-    DexCardUi.Locked("dilophosaurus", 9, "dino_dilophosaurus"),
-    DexCardUi.Discovered("brachiosaurus", 13, "dino_brachiosaurus", "브라키오사우루스", EggGrade.LEGENDARY),
-    DexCardUi.Discovered("velociraptor", 14, "dino_velociraptor", "벨로키랍토르", EggGrade.COMMON),
-    DexCardUi.Locked("iguanodon", 15, "dino_iguanodon"),
+    DexCardUi.Locked("compsognathus", 7),
+    DexCardUi.Locked("kentrosaurus", 8),
+    DexCardUi.Locked("dilophosaurus", 9),
+    DexCardUi.Discovered("brachiosaurus", 13, "브라키오사우루스", EggGrade.LEGENDARY),
+    DexCardUi.Discovered("velociraptor", 14, "벨로키랍토르", EggGrade.COMMON),
+    DexCardUi.Locked("iguanodon", 15),
+    DexCardUi.Discovered("koreanosaurus", 20, "코리아노사우루스", EggGrade.COMMON, isKorean = true),
 )
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 640)

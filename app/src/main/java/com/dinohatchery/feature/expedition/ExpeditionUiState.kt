@@ -8,7 +8,6 @@ import com.dinohatchery.domain.model.Reward
 data class PartyDinoUi(
     val speciesId: String,
     val name: String,
-    val imageRes: String,
 )
 
 /** 4.2.1 탐험지 카드. 탐험지마다 쉬는 중 / 탐험 중(남은 시간) / 끝남([보상 받기]) 중 하나다. */
@@ -70,7 +69,7 @@ fun ExpeditionBoard.toCards(now: Long): List<DestinationCardUi> {
             DestinationCardUi.Idle(destinationId)
         } else {
             val party = expedition.dinoIds.mapNotNull { id ->
-                speciesById[id]?.let { PartyDinoUi(speciesId = it.id, name = it.nameKo, imageRes = it.imageRes) }
+                speciesById[id]?.let { PartyDinoUi(speciesId = it.id, name = it.nameKo) }
             }
             if (ExpeditionRules.isFinished(expedition, now)) {
                 DestinationCardUi.Finished(destinationId, expedition.expeditionId, party, expedition.durationHours)

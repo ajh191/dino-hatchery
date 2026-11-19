@@ -2,6 +2,7 @@ package com.dinohatchery.feature.hatchery.component
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -45,9 +48,13 @@ import com.dinohatchery.core.designsystem.DinoColors
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoPopupContent
-import com.dinohatchery.core.designsystem.component.DinosaurImage
 import com.dinohatchery.core.designsystem.component.EggImage
 import com.dinohatchery.core.designsystem.component.GradeBadge
+import com.dinohatchery.core.designsystem.component.KoreanRibbon
+import com.dinohatchery.core.designsystem.component.PixelFrameDefaults
+import com.dinohatchery.core.designsystem.component.pixelFrame
+import com.dinohatchery.core.designsystem.dino.DinoImage
+import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.domain.model.CrackStage
 import com.dinohatchery.domain.model.Diet
@@ -56,9 +63,15 @@ import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.HatchResult
 import com.dinohatchery.domain.model.Period
 import com.dinohatchery.domain.model.Reward
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
- * 1.3.1 부화 결과 팝업: 알 깨짐 연출 → 공룡 카드 등장.
+ * 1.3.1 부화 결과 팝업: 알 깨짐 연출 → 공룡 카드 등장(실루엣 → 한 줄씩 색 공개 → 통통 튀기, [HatchResultCard]).
  * 신규면 [NEW!] + "도감에 새로 등록됐어요!", 중복이면 보유 수와 환급 보상. [확인] [도감에서 보기].
  * 결정: 아이가 연출을 끝까지 보도록 깨짐 단계에서는 바깥 터치·뒤로 가기로 닫히지 않는다.
  */
@@ -125,18 +138,43 @@ private fun CrackingEgg(grade: EggGrade, colorVariant: Int, onFinished: () -> Un
     )
 }
 
+/**
+ * 부화 결과 카드. 공룡 공개 연출(명세 11절 적용, 결정 D-215):
+ * 1. 카드가 튀어나오며 공룡은 실루엣으로 먼저 보인다(잠깐 두근두근).
+ * 2. 위에서 아래로 도트 한 줄씩 색이 채워진다(0.5초, [DinoImage] revealProgress).
+ * 3. 두 번 통통 튄다(공중에서는 JUMP 프레임, 정수 픽셀 이동). 그 뒤로는 숨 쉰다(IDLE_A ↔ IDLE_B).
+ * 이름·등급·메시지는 색이 다 채워진 뒤 나타난다 → 실루엣일 때 누구인지 미리 보이지 않는다.
+ * @param animateReveal false 면 연출 없이 다 공개된 모습(미리보기용).
+ */
 @Composable
 fun HatchResultCard(
     result: HatchResult.Hatched,
     onConfirm: () -> Unit,
     onViewInDex: () -> Unit,
     modifier: Modifier = Modifier,
+    animateReveal: Boolean = true,
 ) {
     val species = result.species
-    val cardScale = remember(result) { Animatable(CARD_START_SCALE) }
+    val start = if (animateReveal) 0f else 1f
+    val cardScale = remember(result) { Animatable(if (animateReveal) CARD_START_SCALE else 1f) }
+    val reveal = remember(result) { Animatable(start) }
+    val hop = remember(result) { Animatable(1f) }
+    val info = remember(result) { Animatable(start) }
+    var settled by remember(result) { mutableStateOf(!animateReveal) }
     LaunchedEffect(result) {
-        cardScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+        if (!animateReveal) return@LaunchedEffect
+        launch {
+            cardScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+        }
+        delay(SILHOUETTE_HOLD_MILLIS)
+        reveal.animateTo(1f, tween(REVEAL_MILLIS, easing = LinearEasing))
+        launch { info.animateTo(1f, tween(INFO_FADE_MILLIS)) }
+        hop.snapTo(0f)
+        hop.animateTo(1f, tween(HOPS_MILLIS, easing = LinearEasing))
+        settled = true
     }
+    val hopPx = with(LocalDensity.current) { HopHeight.toPx() }
+    val airborne = hopsHeightFraction(hop.value) > AIRBORNE_FRACTION
 
     DinoPopupContent(
         title = stringResource(R.string.hatch_result_title),
@@ -152,18 +190,45 @@ fun HatchResultCard(
                 scaleY = cardScale.value
             },
         ) {
-            DinosaurImage(
-                imageRes = species.imageRes,
-                contentDescription = stringResource(R.string.cd_dinosaur_image, species.nameKo),
+            Box(
                 modifier = Modifier
                     .size(DinoImageSize)
-                    .clip(MaterialTheme.shapes.large)
-                    .background(DinoColors.gradeContainer(species.grade))
-                    .padding(DinoDimens.SpaceS),
-            )
-            if (result.isNew) NewBadge(Modifier.align(Alignment.TopEnd))
+                    .pixelFrame(PixelFrameDefaults.grade(species.grade), DinoColors.gradeContainer(species.grade))
+                    .padding(PixelFrameDefaults.Thickness),
+                contentAlignment = Alignment.Center,
+            ) {
+                DinoImage(
+                    speciesId = species.id,
+                    pose = if (airborne) DinoPose.JUMP else DinoPose.IDLE_A,
+                    animate = settled,
+                    name = stringResource(R.string.cd_dinosaur_image, species.nameKo),
+                    revealProgress = { reveal.value },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            // 정수 픽셀만 움직인다 → 도트 경계가 흐려지지 않는다.
+                            translationY = -(hopPx * hopsHeightFraction(hop.value)).roundToInt().toFloat()
+                        },
+                )
+            }
+            if (species.isKorean) {
+                KoreanRibbon(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = PixelFrameDefaults.Thickness + DinoDimens.SpaceXS)
+                        .graphicsLayer { alpha = info.value },
+                )
+            }
+            if (result.isNew) {
+                NewBadge(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .graphicsLayer { alpha = info.value },
+                )
+            }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        val infoModifier = Modifier.graphicsLayer { alpha = info.value }
+        Column(modifier = infoModifier, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text = species.nameKo, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Text(
                 text = species.nameEn,
@@ -171,8 +236,9 @@ fun HatchResultCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        GradeBadge(grade = species.grade)
+        GradeBadge(grade = species.grade, modifier = infoModifier)
         Text(
+            modifier = infoModifier,
             text = if (result.isNew) {
                 stringResource(R.string.hatch_result_new_message)
             } else {
@@ -181,8 +247,14 @@ fun HatchResultCard(
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-        result.refund?.let { RefundRow(it) }
+        result.refund?.let { RefundRow(it, infoModifier) }
     }
+}
+
+/** 진행도 t(0~1) 동안 점점 낮게 [HOP_COUNT] 번 튄다. 0 = 바닥, 1 = 가장 높이. */
+internal fun hopsHeightFraction(t: Float): Float {
+    if (t <= 0f || t >= 1f) return 0f
+    return abs(sin(t * PI.toFloat() * HOP_COUNT)) * (1f - t * HOP_DECAY)
 }
 
 @Composable
@@ -202,7 +274,7 @@ private fun NewBadge(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun RefundRow(refund: Reward) {
+private fun RefundRow(refund: Reward, modifier: Modifier = Modifier) {
     val (iconRes, text) = when (refund) {
         is Reward.Gold -> R.drawable.ic_gold to stringResource(R.string.hatch_refund_gold, formatAmount(refund.amount))
         is Reward.Diamond -> R.drawable.ic_diamond to stringResource(R.string.hatch_refund_diamond, formatAmount(refund.amount))
@@ -210,7 +282,7 @@ private fun RefundRow(refund: Reward) {
         is Reward.Egg, is Reward.Item -> return
     }
     Row(
-        modifier = Modifier
+        modifier = modifier
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = DinoDimens.SpaceL, vertical = DinoDimens.SpaceS),
@@ -239,6 +311,18 @@ private const val REVEAL_FADE_MILLIS = 200
 private const val CARD_START_SCALE = 0.6f
 private const val NEW_BADGE_TILT = 12f
 
+/** 공개 연출(D-215): 실루엣으로 기다림 → 한 줄씩 색 채우기(명세 0.5초) → 두 번 튀기. */
+private const val SILHOUETTE_HOLD_MILLIS = 450L
+private const val REVEAL_MILLIS = 500
+private const val HOPS_MILLIS = 700
+private const val HOP_COUNT = 2
+private const val HOP_DECAY = 0.5f
+private const val INFO_FADE_MILLIS = 250
+private val HopHeight = 24.dp
+
+/** 이 높이(최고 높이 대비)보다 높이 떠 있으면 JUMP 프레임. 땅에 닿을 때는 서 있는 프레임. */
+private const val AIRBORNE_FRACTION = 0.15f
+
 private val PreviewSpecies = DinosaurSpecies(
     id = "triceratops",
     nameKo = "트리케라톱스",
@@ -265,6 +349,7 @@ private fun HatchResultCardNewPreview() {
             onConfirm = {},
             onViewInDex = {},
             modifier = Modifier.padding(DinoDimens.SpaceL),
+            animateReveal = false,
         )
     }
 }
@@ -284,6 +369,7 @@ private fun HatchResultCardDuplicatePreview() {
             onConfirm = {},
             onViewInDex = {},
             modifier = Modifier.padding(DinoDimens.SpaceL),
+            animateReveal = false,
         )
     }
 }

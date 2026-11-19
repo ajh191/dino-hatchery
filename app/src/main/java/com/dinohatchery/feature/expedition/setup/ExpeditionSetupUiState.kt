@@ -9,7 +9,6 @@ import com.dinohatchery.domain.model.ExpeditionStartError
 data class SetupDinoUi(
     val speciesId: String,
     val name: String,
-    val imageRes: String,
     val grade: EggGrade,
     /** 다른 탐험에 가 있다 → 흑백, 누를 수 없음. */
     val isAway: Boolean,

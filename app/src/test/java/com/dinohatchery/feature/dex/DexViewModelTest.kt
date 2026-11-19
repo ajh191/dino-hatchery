@@ -82,7 +82,6 @@ class DexViewModelTest {
             DexCardUi.Discovered(
                 speciesId = "velociraptor",
                 number = 14,
-                imageRes = "dino_velociraptor",
                 name = "벨로키랍토르",
                 grade = EggGrade.COMMON,
             ),
@@ -90,8 +89,8 @@ class DexViewModelTest {
         )
         val locked = vm.cards.filterIsInstance<DexCardUi.Locked>()
         assertEquals(29, locked.size)
-        // 실루엣도 같은 그림을 쓴다(검은 ColorFilter 는 화면이 씌운다).
-        assertEquals(DexCardUi.Locked("tyrannosaurus", 27, "dino_tyrannosaurus"), locked.single { it.number == 27 })
+        // 실루엣도 같은 도트 그림(speciesId)을 쓴다(실루엣 색은 화면이 칠한다).
+        assertEquals(DexCardUi.Locked("tyrannosaurus", 27), locked.single { it.number == 27 })
     }
 
     @Test

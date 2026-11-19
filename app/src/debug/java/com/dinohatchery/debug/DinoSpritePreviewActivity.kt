@@ -20,10 +20,16 @@ class DinoSpritePreviewActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
+        val exportOnStart = savedInstanceState == null && intent.getBooleanExtra(EXTRA_EXPORT_SHEETS, false)
         setContent {
             DinoTheme {
-                DinoSpritePreviewScreen()
+                DinoSpritePreviewScreen(exportOnStart = exportOnStart)
             }
         }
+    }
+
+    companion object {
+        /** adb: am start -n com.dinohatchery/.debug.DinoSpritePreviewActivity --ez export_sheets true */
+        const val EXTRA_EXPORT_SHEETS = "export_sheets"
     }
 }

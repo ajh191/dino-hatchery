@@ -3,7 +3,10 @@ package com.dinohatchery.feature.minigame.runner
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.haptic.HapticType
 import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.designsystem.dino.GridDinoFrameBounds
 import com.dinohatchery.domain.logic.RunnerRewardCalculator
+import com.dinohatchery.domain.logic.runner.RunnerEngine
+import com.dinohatchery.domain.logic.runner.RunnerPose
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.RunnerRunResult
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
@@ -57,6 +60,7 @@ class RunnerViewModelTest {
         miniGameRecordRepository = data.miniGameRecordRepository,
         soundManager = sound,
         hapticManager = haptic,
+        frameBounds = GridDinoFrameBounds,
         random = Random(SEED),
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
     )
@@ -92,7 +96,7 @@ class RunnerViewModelTest {
         val vm = newViewModel()
         subscribe(vm)
         assertEquals(RunnerPhase.Ready, vm.phase)
-        assertEquals("dino_velociraptor", vm.uiState.value.characterImageRes)
+        assertEquals("velociraptor", vm.uiState.value.characterSpeciesId)
 
         vm.onEvent(RunnerUiEvent.Jump)
         vm.frames(0.1)
@@ -331,13 +335,35 @@ class RunnerViewModelTest {
     }
 
     @Test
-    fun `캐릭터 선택에서 고른 공룡 그림으로 달린다`() = runTest {
+    fun `캐릭터 선택에서 고른 공룡 그림으로 달리고 그 도트 프레임으로 부딪힌다`() = runTest {
         data.ownedDinosaurRepository.addOne("triceratops", now = 0L)
         playCharacter.state.value = "triceratops"
         val vm = newViewModel()
         subscribe(vm)
 
-        assertEquals("dino_triceratops", vm.uiState.value.characterImageRes)
+        assertEquals("triceratops", vm.uiState.value.characterSpeciesId)
+        val triceratops = GridDinoFrameBounds.runnerCharacter("triceratops")!!
+        assertEquals(triceratops.box(RunnerPose.RUN_A, 0.0, 0.0).width, vm.world.player.box.width, 1e-9)
+        assertEquals(RunnerPose.RUN_A, vm.world.player.pose)
+
+        // 다시하기 해도 같은 공룡 모양으로 새 판을 시작한다.
+        crashAndShowResult(vm)
+        vm.onEvent(RunnerUiEvent.RetryClicked)
+        assertEquals(triceratops.box(RunnerPose.RUN_A, 0.0, 0.0).width, vm.world.player.box.width, 1e-9)
+    }
+
+    @Test
+    fun `화면 폭이 정해지면 보이는 땅 끝 밖에서 장애물이 나온다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        // 1,600px: 도트 4배(144px/m) → 11.1m 보인다.
+        vm.onEvent(RunnerUiEvent.ViewSized(1_600))
+        assertEquals(1_600 / 144.0, (vm.world as RunnerEngine).viewWidth, 1e-9)
+
+        vm.onEvent(RunnerUiEvent.Jump) // 시작
+        while (vm.world.obstacles.isEmpty()) vm.frames(1.0 / FPS)
+        val first = vm.world.obstacles.first()
+        assertTrue("화면 밖(11.1m 너머)에서 나와야 해요: ${first.x - vm.world.distance}", first.x - vm.world.distance > 1_600 / 144.0)
     }
 
     @Test
@@ -348,7 +374,7 @@ class RunnerViewModelTest {
         val vm = newViewModel()
         subscribe(vm)
 
-        assertEquals("dino_velociraptor", vm.uiState.value.characterImageRes)
+        assertEquals("velociraptor", vm.uiState.value.characterSpeciesId)
     }
 
     private companion object {

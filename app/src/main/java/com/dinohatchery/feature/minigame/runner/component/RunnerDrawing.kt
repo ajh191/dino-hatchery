@@ -5,29 +5,35 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.dinohatchery.core.config.GameConfig.Runner.Size as World
 import com.dinohatchery.domain.logic.runner.Obstacle
 import com.dinohatchery.domain.logic.runner.ObstacleKind
+import com.dinohatchery.domain.logic.runner.RunnerPlayerView
+import com.dinohatchery.domain.logic.runner.RunnerPose
+import com.dinohatchery.domain.logic.runner.RunnerViewport
 import com.dinohatchery.domain.logic.runner.RunnerWorldView
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /*
  * 공룡 러닝 그리기 (FN-GAME-001). 결정: 장애물·코인·배경은 알처럼 Canvas 로 직접 그린다(그림 파일 불필요).
- * 공룡만 도감 그림(dino_{id})을 쓴다. 프레임마다 불리므로 새 객체를 거의 만들지 않는다.
+ * 공룡만 도트 스프라이트(RUN_A/RUN_B/JUMP/SLIDE, 명세 11-2)를 쓴다. 프레임마다 불리므로 새 객체를 거의 만들지 않는다.
  *
- * 화면 변환: 가로 [World.VIEW_WIDTH] m 가 화면 폭에 꼭 맞고(기기와 상관없이 앞을 보는 거리가 같다),
- * 땅은 화면 높이의 [GROUND_LEVEL] 위치. 위쪽 빈 하늘에는 해·구름·언덕이 천천히 지나간다.
+ * 화면 변환: [RunnerViewport] — 도트 1픽셀이 정수 × 정수 화면 픽셀이 되는 배율이고, 화면 가로에 [World.VIEW_WIDTH] m 이상이
+ * 보인다(결정 D-209). 땅은 화면 높이의 [GROUND_LEVEL] 위치. 위쪽 빈 하늘에는 해·구름·언덕이 천천히 지나간다.
  */
 
 /** 화면 높이 대비 땅 위치. */
@@ -39,18 +45,20 @@ internal fun skyBrush(height: Float): Brush =
 /**
  * 월드 하나를 그린다.
  * @param alpha 직전 스텝 → 현재 스텝 보간 비율(0~1).
- * @param character 공룡 그림. null 이면 공룡을 그리지 않는다(불러오는 중).
+ * @param frames 공룡 도트 프레임. null 이면 공룡을 그리지 않는다(불러오는 중).
  * @param path 재사용하는 Path(프레임마다 만들지 않는다).
  */
 internal fun DrawScope.drawRunnerWorld(
     world: RunnerWorldView,
     alpha: Float,
-    character: Painter?,
+    viewport: RunnerViewport,
+    frames: Map<RunnerPose, ImageBitmap>?,
     sky: Brush,
     path: Path,
 ) {
-    val ppm = size.width / World.VIEW_WIDTH.toFloat()
-    val groundY = size.height * GROUND_LEVEL
+    val ppm = viewport.pixelsPerMeter
+    // 땅 줄을 정수 픽셀에 맞춘다 → 공룡 발바닥(바닥줄)이 흐린 줄 없이 땅에 닿는다.
+    val groundY = (size.height * GROUND_LEVEL).roundToInt().toFloat()
     val camera = lerp(world.prevDistance, world.distance, alpha)
     val time = world.elapsedSeconds.toFloat()
 
@@ -58,7 +66,7 @@ internal fun DrawScope.drawRunnerWorld(
     drawSun()
     drawClouds(camera, ppm)
     drawHills(camera, ppm, groundY)
-    drawGround(camera, ppm, groundY)
+    drawGround(camera, ppm, groundY, viewport.viewWidthMeters)
 
     for (i in world.coins.indices) {
         val coin = world.coins[i]
@@ -78,7 +86,7 @@ internal fun DrawScope.drawRunnerWorld(
         }
     }
 
-    drawPlayer(world, alpha, camera, ppm, groundY, character, path)
+    drawPlayer(world, alpha, viewport, groundY, frames, path)
 }
 
 // ─── 배경 ───
@@ -121,12 +129,12 @@ private fun DrawScope.drawHills(camera: Double, ppm: Float, groundY: Float) {
     }
 }
 
-private fun DrawScope.drawGround(camera: Double, ppm: Float, groundY: Float) {
+private fun DrawScope.drawGround(camera: Double, ppm: Float, groundY: Float, viewWidth: Double) {
     drawRect(Palette.Dirt, topLeft = Offset(0f, groundY), size = Size(size.width, size.height - groundY))
     drawRect(Palette.Grass, topLeft = Offset(0f, groundY), size = Size(size.width, GRASS_DEPTH * ppm))
     // 땅의 돌멩이: 땅과 같은 속도로 지나가 달리는 속도가 느껴진다.
     val first = floor(camera / PEBBLE_SPACING).toInt()
-    val last = first + (World.VIEW_WIDTH / PEBBLE_SPACING).toInt() + 2
+    val last = first + (viewWidth / PEBBLE_SPACING).toInt() + 2
     for (k in first..last) {
         val x = ((k * PEBBLE_SPACING - camera) * ppm).toFloat()
         val row = if (k % 2 == 0) PEBBLE_ROW_1 else PEBBLE_ROW_2
@@ -204,7 +212,7 @@ private fun DrawScope.drawTree(left: Float, groundY: Float, ppm: Float, path: Pa
 private fun DrawScope.drawPterosaur(o: Obstacle, left: Float, groundY: Float, ppm: Float, time: Float, path: Path) {
     val w = o.kind.width.toFloat() * ppm
     val h = o.kind.height.toFloat() * ppm
-    val top = groundY - (o.kind.bottom + o.kind.height).toFloat() * ppm
+    val top = groundY - (o.bottom + o.kind.height).toFloat() * ppm
     val cy = top + h / 2
     val flap = (sin(time * WING_FLAP_SPEED + o.id) + 1f) / 2f // 0(내림) ~ 1(올림)
     val wingTipY = cy - h * (WING_LOW + (WING_HIGH - WING_LOW) * flap)
@@ -244,40 +252,53 @@ private fun DrawScope.drawWing(path: Path, rootX: Float, rootY: Float, tipX: Flo
 
 // ─── 공룡 ───
 
+/**
+ * 공룡: 지금 프레임(엔진의 [RunnerPlayerView.pose])을 정수 배율·정수 위치에 흐림 없이 그린다.
+ * 스프라이트 칸 왼쪽 = [World.PLAYER_X], 바닥줄(y=59 줄의 아래 경계) = 발 높이. 히트박스도 같은 프레임에서 나온다(결정 D-212).
+ * 달리는 발걸음의 들썩임은 RUN_A/RUN_B 프레임에 들어 있어 따로 흔들지 않는다.
+ */
 private fun DrawScope.drawPlayer(
     world: RunnerWorldView,
     alpha: Float,
-    camera: Double,
-    ppm: Float,
+    viewport: RunnerViewport,
     groundY: Float,
-    character: Painter?,
+    frames: Map<RunnerPose, ImageBitmap>?,
     path: Path,
 ) {
     val p = world.player
+    val ppm = viewport.pixelsPerMeter
+    val scale = viewport.spriteScale
     val y = lerp(p.prevY, p.y, alpha).toFloat()
-    val w = p.width.toFloat() * ppm
-    val h = p.height.toFloat() * ppm
-    val left = World.PLAYER_X.toFloat() * ppm
-    // 땅에서 달릴 때만 통통 튄다(발걸음).
-    val running = p.isOnGround && !p.isSliding && !world.isOver
-    val bob = if (running) abs(sin(camera * PI / STRIDE_METERS)).toFloat() * BOB_METERS * ppm else 0f
-    val top = groundY - y * ppm - h - bob
+    val box = p.box
+    val boxLeft = ((box.left - world.distance) * ppm).toFloat()
+    val boxWidth = (box.width * ppm).toFloat()
 
-    // 그림자: 높이 뛸수록 작아진다.
+    // 그림자: 지금 프레임 폭만큼, 높이 뛸수록 작아진다.
     val shadowScale = 1f - SHADOW_SHRINK * min(1f, y / JUMP_APEX_METERS)
-    val shadowW = w * SHADOW_WIDTH * shadowScale
+    val shadowW = boxWidth * SHADOW_WIDTH * shadowScale
     drawOval(
         Palette.Shadow,
-        topLeft = Offset(left + (w - shadowW) / 2, groundY - SHADOW_HEIGHT * ppm / 2),
+        topLeft = Offset(boxLeft + (boxWidth - shadowW) / 2, groundY - SHADOW_HEIGHT * ppm / 2),
         size = Size(shadowW, SHADOW_HEIGHT * ppm),
     )
 
-    // 결정: 슬라이딩은 같은 그림을 납작하고 길게 그린다(그림이 하나뿐인 placeholder 라서).
-    if (character != null) {
-        translate(left, top) { with(character) { draw(Size(w, h)) } }
+    frames?.get(p.pose)?.let { image ->
+        val left = (World.PLAYER_X * ppm).roundToInt()
+        val footY = (groundY - y * ppm).roundToInt()
+        drawImage(
+            image = image,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(image.width, image.height),
+            dstOffset = IntOffset(left, footY - World.SPRITE_FOOT_LINE * scale),
+            dstSize = IntSize(image.width * scale, image.height * scale),
+            filterQuality = FilterQuality.None,
+        )
     }
 
-    if (world.crashedObstacleId != null) drawBump(Offset(left + w, top + h * 0.4f), BUMP_RADIUS * ppm, path)
+    if (world.crashedObstacleId != null) {
+        val centerY = groundY - ((box.bottom + box.top) / 2 * ppm).toFloat()
+        drawBump(Offset(boxLeft + boxWidth, centerY), BUMP_RADIUS * ppm, path)
+    }
 }
 
 /** 부딪힌 자리의 "쿵!" 별. */
@@ -374,9 +395,7 @@ private val METEOR_CRATERS = listOf(
     Triple(0.3f, 4.2f, 0.12f),
 )
 
-// 공룡 움직임(m)
-private const val STRIDE_METERS = 0.9
-private const val BOB_METERS = 0.06f
+// 공룡 그림자(m)
 private const val JUMP_APEX_METERS = 1.6f
 private const val SHADOW_WIDTH = 0.9f
 private const val SHADOW_SHRINK = 0.5f

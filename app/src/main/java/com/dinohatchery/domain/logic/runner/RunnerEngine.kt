@@ -7,6 +7,7 @@ import com.dinohatchery.core.config.GameConfig.Runner.Speed
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
@@ -21,14 +22,25 @@ import kotlin.random.Random
  *   공중에서 누르면 빠르게 내려와 착지하자마자 숙인다.
  * - 슬라이딩 중 점프 = 일어나서 점프. 슬라이딩 버튼을 계속 누르고 있으면 착지한 뒤 다시 숙인다.
  * - 속도는 시간이 지날수록 빨라지고([Speed]), 충돌 1번이면 끝난다.
- * - 충돌은 그림보다 작은 히트박스([Runner.HITBOX_INSET_PERCENT]), 코인은 그림보다 넓게 먹는다.
+ * - 공룡 모양은 [character](도트 프레임의 불투명 픽셀 영역): 땅에서는 RUN_A ↔ RUN_B, 공중은 JUMP, 숙이면 SLIDE 프레임으로
+ *   그리고 부딪힌다. 공룡 히트박스 = 그 프레임의 가운데 80%, 장애물 히트박스 = 그림보다 [Runner.HITBOX_INSET_PERCENT]% 작게.
+ *   코인은 그림보다 넓게 먹는다.
  *
  * @param autoSpawn false 면 장애물·코인을 스스로 놓지 않는다(테스트에서 직접 놓을 때).
+ * @param character 플레이 공룡 모양. 판 중간에 바꿔도 되지만(그림을 늦게 불러온 경우) 보통은 시작 전에 정해진다.
  */
 class RunnerEngine(
     random: Random,
     private val autoSpawn: Boolean = true,
+    character: RunnerCharacter = RunnerCharacter.Fallback,
 ) : RunnerWorldView {
+
+    /** 플레이 공룡 모양. 새로 놓는 익룡 높이도 이 공룡에 맞춘다. */
+    var character: RunnerCharacter = character
+
+    /** 화면에 보이는 땅 길이(m). 장애물은 이 오른쪽 밖에서 나타난다([setViewWidth]). */
+    var viewWidth: Double = Size.VIEW_WIDTH
+        private set
 
     private val spawner = RunnerSpawner(random)
 
@@ -65,6 +77,11 @@ class RunnerEngine(
     private var slideRequested = false
 
     // ─── 입력 ───
+
+    /** 화면이 정한 보이는 땅 길이([RunnerViewport.viewWidthMeters]). 최소 [Size.VIEW_WIDTH]. */
+    fun setViewWidth(meters: Double) {
+        viewWidth = max(Size.VIEW_WIDTH, meters)
+    }
 
     fun jump() {
         if (!isOver) jumpRequested = true
@@ -113,6 +130,7 @@ class RunnerEngine(
         }
 
         updatePlayer(dt)
+        advanceRunCycle(dt)
         if (autoSpawn) spawnIfDue()
         collectCoins()
         checkCrash()
@@ -161,10 +179,18 @@ class RunnerEngine(
         }
     }
 
+    /** 땅을 달리는 동안만 다리가 움직인다(RUN_A ↔ RUN_B). 빨라질수록 프레임 간격이 짧아진다(결정 D-211). */
+    private fun advanceRunCycle(dt: Double) {
+        val p = _player
+        if (!p.isOnGround || p.isSliding) return
+        val frameSeconds = Runner.RUN_FRAME_SECONDS * sqrt(Speed.START / speed)
+        p.runCycle = (p.runCycle + dt / frameSeconds) % RUN_FRAME_COUNT
+    }
+
     private fun spawnIfDue() {
         val current = plan ?: spawner.first().also { plan = it }
-        val spawnLeft = distance + Size.VIEW_WIDTH + Size.OFFSCREEN_MARGIN
-        val playerFront = distance + Size.PLAYER_X + Size.PLAYER_WIDTH
+        val spawnLeft = distance + viewWidth + Size.OFFSCREEN_MARGIN
+        val playerFront = character.box(RunnerPose.RUN_A, distance + Size.PLAYER_X, 0.0).right
         val timeToArrive = (spawnLeft - playerFront) / (speed + current.kind.ownSpeed)
         if (elapsedSeconds + timeToArrive < current.arrivalSeconds) return
 
@@ -195,13 +221,8 @@ class RunnerEngine(
         }
     }
 
-    private fun playerBox(): Box {
-        val left = distance + Size.PLAYER_X
-        return Box(left, _player.y, left + _player.width, _player.y + _player.height)
-    }
-
     private fun collectCoins() {
-        val pickup = playerBox().expand(Size.COIN_PICKUP_MARGIN)
+        val pickup = player.box.expand(Size.COIN_PICKUP_MARGIN)
         for (i in _coins.indices) {
             val coin = _coins[i]
             if (!coin.collected && coin.box.intersects(pickup)) {
@@ -213,7 +234,7 @@ class RunnerEngine(
     }
 
     private fun checkCrash() {
-        val hitbox = playerBox().shrink(Runner.HITBOX_INSET_PERCENT)
+        val hitbox = player.hitbox
         for (i in _obstacles.indices) {
             val o = _obstacles[i]
             if (o.box.shrink(Runner.HITBOX_INSET_PERCENT).intersects(hitbox)) {
@@ -233,14 +254,16 @@ class RunnerEngine(
 
     // ─── 테스트·배치용 ───
 
-    /** [x] = 장애물 왼쪽 끝 월드 좌표. */
-    internal fun placeObstacle(kind: ObstacleKind, x: Double): Obstacle =
-        Obstacle(nextId++, kind, x).also { _obstacles += it }
+    /** [x] = 장애물 왼쪽 끝 월드 좌표. 익룡은 지금 [character] 에 맞춘 높이로 난다(결정 D-210). */
+    internal fun placeObstacle(kind: ObstacleKind, x: Double): Obstacle {
+        val bottom = if (kind.flies) character.pterosaurAltitude else 0.0
+        return Obstacle(nextId++, kind, x, bottom).also { _obstacles += it }
+    }
 
     internal fun placeCoin(centerX: Double, centerY: Double): Coin =
         Coin(nextId++, centerX, centerY).also { _coins += it }
 
-    private class Player : RunnerPlayerView {
+    private inner class Player : RunnerPlayerView {
         override var y = 0.0
         override var prevY = 0.0
         var vy = 0.0
@@ -252,15 +275,26 @@ class RunnerEngine(
         var slideHeld = false
         var jumpBuffer = 0.0
 
+        /** 달리기 프레임 진행(0 이상 2 미만): 0~1 = RUN_A, 1~2 = RUN_B. */
+        var runCycle = 0.0
+
         override val isOnGround: Boolean get() = y <= 0.0 && vy <= 0.0
         // 공중에서는 숙이지 않는다(점프 중에 버튼을 누르고 있어도 착지한 뒤에 숙인다).
         override val isSliding: Boolean get() = isOnGround && (slideLeft > 0.0 || slideHeld)
-        override val width: Double get() = if (isSliding) Size.PLAYER_SLIDE_WIDTH else Size.PLAYER_WIDTH
-        override val height: Double get() = if (isSliding) Size.PLAYER_SLIDE_HEIGHT else Size.PLAYER_HEIGHT
+        override val pose: RunnerPose
+            get() = when {
+                isSliding -> RunnerPose.SLIDE
+                !isOnGround -> RunnerPose.JUMP
+                runCycle < 1.0 -> RunnerPose.RUN_A
+                else -> RunnerPose.RUN_B
+            }
+        override val box: Box get() = character.box(pose, distance + Size.PLAYER_X, y)
+        override val hitbox: Box get() = character.hitbox(pose, distance + Size.PLAYER_X, y)
     }
 
     private companion object {
         const val SLIDE_SECONDS = Runner.SLIDE_DURATION_MILLIS / 1_000.0
         const val MIN_ROW_COINS = 2
+        const val RUN_FRAME_COUNT = 2.0
     }
 }

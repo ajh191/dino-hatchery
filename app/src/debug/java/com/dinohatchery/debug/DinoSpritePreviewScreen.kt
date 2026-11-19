@@ -1,5 +1,6 @@
 package com.dinohatchery.debug
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,15 +14,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +35,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +50,10 @@ import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.DinoSpriteSpec
 import com.dinohatchery.core.designsystem.dino.DinoSprites
 import com.dinohatchery.core.designsystem.dino.rememberAnimatedDinoPose
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** 미리보기 배율: 1× = 실제 64×64 픽셀, 4× = 256px, 8× = 512px (화면 픽셀 기준, dp 아님). */
 private val PreviewScales = listOf(1, 4, 8)
@@ -54,14 +64,18 @@ private val CellBackground = Color(0xFFEDEFF2)
 private val BaselineColor = Color(0x66E5533D)
 
 /**
- * 공룡 도트 미리보기: 크기(1× / 4× / 8×), 컬러 / 실루엣, 공룡마다 IDLE·RUN 애니메이션과 6프레임 격자.
+ * 공룡 도트 미리보기: 크기(1× / 4× / 8×), 컬러 / 실루엣, 공룡마다 IDLE·RUN 애니메이션과 6프레임 격자,
+ * [스프라이트 시트 PNG 내보내기](30종 dino_{id}.png, [DinoSpriteSheetExporter]).
  * 화면 상태는 이 화면 안에서만 쓰는 보기 옵션이라 ViewModel 없이 rememberSaveable 로 둔다.
+ * @param exportOnStart true 면 화면을 열자마자 한 번 내보낸다(adb: --ez export_sheets true).
  */
 @Composable
-fun DinoSpritePreviewScreen() {
+fun DinoSpritePreviewScreen(exportOnStart: Boolean = false) {
     var scale by rememberSaveable { mutableIntStateOf(DEFAULT_SCALE) }
     var silhouette by rememberSaveable { mutableStateOf(false) }
     var baseline by rememberSaveable { mutableStateOf(false) }
+    val export = rememberSheetExport()
+    LaunchedEffect(exportOnStart) { if (exportOnStart) export.start() }
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -76,6 +90,7 @@ fun DinoSpritePreviewScreen() {
                     baseline = baseline,
                     onBaselineChange = { baseline = it },
                 )
+                SheetExportRow(export)
             }
             item {
                 SectionTitle(stringResource(R.string.debug_dino_preview_lineup))
@@ -133,6 +148,48 @@ private fun PreviewOptions(
                 label = { Text(stringResource(R.string.debug_dino_preview_baseline)) },
             )
         }
+    }
+}
+
+/** 내보내기 상태: 진행 중 여부 + 마지막 결과 문구. */
+private class SheetExportState(private val scope: CoroutineScope, private val context: Context) {
+    var running by mutableStateOf(false)
+        private set
+    var message by mutableStateOf<String?>(null)
+        private set
+
+    fun start() {
+        if (running) return
+        running = true
+        scope.launch {
+            message = runCatching { withContext(Dispatchers.IO) { DinoSpriteSheetExporter.exportAll(context) } }
+                .fold(
+                    onSuccess = { context.getString(R.string.debug_dino_export_done, it.fileCount, it.directory.absolutePath) },
+                    onFailure = { context.getString(R.string.debug_dino_export_failed, it.message.orEmpty()) },
+                )
+            running = false
+        }
+    }
+}
+
+@Composable
+private fun rememberSheetExport(): SheetExportState {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current.applicationContext
+    return remember { SheetExportState(scope, context) }
+}
+
+@Composable
+private fun SheetExportRow(state: SheetExportState) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Button(onClick = state::start, enabled = !state.running) {
+            Text(stringResource(R.string.debug_dino_export))
+        }
+        Text(
+            text = state.message ?: stringResource(R.string.debug_dino_export_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

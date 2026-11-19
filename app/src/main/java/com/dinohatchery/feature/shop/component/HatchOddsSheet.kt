@@ -2,6 +2,7 @@ package com.dinohatchery.feature.shop.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +33,7 @@ import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoColors
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
-import com.dinohatchery.core.designsystem.component.DinosaurImage
+import com.dinohatchery.core.designsystem.dino.DinoImage
 import com.dinohatchery.core.designsystem.eggLabelRes
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.formatPercent
@@ -136,18 +137,18 @@ private fun OddsRow(species: OddsSpeciesUi, grade: EggGrade, chance: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
         ) {
-            DinosaurImage(
-                imageRes = species.imageRes,
-                contentDescription = null,
-                silhouette = !species.owned,
-                modifier = Modifier
-                    .size(ImageSize)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(
-                        if (species.owned) DinoColors.gradeContainer(grade) else MaterialTheme.colorScheme.surface,
-                    )
-                    .padding(DinoDimens.SpaceXS),
-            )
+            Box(modifier = Modifier.clearAndSetSemantics {}) { // 줄 설명이 대신 읽어 준다
+                DinoImage(
+                    speciesId = species.speciesId,
+                    silhouette = !species.owned,
+                    modifier = Modifier
+                        .size(ImageSize)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(
+                            if (species.owned) DinoColors.gradeContainer(grade) else MaterialTheme.colorScheme.surface,
+                        ),
+                )
+            }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS)) {
                 Text(text = species.name, style = MaterialTheme.typography.titleMedium)
                 if (species.owned) {
@@ -173,7 +174,8 @@ private fun OddsRow(species: OddsSpeciesUi, grade: EggGrade, chance: String) {
 
 private val SheetListMaxHeight = 420.dp
 private val RowMinHeight = 64.dp
-private val ImageSize = 48.dp
+/** 결정(D-207): 도트 64픽셀이 2배(128px)로 들어가게 안쪽 여백 없이 56dp (420dpi 기준 147px). */
+private val ImageSize = 56.dp
 private val BadgeVerticalPadding = 2.dp
 
 @Preview(showBackground = true, widthDp = 360)
@@ -185,11 +187,11 @@ private fun HatchOddsContentPreview() {
                 grade = EggGrade.LEGENDARY,
                 chancePercentEach = 20.0,
                 species = listOf(
-                    OddsSpeciesUi("brachiosaurus", "브라키오사우루스", "dino_brachiosaurus", owned = true),
-                    OddsSpeciesUi("tyrannosaurus", "티라노사우루스", "dino_tyrannosaurus", owned = false),
-                    OddsSpeciesUi("spinosaurus", "스피노사우루스", "dino_spinosaurus", owned = false),
-                    OddsSpeciesUi("giganotosaurus", "기가노토사우루스", "dino_giganotosaurus", owned = false),
-                    OddsSpeciesUi("argentinosaurus", "아르헨티노사우루스", "dino_argentinosaurus", owned = false),
+                    OddsSpeciesUi("brachiosaurus", "브라키오사우루스", owned = true),
+                    OddsSpeciesUi("tyrannosaurus", "티라노사우루스", owned = false),
+                    OddsSpeciesUi("spinosaurus", "스피노사우루스", owned = false),
+                    OddsSpeciesUi("giganotosaurus", "기가노토사우루스", owned = false),
+                    OddsSpeciesUi("argentinosaurus", "아르헨티노사우루스", owned = false),
                 ),
                 duplicateRefund = Reward.Diamond(20),
             ),

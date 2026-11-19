@@ -47,7 +47,7 @@ class MiniGameLobbyViewModelTest {
 
         with(vm.uiState.value) {
             assertEquals(false, isLoading)
-            assertEquals(PlayCharacterUi("벨로키랍토르", "dino_velociraptor", EggGrade.COMMON), character)
+            assertEquals(PlayCharacterUi("벨로키랍토르", "velociraptor", EggGrade.COMMON), character)
             assertEquals(0L, runnerBestScore)
             assertNull(meteorBestClearMillis)
         }
@@ -73,6 +73,6 @@ class MiniGameLobbyViewModelTest {
 
         playCharacter.select("tyrannosaurus")
 
-        assertEquals(PlayCharacterUi("티라노사우루스", "dino_tyrannosaurus", EggGrade.LEGENDARY), vm.uiState.value.character)
+        assertEquals(PlayCharacterUi("티라노사우루스", "tyrannosaurus", EggGrade.LEGENDARY), vm.uiState.value.character)
     }
 }

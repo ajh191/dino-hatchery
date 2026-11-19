@@ -58,7 +58,6 @@ class CharacterSelectViewModelTest {
                 CharacterCardUi(
                     speciesId = "velociraptor",
                     name = "벨로키랍토르",
-                    imageRes = "dino_velociraptor",
                     soundRes = "roar_velociraptor",
                     grade = EggGrade.COMMON,
                     isSelected = true,

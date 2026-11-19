@@ -50,6 +50,7 @@ import com.dinohatchery.feature.shop.component.HatchHammerNoteCard
 import com.dinohatchery.feature.shop.component.HatchOddsSheet
 import com.dinohatchery.feature.expedition.ExpeditionContent
 import com.dinohatchery.feature.expedition.ExpeditionScreen
+import com.dinohatchery.core.designsystem.dino.DinoSprites
 import com.dinohatchery.feature.expedition.ExpeditionUiState
 import com.dinohatchery.feature.expedition.DestinationCardUi
 import com.dinohatchery.feature.shop.component.ShopDialogHost
@@ -309,7 +310,7 @@ private val PreviewOdds: Map<EggGrade, HatchOddsUi> = EggGrade.entries.associate
     HatchOddsUi(
         grade = grade,
         chancePercentEach = 100.0 / count,
-        species = List(count) { OddsSpeciesUi("dino_$it", "공룡 $it", "dino_velociraptor", owned = it == 0) },
+        species = List(count) { OddsSpeciesUi(DinoSprites.all[it].speciesId, "공룡 $it", owned = it == 0) },
         duplicateRefund = Reward.Gold(50),
     )
 }

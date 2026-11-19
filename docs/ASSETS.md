@@ -1,32 +1,68 @@
 # 에셋 목록 (ASSETS)
 
-지금은 모든 이미지·사운드가 placeholder 이거나 비어 있다. 아래 이름 규칙대로 파일을 넣기만 하면 코드 수정 없이 반영된다.
+공룡은 코드로 그린 도트 스프라이트, 아이콘은 직접 그린 벡터이고 사운드는 아직 비어 있다. 아래 이름 규칙대로 파일을 넣기만 하면 코드 수정 없이 반영된다.
 
 ## 공룡 이미지 (도트 스프라이트, 명세 11절)
 
 공룡 그림은 64×64 도트 스프라이트다. 지금은 코드 격자(`core/designsystem/dino/sprite/{이름}Sprite.kt`)로 그리고,
-도트 디자이너가 다듬은 PNG 스프라이트 시트를 넣으면 코드 수정 없이 그 그림이 먼저 쓰인다(`DinoImage`).
-코드 격자로 그린 공룡: 도감 30종 전부(`DinoSprites.all`, 도감 번호 순). 기존 화면은 아직 placeholder `dino_{id}.xml`(`DinosaurImage`)을
-쓰고, `DinoImage` 로 바꾸는 일은 다음 단계에서 한다. 다리·꼬리 바탕 일부는 체형별 공유 레이어(`sprite/SharedSpriteLayers.kt`)라,
-PNG 시트로 바꾸는 공룡은 그 공룡 그림만 바뀐다(공유 레이어를 고치면 같은 체형 공룡이 함께 바뀐다).
+도트 디자이너가 다듬은 PNG 스프라이트 시트를 넣으면 코드 수정 없이 그 그림이 먼저 쓰인다(`DinoImage`, `DinoSpriteCache`).
+코드 격자로 그린 공룡: 도감 30종 전부(`DinoSprites.all`, 도감 번호 순). 앱의 모든 공룡 그림(도감 그리드·상세, 부화 결과, 미니게임 로비·
+캐릭터 선택·러닝 게임, 탐험 파견·탐험대, 상점 확률 공개)이 `DinoImage` 하나로 그린다 — 예전 placeholder `dino_{id}.xml` 은 지웠다(D-207).
+다리·꼬리 바탕 일부는 체형별 공유 레이어(`sprite/SharedSpriteLayers.kt`)라, PNG 시트로 바꾸는 공룡은 그 공룡 그림만 바뀐다
+(공유 레이어를 고치면 같은 체형 공룡이 함께 바뀐다).
+
+### 스프라이트 시트 규격 (PNG)
+
+```
+가로 384 px
+┌────────┬────────┬────────┬────────┬────────┬────────┐
+│ IDLE_A │ IDLE_B │ RUN_A  │ RUN_B  │  JUMP  │ SLIDE  │  세로 64 px
+└────────┴────────┴────────┴────────┴────────┴────────┘
+  0~63     64~127  128~191  192~255  256~319  320~383   (x 범위, 칸마다 64×64)
+```
+
+| 항목 | 규칙 |
+|---|---|
+| 크기 | 정확히 가로 384 × 세로 64 px. 다르면 앱이 무시하고 코드 격자를 쓴다(logcat `DinoSpriteCache` 경고) |
+| 칸 순서 | 64×64 칸 6개, 왼쪽부터 IDLE_A, IDLE_B, RUN_A, RUN_B, JUMP, SLIDE (`DinoPose.sheetIndex`) |
+| 형식 | PNG(무손실). JPEG·손실 WebP 금지(색이 번져 도트가 깨진다). 32비트 RGBA 또는 투명 인덱스 컬러 |
+| 배경 | 투명. 실루엣은 같은 그림을 #2B2B2B 한 색으로 칠해서 만들므로 배경이 투명해야 공룡 모양이 된다 |
+| 픽셀 | 안티앨리어싱·흐림 없음. 모든 픽셀은 완전 불투명(알파 255) 또는 완전 투명(알파 0). 섞여 들어가도 앱이 알파 128 기준으로 0/255 로 맞춘다 |
+| 그리는 규칙 | 오른쪽을 보는 옆모습, 발은 y=59 바닥줄(JUMP 제외), 칸의 약 80%, 1픽셀 외곽선, 8색 이하, 볼터치 없음(D-194) (명세 11-1) |
+| 확대 | 앱이 정수 배율 + 최근접(흐림 없음)으로 늘린다. 큰 그림을 따로 만들 필요 없다 |
+| 러닝 게임 | RUN_A ↔ RUN_B 로 달리고, 점프 중 JUMP, 숙이면 SLIDE. **히트박스는 그 프레임의 불투명 픽셀 영역 가운데 80%** 라서, 그림을 바꾸면 판정도 그림을 따라 바뀐다(D-212). 바닥줄 아래(y=60~63)·칸 가장자리에 떨어진 점을 찍으면 히트박스가 커지니 주의 |
+
+### 스프라이트 시트 내보내기 → 다듬기 → 교체
+
+1. 디버그 빌드의 "도트 미리보기" 앱 아이콘 → [스프라이트 시트 PNG 내보내기]
+   (또는 `adb shell am start -n com.dinohatchery/.debug.DinoSpritePreviewActivity --ez export_sheets true`).
+   코드 격자 30종이 `dino_{id}.png`(384×64) 로 저장된다(D-217).
+2. `adb pull /sdcard/Android/data/com.dinohatchery/files/sprite_sheets/` 로 PC 에 꺼낸다.
+3. Aseprite 등으로 다듬는다. 위 규격(크기·칸 순서·투명 배경·안티앨리어싱 없음)을 지키고 PNG 로 저장한다.
+4. `app/src/main/res/drawable-nodpi/dino_{id}.png` 로 넣는다(같은 이름의 다른 drawable 을 두지 않는다). 코드 수정은 없다.
+5. "도트 미리보기" 에서 1×/4×/8×·실루엣·애니메이션을, 러닝 게임에서 점프·슬라이딩 판정을 확인한다.
+   내보낸 PNG 를 고치지 않고 넣으면 지금과 픽셀까지 같은 그림이 된다(`DinoSpriteSheetTest`).
+
+### 파일 위치 · 확인
 
 | 항목 | 규칙 |
 |---|---|
 | 위치 | `app/src/main/res/drawable-nodpi/` (기기 해상도에 따라 늘리지 않게 nodpi) |
 | 파일 이름 | `dino_{id}.png` — `{id}` 는 `dinosaurs.json` 의 `id` (영문 소문자) |
-| 크기 | 가로 384 × 세로 64 px = 64×64 칸 6개. 칸 순서(왼쪽부터): IDLE_A, IDLE_B, RUN_A, RUN_B, JUMP, SLIDE |
-| 그리는 규칙 | 투명 배경, 오른쪽을 보는 옆모습, 발은 y=59 바닥줄, 칸의 약 80%, 1픽셀 외곽선, 8색 이하, 볼터치 없음(D-194), 반투명·안티앨리어싱 없음 (명세 11-1) |
-| 확대 | 앱이 정수 배율 + 최근접(흐림 없음)으로 늘린다. 큰 그림을 따로 만들 필요 없다 |
-| 실루엣 | 별도 파일 불필요. 같은 그림을 #2B2B2B 한 색으로 칠한다 → 배경이 투명해야 실루엣이 공룡 모양이 된다 |
-| 반투명 픽셀 | 내보내기 도구가 섞어 넣어도 앱이 알파 128 이상은 불투명, 미만은 투명으로 바꾼다 |
-| 크기가 다르면 | 무시하고 코드 격자를 쓴다(logcat `DinoSpriteCache` 경고) |
-| 교체 방법 | placeholder 를 지우는 단계 전까지는 같은 이름의 placeholder `dino_{id}.xml`(`drawable/`)을 먼저 지우고 PNG 를 넣는다 (같은 이름의 벡터와 PNG 를 함께 두지 않는다) |
+| 크기 | 가로 384 × 세로 64 px = 64×64 칸 6개 (위 "스프라이트 시트 규격") |
+| 실루엣 | 별도 파일 불필요(위 "배경") |
+| 교체 방법 | 위 "내보내기 → 다듬기 → 교체" 참고. 같은 이름의 다른 drawable(벡터 등)과 함께 두지 않는다 |
 | 확인 | 디버그 빌드의 "도트 미리보기" 앱 아이콘 → 1× / 4× / 8×, 컬러 / 실루엣, 6프레임, IDLE·RUN 애니메이션 |
 
 현재 30종: eoraptor, coelophysis, plateosaurus, herrerasaurus, stegosaurus, archaeopteryx, compsognathus,
 kentrosaurus, dilophosaurus, allosaurus, diplodocus, mamenchisaurus, brachiosaurus, velociraptor, iguanodon,
 protoceratops, oviraptor, gallimimus, pachycephalosaurus, koreanosaurus, triceratops, ankylosaurus,
 parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spinosaurus, giganotosaurus, argentinosaurus
+
+### 카드 테두리 · 리본
+
+그림 파일이 필요 없다. 등급 카드 테두리(각진 도트: 일반 초록 / 희귀 파랑-보라 + 깜빡이는 반짝이 / 전설 금색 + 도는 빛,
+`PixelFrame.kt`)와 "우리나라 공룡" 리본(`KoreanRibbon.kt`)은 Compose 로 직접 그린다(D-213, D-214).
 
 ## 도감 아이콘
 
@@ -51,7 +87,8 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 
 공룡 러닝의 장애물(운석·쓰러진 나무·익룡)·코인·하늘·언덕·땅은 Canvas 로 직접 그려서 그림 파일이 필요 없다(`RunnerDrawing.kt`).
 운석 부수기의 운석(울퉁불퉁한 돌 + 구덩이 + 균열 3단계 + 부서지는 조각)·밤하늘·별도 Canvas 로 그린다(`MeteorDrawing.kt`).
-달리는 공룡은 도감 그림(`dino_{id}`)을 그대로 쓴다. 그림으로 바꾸고 싶으면 `RunnerDrawing.kt` 의 해당 함수만 바꾸면 된다.
+달리는 공룡은 플레이 공룡의 도트 프레임(RUN_A/RUN_B/JUMP/SLIDE)을 정수 배율로 그린다(도트 36픽셀 = 1m, D-208·D-209).
+장애물을 그림 파일로 바꾸고 싶으면 `RunnerDrawing.kt` 의 해당 함수만 바꾸면 된다.
 
 | 파일 | 뜻 | 쓰는 곳 |
 |---|---|---|

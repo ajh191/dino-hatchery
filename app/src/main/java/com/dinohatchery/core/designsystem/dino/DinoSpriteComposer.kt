@@ -42,13 +42,24 @@ object DinoSpriteComposer {
 
     /** 불투명 픽셀 영역. 모두 투명이면 null. (러닝 게임 히트박스·검증에 쓴다) */
     fun opaqueBounds(grid: List<String>): PixelBounds? {
+        val width = grid.firstOrNull()?.length ?: return null
+        return boundsOf(width, grid.size) { x, y -> grid[y][x] != DinoPixel.TRANSPARENT }
+    }
+
+    /** ARGB 픽셀 배열(가로줄 순서)의 불투명 픽셀 영역. 알파가 0 이 아니면 불투명으로 본다. 모두 투명이면 null. */
+    fun opaqueBounds(argb: IntArray, width: Int): PixelBounds? {
+        if (width <= 0) return null
+        return boundsOf(width, argb.size / width) { x, y -> (argb[y * width + x] ushr ALPHA_SHIFT) != 0 }
+    }
+
+    private inline fun boundsOf(width: Int, height: Int, isOpaque: (x: Int, y: Int) -> Boolean): PixelBounds? {
         var left = Int.MAX_VALUE
         var top = Int.MAX_VALUE
         var right = -1
         var bottom = -1
-        grid.forEachIndexed { y, line ->
-            line.forEachIndexed { x, pixel ->
-                if (pixel != DinoPixel.TRANSPARENT) {
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                if (isOpaque(x, y)) {
                     left = minOf(left, x)
                     right = maxOf(right, x)
                     top = minOf(top, y)
@@ -58,4 +69,6 @@ object DinoSpriteComposer {
         }
         return if (right < 0) null else PixelBounds(left, top, right, bottom)
     }
+
+    private const val ALPHA_SHIFT = 24
 }

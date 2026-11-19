@@ -1,7 +1,6 @@
 package com.dinohatchery.feature.dex.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +36,11 @@ import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoColors
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
-import com.dinohatchery.core.designsystem.component.DinosaurImage
+import com.dinohatchery.core.designsystem.component.KoreanRibbon
+import com.dinohatchery.core.designsystem.component.PixelFrameDefaults
+import com.dinohatchery.core.designsystem.component.PixelNotchShape
+import com.dinohatchery.core.designsystem.component.pixelFrame
+import com.dinohatchery.core.designsystem.dino.DinoImage
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.labelRes
 import com.dinohatchery.domain.model.EggGrade
@@ -47,9 +50,9 @@ import com.dinohatchery.feature.dex.DexCardUi
 fun dexCardTag(speciesId: String): String = "dex_card_$speciesId"
 
 /**
- * 2.1.3 도감 카드 (FN-DOCK-001).
- * - 부화시킨 공룡: 원본 그림 + 이름, 등급 색 테두리·바탕.
- * - 아직 못 만난 공룡: 같은 그림에 검은색 ColorFilter(실루엣) + "???", 등급을 알 수 없게 무채색.
+ * 2.1.3 도감 카드 (FN-DOCK-001, 명세 11-1).
+ * - 부화시킨 공룡: 숨 쉬는 도트 그림(IDLE_A ↔ IDLE_B) + 이름, 등급 도트 테두리·바탕. 우리나라 공룡은 위쪽에 리본.
+ * - 아직 못 만난 공룡: 같은 그림에 #2B2B2B 실루엣 + "???", 등급을 알 수 없게 무채색 테두리.
  */
 @Composable
 fun DexCard(
@@ -59,7 +62,7 @@ fun DexCard(
 ) {
     val discovered = card as? DexCardUi.Discovered
     val number = formatAmount(card.number.toLong())
-    val description = if (discovered != null) {
+    val cardDescription = if (discovered != null) {
         stringResource(
             R.string.cd_dex_card_discovered,
             number,
@@ -69,38 +72,50 @@ fun DexCard(
     } else {
         stringResource(R.string.cd_dex_card_locked, number)
     }
-    val shape = MaterialTheme.shapes.medium
-    val borderColor = discovered?.let { DinoColors.grade(it.grade) } ?: MaterialTheme.colorScheme.outline
+    val description = if (discovered?.isKorean == true) {
+        stringResource(R.string.cd_with_korean_ribbon, cardDescription)
+    } else {
+        cardDescription
+    }
+    val frame = discovered?.let { PixelFrameDefaults.grade(it.grade) }
+        ?: PixelFrameDefaults.plain(MaterialTheme.colorScheme.outline)
     val imageBackground = discovered?.let { DinoColors.gradeContainer(it.grade) }
         ?: MaterialTheme.colorScheme.surfaceVariant
 
     Column(
         modifier = modifier
             .testTag(dexCardTag(card.speciesId))
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(CardBorderWidth, borderColor, shape)
+            .pixelFrame(frame, background = MaterialTheme.colorScheme.surface)
             .clickable(
                 onClickLabel = stringResource(R.string.action_view_detail),
                 role = Role.Button,
                 onClick = onClick,
             )
             .semantics { contentDescription = description }
-            .padding(DinoDimens.SpaceS),
+            .padding(PixelFrameDefaults.CardPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS),
     ) {
-        DinosaurImage(
-            imageRes = card.imageRes,
-            contentDescription = null, // 카드 설명(번호·이름·등급)이 대신 읽어 준다
-            silhouette = discovered == null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(MaterialTheme.shapes.small)
-                .background(imageBackground)
-                .padding(DinoDimens.SpaceXS),
-        )
+        // 카드 설명(번호·이름·등급·리본)이 대신 읽어 준다 → 그림·리본은 따로 읽지 않는다.
+        Box(modifier = Modifier.clearAndSetSemantics {}) {
+            DinoImage(
+                speciesId = card.speciesId,
+                animate = discovered != null,
+                silhouette = discovered == null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(PixelNotchShape(PixelFrameDefaults.Pixel))
+                    .background(imageBackground),
+            )
+            if (discovered?.isKorean == true) {
+                KoreanRibbon(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = DinoDimens.SpaceXS),
+                )
+            }
+        }
         CardName(
             text = discovered?.name ?: stringResource(R.string.dex_unknown_name),
             color = if (discovered != null) {
@@ -155,9 +170,8 @@ private val CardNameLineBreak = LineBreak(
 private const val NAME_MAX_LINES = 2
 private val NameMinFontSize = 12.sp
 private val NameFontStep = 1.sp
-private val CardBorderWidth = 2.dp
 
-@Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 480)
 @Composable
 private fun DexCardPreview() {
     DinoTheme {
@@ -167,23 +181,22 @@ private fun DexCardPreview() {
         ) {
             val cardModifier = Modifier.width(104.dp)
             DexCard(
-                card = DexCardUi.Discovered("velociraptor", 14, "dino_velociraptor", "벨로키랍토르", EggGrade.COMMON),
+                card = DexCardUi.Discovered("velociraptor", 14, "벨로키랍토르", EggGrade.COMMON),
                 onClick = {},
                 modifier = cardModifier,
             )
             DexCard(
-                card = DexCardUi.Discovered(
-                    "pachycephalosaurus",
-                    19,
-                    "dino_pachycephalosaurus",
-                    "파키케팔로사우루스",
-                    EggGrade.LEGENDARY,
-                ),
+                card = DexCardUi.Discovered("koreaceratops", 26, "코리아케라톱스", EggGrade.RARE, isKorean = true),
                 onClick = {},
                 modifier = cardModifier,
             )
             DexCard(
-                card = DexCardUi.Locked("tyrannosaurus", 27, "dino_tyrannosaurus"),
+                card = DexCardUi.Discovered("tyrannosaurus", 27, "티라노사우루스", EggGrade.LEGENDARY),
+                onClick = {},
+                modifier = cardModifier,
+            )
+            DexCard(
+                card = DexCardUi.Locked("spinosaurus", 28),
                 onClick = {},
                 modifier = cardModifier,
             )

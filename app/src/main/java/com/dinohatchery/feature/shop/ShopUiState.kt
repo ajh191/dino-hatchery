@@ -50,7 +50,6 @@ enum class ShopFocus {
 data class OddsSpeciesUi(
     val speciesId: String,
     val name: String,
-    val imageRes: String,
     val owned: Boolean,
 )
 

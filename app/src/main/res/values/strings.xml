@@ -103,6 +103,9 @@
     <string name="cd_dinosaur_image">%1$s 그림</string>
     <!-- 명세 11-2: DinoImage 실루엣(미획득 공룡)의 접근성 설명 -->
     <string name="cd_dino_unmet">아직 만나지 못한 공룡</string>
+    <!-- 명세 11-1: 우리나라 공룡(isKorean) 카드 위쪽 리본. 리본 글자 대신 카드 설명 끝에 붙여 읽는다. -->
+    <string name="dino_korean_ribbon">우리나라 공룡</string>
+    <string name="cd_with_korean_ribbon">%1$s. 우리나라 공룡이에요</string>
     <string name="action_view_in_dex">도감에서 보기</string>
 
     <!-- 2.1 도감 메인 -->
@@ -137,7 +140,8 @@
     <string name="dex_owned_count">%1$s마리 있어요</string>
     <string name="dex_tap_to_roar">공룡을 눌러 보세요!</string>
     <string name="action_roar">울음소리 듣기</string>
-    <string name="cd_dex_silhouette">아직 만나지 못한 공룡의 그림자</string>
+    <!-- 명세 11-1: 도감 상세 화면 맨 아래 작은 글씨 -->
+    <string name="dex_color_notice">공룡의 진짜 색은 대부분 아직 몰라요. 그림 색은 상상해서 칠했어요.</string>
     <string name="dex_label_period">시대</string>
     <string name="dex_label_diet">먹이</string>
     <string name="dex_label_length">몸길이</string>

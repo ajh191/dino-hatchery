@@ -16,7 +16,8 @@ import javax.inject.Inject
 /** 로비에 보여 줄 플레이 캐릭터. */
 data class PlayCharacterUi(
     val name: String,
-    val imageRes: String,
+    /** 공룡 id = 도트 그림 id. */
+    val speciesId: String,
     val grade: EggGrade,
 )
 
@@ -45,7 +46,7 @@ class MiniGameLobbyViewModel @Inject constructor(
     ) { species, runnerBest, meteorBest ->
         MiniGameLobbyUiState(
             isLoading = false,
-            character = species?.let { PlayCharacterUi(name = it.nameKo, imageRes = it.imageRes, grade = it.grade) },
+            character = species?.let { PlayCharacterUi(name = it.nameKo, speciesId = it.id, grade = it.grade) },
             runnerBestScore = runnerBest,
             meteorBestClearMillis = meteorBest.takeIf { it > 0 },
         )

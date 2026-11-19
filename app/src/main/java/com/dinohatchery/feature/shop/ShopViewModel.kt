@@ -218,7 +218,7 @@ class ShopViewModel @Inject constructor(
         grade = grade,
         chancePercentEach = chancePercentEach,
         species = species.map {
-            OddsSpeciesUi(speciesId = it.id, name = it.nameKo, imageRes = it.imageRes, owned = it.id in ownedIds)
+            OddsSpeciesUi(speciesId = it.id, name = it.nameKo, owned = it.id in ownedIds)
         },
         duplicateRefund = GameConfig.DuplicateRefund.forGrade(grade),
     )

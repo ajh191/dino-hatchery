@@ -44,7 +44,7 @@ import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.ExpeditionDestinations
 import com.dinohatchery.core.designsystem.component.DinoPopup
 import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
-import com.dinohatchery.core.designsystem.component.DinosaurImage
+import com.dinohatchery.core.designsystem.dino.DinoImage
 import com.dinohatchery.core.designsystem.component.RewardList
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.remainingTimeText
@@ -239,14 +239,12 @@ private fun CardSummary(card: DestinationCardUi, style: DestinationStyle, name: 
 private fun PartyRow(party: List<PartyDinoUi>) {
     Row(horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS)) {
         party.forEach { dino ->
-            DinosaurImage(
-                imageRes = dino.imageRes,
-                contentDescription = null, // 카드 설명이 이름을 읽어 준다
+            DinoImage(
+                speciesId = dino.speciesId, // 이름 없음 = 그림은 읽지 않는다(카드 설명이 이름을 읽어 준다)
                 modifier = Modifier
                     .size(PARTY_IMAGE)
                     .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(DinoDimens.SpaceXS),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             )
         }
     }
@@ -327,15 +325,16 @@ private fun ExpeditionDialogHost(dialog: ExpeditionDialog, onDismiss: () -> Unit
 }
 
 private val ICON_BOX = 48.dp
-private val PARTY_IMAGE = 48.dp
+/** 결정(D-207): 도트 64픽셀이 2배(128px)로 들어가게 안쪽 여백 없이 56dp (420dpi 기준 147px). */
+private val PARTY_IMAGE = 56.dp
 private val GAUGE_HEIGHT = 12.dp
 private val FINISHED_BORDER = 3.dp
 
 // ─── 미리보기 (가짜 UiState) ───
 
 private val PreviewParty = listOf(
-    PartyDinoUi("velociraptor", "벨로키랍토르", "dino_velociraptor"),
-    PartyDinoUi("triceratops", "트리케라톱스", "dino_triceratops"),
+    PartyDinoUi("velociraptor", "벨로키랍토르"),
+    PartyDinoUi("triceratops", "트리케라톱스"),
 )
 
 private val PreviewCards = listOf(

@@ -60,7 +60,7 @@ class DexDetailViewModelTest {
         subscribe(vm)
 
         assertEquals(
-            DexDetailUiState.Locked(number = 27, imageRes = "dino_tyrannosaurus", periodDetail = "후기 백악기"),
+            DexDetailUiState.Locked(number = 27, speciesId = "tyrannosaurus", periodDetail = "후기 백악기"),
             vm.uiState.value,
         )
     }

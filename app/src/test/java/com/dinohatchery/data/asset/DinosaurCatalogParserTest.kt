@@ -1,12 +1,14 @@
 package com.dinohatchery.data.asset
 
 import com.dinohatchery.core.config.GameConfig
+import com.dinohatchery.core.designsystem.dino.DinoSprites
 import com.dinohatchery.domain.model.Diet
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -83,11 +85,13 @@ class DinosaurCatalogParserTest {
     }
 
     @Test
-    fun `리소스 이름은 dino_id 와 roar_id 규칙을 따르고 drawable 파일이 모두 있다`() {
+    fun `리소스 이름은 dino_id 와 roar_id 규칙을 따르고 모든 공룡에 도트 그림이 있고 placeholder 는 없다`() {
         catalog.forEach { s ->
             assertEquals("dino_${s.id}", s.imageRes)
             assertEquals("roar_${s.id}", s.soundRes)
-            assertTrue("${s.imageRes}.xml 없음", moduleFile("src/main/res/drawable/${s.imageRes}.xml").exists())
+            assertNotNull("${s.id} 도트 스프라이트 없음", DinoSprites.find(s.id))
+            // 명세 11-2: placeholder(dino_{id}.xml)는 DinoImage 로 바꾼 뒤 지웠다.
+            assertFalse("${s.imageRes}.xml 이 남아 있어요", File(moduleFile("src/main/res/drawable"), "${s.imageRes}.xml").exists())
         }
     }
 

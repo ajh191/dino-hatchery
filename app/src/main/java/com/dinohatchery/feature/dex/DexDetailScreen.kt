@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,6 +39,7 @@ import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoBackTopBar
 import com.dinohatchery.core.designsystem.component.GradeBadge
+import com.dinohatchery.core.designsystem.component.PixelFrameDefaults
 import com.dinohatchery.core.designsystem.descriptionRes
 import com.dinohatchery.core.designsystem.dietText
 import com.dinohatchery.core.designsystem.formatAmount
@@ -93,7 +95,7 @@ fun DexDetailContent(
     }
 }
 
-/** 2.2.1 + 2.2.2: 튀는 그림(울음소리) → 번호·이름 → 등급·보유 수 → 생태 정보 → 재미있는 이야기. */
+/** 2.2.1 + 2.2.2: 뛰는 그림(울음소리) → 번호·이름 → 등급·보유 수 → 생태 정보 → 재미있는 이야기 → 상상 색 안내. */
 @Composable
 private fun DiscoveredDetail(
     state: DexDetailUiState.Discovered,
@@ -103,9 +105,11 @@ private fun DiscoveredDetail(
     val species = state.species
     DetailColumn(modifier) {
         DinosaurStage(
-            imageRes = species.imageRes,
-            contentDescription = stringResource(R.string.cd_dinosaur_image, species.nameKo),
+            speciesId = species.id,
+            name = stringResource(R.string.cd_dinosaur_image, species.nameKo),
+            frame = PixelFrameDefaults.grade(species.grade),
             background = DinoColors.gradeContainer(species.grade),
+            isKorean = species.isKorean,
             onTap = onImageTap,
             modifier = Modifier.size(StageSize),
         )
@@ -146,7 +150,22 @@ private fun DiscoveredDetail(
                 species.facts.forEach { DexFactItem(fact = it) }
             }
         }
+        ImaginedColorNotice()
     }
+}
+
+/** 명세 11-1: 화면 맨 아래 작은 글씨 "공룡의 진짜 색은 대부분 아직 몰라요…". */
+@Composable
+private fun ImaginedColorNotice() {
+    Text(
+        text = stringResource(R.string.dex_color_notice),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(DEX_COLOR_NOTICE_TAG),
+    )
 }
 
 /** 미획득 공룡: 실루엣 + "???" + 시대 힌트만. 나머지는 "부화시키면 알 수 있어요!" (2.2 ※). */
@@ -158,10 +177,10 @@ private fun LockedDetail(
     val number = formatAmount(state.number.toLong())
     DetailColumn(modifier) {
         DinosaurStage(
-            imageRes = state.imageRes,
-            contentDescription = stringResource(R.string.cd_dex_silhouette),
+            speciesId = state.speciesId,
+            name = null,
+            frame = PixelFrameDefaults.plain(MaterialTheme.colorScheme.outline),
             background = MaterialTheme.colorScheme.surfaceVariant,
-            silhouette = true,
             modifier = Modifier.size(StageSize),
         )
         val lockedDescription = stringResource(R.string.cd_dex_card_locked, number)
@@ -291,6 +310,9 @@ private fun NotFoundMessage(modifier: Modifier = Modifier) {
 
 private val StageSize = 220.dp
 
+/** 테스트에서 상세 화면 맨 아래 상상 색 안내를 찾을 때 쓰는 태그. */
+const val DEX_COLOR_NOTICE_TAG = "dex_color_notice"
+
 // ─── 미리보기 (가짜 UiState) ───
 
 private val PreviewSpinosaurus = DinosaurSpecies(
@@ -327,7 +349,7 @@ private fun DexDetailDiscoveredPreview() {
 private fun DexDetailLockedPreview() {
     DinoTheme {
         DexDetailContent(
-            uiState = DexDetailUiState.Locked(number = 27, imageRes = "dino_tyrannosaurus", periodDetail = "후기 백악기"),
+            uiState = DexDetailUiState.Locked(number = 27, speciesId = "tyrannosaurus", periodDetail = "후기 백악기"),
             onBackClick = {},
             onImageTap = {},
         )

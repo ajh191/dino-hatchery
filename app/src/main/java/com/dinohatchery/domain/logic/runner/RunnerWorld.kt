@@ -32,35 +32,38 @@ data class Box(val left: Double, val bottom: Double, val right: Double, val top:
 }
 
 /**
- * 장애물 종류. [bottom] = 장애물 아래쪽 높이, [ownSpeed] = 땅보다 더 빨리 다가오는 속도(m/s).
- * 운석·나무는 점프로, 익룡은 슬라이딩으로 피한다.
+ * 장애물 종류. [ownSpeed] = 땅보다 더 빨리 다가오는 속도(m/s).
+ * 운석·나무는 땅 위에서 점프로, 익룡은 공중에서 슬라이딩으로 피한다([flies]).
  */
 enum class ObstacleKind(
     val width: Double,
     val height: Double,
-    val bottom: Double,
     val ownSpeed: Double,
     val weight: Int,
+    val flies: Boolean = false,
 ) {
-    METEOR(Size.METEOR_DIAMETER, Size.METEOR_DIAMETER, 0.0, Size.METEOR_ROLL_SPEED, Spawn.METEOR_WEIGHT),
-    TREE(Size.TREE_WIDTH, Size.TREE_HEIGHT, 0.0, 0.0, Spawn.TREE_WEIGHT),
+    METEOR(Size.METEOR_DIAMETER, Size.METEOR_DIAMETER, Size.METEOR_ROLL_SPEED, Spawn.METEOR_WEIGHT),
+    TREE(Size.TREE_WIDTH, Size.TREE_HEIGHT, 0.0, Spawn.TREE_WEIGHT),
     PTEROSAUR(
         Size.PTEROSAUR_WIDTH,
         Size.PTEROSAUR_HEIGHT,
-        Size.PTEROSAUR_ALTITUDE,
         Size.PTEROSAUR_FLY_SPEED,
         Spawn.PTEROSAUR_WEIGHT,
+        flies = true,
     ),
 }
 
-/** 장애물 하나. [x] = 왼쪽 끝. [prevX] = 직전 스텝 위치(그릴 때 보간용). */
-class Obstacle internal constructor(val id: Long, val kind: ObstacleKind, x: Double) {
+/**
+ * 장애물 하나. [x] = 왼쪽 끝. [prevX] = 직전 스텝 위치(그릴 때 보간용).
+ * [bottom] = 아래쪽 높이. 땅 장애물은 0, 익룡은 플레이 공룡에 맞춘 높이(결정 D-210).
+ */
+class Obstacle internal constructor(val id: Long, val kind: ObstacleKind, x: Double, val bottom: Double = 0.0) {
     var x: Double = x
         internal set
     var prevX: Double = x
         internal set
 
-    val box: Box get() = Box(x, kind.bottom, x + kind.width, kind.bottom + kind.height)
+    val box: Box get() = Box(x, bottom, x + kind.width, bottom + kind.height)
 }
 
 /** 코인 하나. 땅에 대해 가만히 있다. */
@@ -80,13 +83,20 @@ enum class RunnerEvent { JUMP, COIN, CRASH }
 
 /** 그리기용 공룡 상태 (읽기 전용). */
 interface RunnerPlayerView {
-    /** 발 높이. 0 = 땅. */
+    /** 발 높이(스프라이트 바닥줄의 높이). 0 = 땅. */
     val y: Double
     val prevY: Double
     val isOnGround: Boolean
     val isSliding: Boolean
-    val width: Double
-    val height: Double
+
+    /** 지금 그리는 프레임: 땅에서 RUN_A ↔ RUN_B, 공중 JUMP, 숙이면 SLIDE. 히트박스도 이 프레임으로 정한다. */
+    val pose: RunnerPose
+
+    /** 지금 프레임의 그림(불투명 픽셀 영역) 상자, 월드 좌표. 코인은 이 상자 둘레로 먹는다. */
+    val box: Box
+
+    /** 지금 프레임의 히트박스 = [box] 의 가운데 80% (명세 11-2). 장애물과는 이 상자로 부딪힌다. */
+    val hitbox: Box
 }
 
 /**

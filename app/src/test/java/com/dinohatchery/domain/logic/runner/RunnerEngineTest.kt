@@ -26,11 +26,11 @@ class RunnerEngineTest {
         }
     }
 
-    /** 공룡 앞쪽 끝에서 [meters] 앞의 월드 x. */
-    private fun RunnerEngine.ahead(meters: Double) = distance + Size.PLAYER_X + Size.PLAYER_WIDTH + meters
+    /** 공룡 그림 앞쪽 끝에서 [meters] 앞의 월드 x. */
+    private fun RunnerEngine.ahead(meters: Double) = player.box.right + meters
 
     /** 공룡을 완전히 지나갔다. */
-    private fun RunnerEngine.passed(o: Obstacle) = o.x + o.kind.width < distance + Size.PLAYER_X
+    private fun RunnerEngine.passed(o: Obstacle) = o.x + o.kind.width < player.box.left
 
     // ─── 달리기 ───
 
@@ -108,13 +108,13 @@ class RunnerEngineTest {
         e.step(dt)
         e.releaseSlide()
         assertTrue(e.player.isSliding)
-        assertEquals(Size.PLAYER_SLIDE_HEIGHT, e.player.height, 0.0)
+        assertEquals(RunnerPose.SLIDE, e.player.pose)
 
         e.run(0.55)
         assertTrue(e.player.isSliding)
         e.run(0.1)
         assertFalse(e.player.isSliding)
-        assertEquals(Size.PLAYER_HEIGHT, e.player.height, 0.0)
+        assertTrue(e.player.pose == RunnerPose.RUN_A || e.player.pose == RunnerPose.RUN_B)
     }
 
     @Test
@@ -229,9 +229,7 @@ class RunnerEngineTest {
             var stepIndex = 0
             e.run(1.5) {
                 if (stepIndex++ == delaySteps) jump()
-                val left = distance + Size.PLAYER_X
-                val drawn = Box(left, player.y, left + player.width, player.y + player.height)
-                if (drawn.intersects(tree.box)) touchedDrawing = true
+                if (player.box.intersects(tree.box)) touchedDrawing = true
             }
             touchedDrawing && !e.isOver
         }
@@ -315,20 +313,7 @@ class RunnerEngineTest {
         }
     }
 
-    /** 다음 장애물이 0.12~0.15초 뒤에 닿을 때 점프하거나 슬라이딩하는 로봇. */
-    private fun RunnerEngine.autoPilot() {
-        val front = distance + Size.PLAYER_X + Size.PLAYER_WIDTH
-        val next = obstacles.filter { it.x + it.kind.width > distance + Size.PLAYER_X }.minByOrNull { it.x } ?: return
-        val timeToReach = (next.x - front) / (speed + next.kind.ownSpeed)
-        when (next.kind) {
-            // 익룡이 다가오면 슬라이딩 버튼을 꾹 누르고, 다 지나갈 때까지 누르고 있다.
-            ObstacleKind.PTEROSAUR -> if (timeToReach < BOT_SLIDE_SECONDS && !player.isSliding) pressSlide()
-            ObstacleKind.TREE, ObstacleKind.METEOR -> {
-                releaseSlide()
-                if (timeToReach < BOT_JUMP_SECONDS && player.isOnGround) jump()
-            }
-        }
-    }
+
 
     // ─── 상자 ───
 
@@ -345,8 +330,70 @@ class RunnerEngineTest {
         assertTrue(a.intersects(Box(0.99, 0.0, 2.0, 1.0)))
     }
 
-    private companion object {
-        const val BOT_JUMP_SECONDS = 0.12
-        const val BOT_SLIDE_SECONDS = 0.15
+    // ─── 도트 프레임(포즈)·히트박스 ───
+
+    @Test
+    fun `땅에서는 RUN_A 와 RUN_B 를 번갈아 그리고 빨라지면 더 자주 바뀐다`() {
+        val e = engine()
+        val poses = ArrayList<RunnerPose>()
+        e.run(1.0) { poses += player.pose }
+        assertTrue(poses.all { it == RunnerPose.RUN_A || it == RunnerPose.RUN_B })
+        // 시작 속도에서는 0.12초(14~15스텝)마다 바뀐다 → 1초에 8번쯤.
+        val earlySwitches = poses.zipWithNext().count { (a, b) -> a != b }
+        assertTrue("1초에 $earlySwitches 번", earlySwitches in 7..9)
+
+        e.run(100.0) // 최고 속도
+        val fast = ArrayList<RunnerPose>()
+        e.run(1.0) { fast += player.pose }
+        val fastSwitches = fast.zipWithNext().count { (a, b) -> a != b }
+        // 최고 속도(2배)에서는 √2 배쯤 자주 바뀐다(약 0.085초).
+        assertTrue("최고 속도에서 1초에 $fastSwitches 번", fastSwitches in 10..13)
+    }
+
+    @Test
+    fun `공중에서는 JUMP, 숙이면 SLIDE 프레임이고 그 프레임 모양으로 부딪힌다`() {
+        val e = engine()
+        e.jump()
+        e.step(dt)
+        assertEquals(RunnerPose.JUMP, e.player.pose)
+        assertEquals(RunnerCharacter.Fallback.box(RunnerPose.JUMP, e.distance + Size.PLAYER_X, e.player.y), e.player.box)
+
+        val s = engine()
+        s.pressSlide()
+        s.step(dt)
+        assertEquals(RunnerPose.SLIDE, s.player.pose)
+        assertTrue("숙이면 낮아진다", s.player.box.top < engine().player.box.top)
+    }
+
+    @Test
+    fun `히트박스는 지금 프레임 불투명 영역의 가운데 80퍼센트`() {
+        val e = engine()
+        val box = e.player.box
+        val hit = e.player.hitbox
+        assertEquals(box.width * 0.8, hit.width, 1e-9)
+        assertEquals(box.height * 0.8, hit.height, 1e-9)
+        assertEquals((box.left + box.right) / 2, (hit.left + hit.right) / 2, 1e-9)
+        assertEquals((box.bottom + box.top) / 2, (hit.bottom + hit.top) / 2, 1e-9)
+    }
+
+    @Test
+    fun `익룡은 플레이 공룡에 맞춘 높이로 날고 땅 장애물은 땅에 있다`() {
+        val e = engine()
+        val ptero = e.placeObstacle(ObstacleKind.PTEROSAUR, e.ahead(5.0))
+        val tree = e.placeObstacle(ObstacleKind.TREE, e.ahead(8.0))
+        assertEquals(RunnerCharacter.Fallback.pterosaurAltitude, ptero.bottom, 0.0)
+        assertEquals(0.0, tree.bottom, 0.0)
+    }
+
+    @Test
+    fun `보이는 땅이 넓으면 그 바깥에서 장애물이 나타난다`() {
+        val e = RunnerEngine(Random(1))
+        e.setViewWidth(13.0)
+        while (e.obstacles.isEmpty()) e.step(dt)
+        assertEquals(e.distance + 13.0 + Size.OFFSCREEN_MARGIN, e.obstacles.first().x, 1e-9)
+
+        val narrow = RunnerEngine(Random(1))
+        narrow.setViewWidth(5.0) // 최소 10m 보다 좁게 알려 와도 10m 밖에서 나온다.
+        assertEquals(Size.VIEW_WIDTH, narrow.viewWidth, 0.0)
     }
 }

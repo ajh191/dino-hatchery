@@ -221,20 +221,31 @@ object GameConfig {
             const val COIN_ARC_CHANCE_PERCENT = 60
         }
 
-        /** 크기·위치(m). 그림 크기이고, 충돌은 [HITBOX_INSET_PERCENT] 만큼 작은 히트박스로 판정한다. */
+        /**
+         * 크기·위치(m). 장애물은 그림 크기이고 충돌은 [HITBOX_INSET_PERCENT] 만큼 작은 히트박스로 판정한다.
+         * 공룡은 도트 스프라이트 프레임의 불투명 픽셀 영역이 그림 크기다(RunnerCharacter, 명세 11-2).
+         */
         object Size {
-            /** 화면 가로에 보이는 땅의 길이. */
+            /**
+             * 화면 가로에 보이는 땅의 최소 길이. 결정(D-209): 공룡 도트를 정수 배율로만 그리려고 화면 배율을
+             * [SPRITE_PIXELS_PER_METER] 의 정수 배로 맞춘다 → 폭 720·1080·1440px 은 딱 10m, 그 사이 폭은 10m 보다 조금 더 보인다.
+             */
             const val VIEW_WIDTH = 10.0
 
             /** 장애물은 화면 오른쪽 밖 이만큼에서 나타나고, 왼쪽 밖 이만큼 지나가면 지운다. */
             const val OFFSCREEN_MARGIN = 1.0
 
-            /** 화면 왼쪽 끝에서 공룡 왼쪽 끝까지. */
+            /** 화면 왼쪽 끝에서 공룡 스프라이트 칸(64×64) 왼쪽 끝까지. */
             const val PLAYER_X = 1.5
-            const val PLAYER_WIDTH = 0.9
-            const val PLAYER_HEIGHT = 1.2
-            const val PLAYER_SLIDE_WIDTH = 1.2
-            const val PLAYER_SLIDE_HEIGHT = 0.6
+
+            /**
+             * 결정(D-208): 공룡 도트 36픽셀 = 1m (64픽셀 칸 ≈ 1.8m). 모든 공룡이 같은 배율이라 큰 공룡은 크게, 작은 공룡은 작게 보인다.
+             * 화면 10m = 도트 360픽셀 → 폭 1080px 화면은 도트 1픽셀을 3×3 화면 픽셀로 그린다.
+             */
+            const val SPRITE_PIXELS_PER_METER = 36
+
+            /** 스프라이트 바닥줄(y=59 픽셀 줄)의 아래 경계 = 발이 땅에 닿는 선(픽셀). */
+            const val SPRITE_FOOT_LINE = 60
 
             /** 굴러오는 운석: 땅 위, 땅보다 이만큼(m/s) 더 빨리 다가온다. 점프로 피한다. */
             const val METEOR_DIAMETER = 0.8
@@ -244,10 +255,13 @@ object GameConfig {
             const val TREE_WIDTH = 1.4
             const val TREE_HEIGHT = 0.7
 
-            /** 날아오는 익룡: 서 있는 공룡 머리 높이로 날아온다. 슬라이딩으로 피한다(슬라이딩 높이 0.6m < 0.8m). */
+            /**
+             * 날아오는 익룡: 슬라이딩으로 피한다. 결정(D-210): 나는 높이는 공룡마다 다르다 — 숙인 히트박스 위와
+             * 서 있는 히트박스 위의 한가운데에 익룡 히트박스 아래가 온다(RunnerCharacter.pterosaurAltitude).
+             * → 30종 모두 "서 있으면 부딪히고 숙이면 지나간다" 가 같은 여유로 성립한다.
+             */
             const val PTEROSAUR_WIDTH = 1.1
             const val PTEROSAUR_HEIGHT = 0.55
-            const val PTEROSAUR_ALTITUDE = 0.8
             const val PTEROSAUR_FLY_SPEED = 1.0
 
             const val COIN_DIAMETER = 0.45
@@ -266,8 +280,17 @@ object GameConfig {
             const val COIN_PICKUP_MARGIN = 0.15
         }
 
-        /** [FN-GAME-001] 아동 배려: 히트박스는 그림보다 사방으로 이만큼(%) 작다 → 살짝 스쳐도 괜찮다. */
+        /** [FN-GAME-001] 아동 배려: 장애물 히트박스는 그림보다 사방으로 이만큼(%) 작다 → 살짝 스쳐도 괜찮다. */
         const val HITBOX_INSET_PERCENT = 15
+
+        /** 명세 11-2: 공룡 히트박스 = 프레임 불투명 픽셀 영역의 가운데 이만큼(%) (가로·세로 각각, 양쪽을 반씩 깎는다). */
+        const val PLAYER_HITBOX_PERCENT = 80
+
+        /**
+         * 달리기 RUN_A ↔ RUN_B 간격(초): 시작 속도에서 명세 11-2 의 0.12초.
+         * 결정(D-211): 빨라질수록 발도 빨라지게 √(시작 속도 / 지금 속도) 배로 줄인다(최고 속도에서 약 0.085초).
+         */
+        const val RUN_FRAME_SECONDS = 0.12
 
         /** 부딪힌 뒤 결과 팝업이 뜨기까지 잠깐 멈춰서 무엇에 부딪혔는지 보여 준다. */
         const val CRASH_PAUSE_MILLIS = 800L

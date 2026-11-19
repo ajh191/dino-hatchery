@@ -1,7 +1,6 @@
 package com.dinohatchery.feature.minigame.character
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +54,10 @@ import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoBackTopBar
 import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
-import com.dinohatchery.core.designsystem.component.DinosaurImage
+import com.dinohatchery.core.designsystem.component.PixelFrameDefaults
+import com.dinohatchery.core.designsystem.component.PixelNotchShape
+import com.dinohatchery.core.designsystem.component.pixelFrame
+import com.dinohatchery.core.designsystem.dino.DinoImage
 import com.dinohatchery.domain.model.EggGrade
 import kotlinx.serialization.Serializable
 
@@ -160,10 +162,10 @@ fun CharacterSelectContent(
 
 /**
  * 공룡 카드. 고를 수 있으면 누를 수 있고(라디오 버튼처럼 "선택됨" 을 읽음), 탐험 중이면 흑백·흐리게 + "탐험 중" 이고 누를 수 없다.
+ * 테두리는 도트 카드 테두리(명세 11-1): 보통 = 등급 테두리, 고른 공룡 = 포인트 색 테두리 + 숨쉬기, 탐험 중 = 회색.
  */
 @Composable
 private fun CharacterCard(card: CharacterCardUi, onClick: () -> Unit) {
-    val shape = MaterialTheme.shapes.medium
     val enabled = !card.isOnExpedition
     val description = when {
         card.isOnExpedition -> stringResource(R.string.cd_character_card_away, card.name)
@@ -171,17 +173,15 @@ private fun CharacterCard(card: CharacterCardUi, onClick: () -> Unit) {
         else -> card.name
     }
     val clickLabel = stringResource(R.string.action_select_character)
-    val borderColor = when {
-        card.isSelected -> MaterialTheme.colorScheme.primary
-        card.isOnExpedition -> MaterialTheme.colorScheme.outline
-        else -> DinoColors.grade(card.grade)
+    val frame = when {
+        card.isSelected -> PixelFrameDefaults.plain(MaterialTheme.colorScheme.primary)
+        card.isOnExpedition -> PixelFrameDefaults.plain(MaterialTheme.colorScheme.outline)
+        else -> PixelFrameDefaults.grade(card.grade)
     }
     Box(
         modifier = Modifier
             .testTag(characterCardTag(card.speciesId))
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(if (card.isSelected) SelectedBorder else CardBorder, borderColor, shape)
+            .pixelFrame(frame, background = MaterialTheme.colorScheme.surface)
             .selectable(selected = card.isSelected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .semantics {
                 contentDescription = description
@@ -190,23 +190,22 @@ private fun CharacterCard(card: CharacterCardUi, onClick: () -> Unit) {
     ) {
         Column(
             modifier = Modifier
-                .padding(DinoDimens.SpaceS)
+                .padding(PixelFrameDefaults.CardPadding)
                 .alpha(if (enabled) 1f else AWAY_ALPHA),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS),
         ) {
-            DinosaurImage(
-                imageRes = card.imageRes,
-                contentDescription = null, // 카드 설명이 대신 읽어 준다
+            DinoImage(
+                speciesId = card.speciesId, // 이름 없음 = 그림은 읽지 않는다(카드 설명이 대신 읽어 준다)
                 grayscale = card.isOnExpedition,
+                animate = card.isSelected,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(MaterialTheme.shapes.small)
+                    .clip(PixelNotchShape(PixelFrameDefaults.Pixel))
                     .background(
                         if (enabled) DinoColors.gradeContainer(card.grade) else MaterialTheme.colorScheme.surfaceVariant,
-                    )
-                    .padding(DinoDimens.SpaceXS),
+                    ),
             )
             CardName(card.name)
         }
@@ -280,19 +279,17 @@ private const val GRID_COLUMNS = 3
 private const val NAME_MAX_LINES = 2
 private const val AWAY_ALPHA = 0.55f
 private const val HINT_ITEM_KEY = "#character_hint"
-private val CardBorder = 2.dp
-private val SelectedBorder = 4.dp
 private val BadgeVerticalPadding = 2.dp
 private val BadgeIconGap = 2.dp
 
 // ─── 미리보기 (가짜 UiState) ───
 
 private val PreviewCards = listOf(
-    CharacterCardUi("eoraptor", "에오랍토르", "dino_eoraptor", "roar_eoraptor", EggGrade.COMMON, false, false),
-    CharacterCardUi("herrerasaurus", "헤레라사우루스", "dino_herrerasaurus", "roar_herrerasaurus", EggGrade.RARE, false, true),
-    CharacterCardUi("brachiosaurus", "브라키오사우루스", "dino_brachiosaurus", "roar_brachiosaurus", EggGrade.LEGENDARY, false, false),
-    CharacterCardUi("velociraptor", "벨로키랍토르", "dino_velociraptor", "roar_velociraptor", EggGrade.COMMON, true, false),
-    CharacterCardUi("triceratops", "트리케라톱스", "dino_triceratops", "roar_triceratops", EggGrade.RARE, false, true),
+    CharacterCardUi("eoraptor", "에오랍토르", "roar_eoraptor", EggGrade.COMMON, false, false),
+    CharacterCardUi("herrerasaurus", "헤레라사우루스", "roar_herrerasaurus", EggGrade.RARE, false, true),
+    CharacterCardUi("brachiosaurus", "브라키오사우루스", "roar_brachiosaurus", EggGrade.LEGENDARY, false, false),
+    CharacterCardUi("velociraptor", "벨로키랍토르", "roar_velociraptor", EggGrade.COMMON, true, false),
+    CharacterCardUi("triceratops", "트리케라톱스", "roar_triceratops", EggGrade.RARE, false, true),
 )
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)

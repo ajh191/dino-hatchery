@@ -36,8 +36,8 @@ data class RunnerUiState(
     val distanceMeters: Int = 0,
     val coins: Int = 0,
     val bestScore: Long = 0,
-    /** 플레이 캐릭터 그림. 불러오기 전에는 null(공룡을 그리지 않음). */
-    val characterImageRes: String? = null,
+    /** 플레이 공룡 id(= 도트 그림 id). 불러오기 전에는 null(공룡을 그리지 않음). */
+    val characterSpeciesId: String? = null,
 ) {
     /** 일시정지 버튼을 보여 줄 때. */
     val canPause: Boolean get() = phase == RunnerPhase.Playing || phase is RunnerPhase.Countdown
@@ -67,4 +67,7 @@ sealed interface RunnerUiEvent {
 
     /** 앱이 백그라운드로 갔다(ON_PAUSE) → 자동 일시정지. */
     data object AppPaused : RunnerUiEvent
+
+    /** 게임 화면 폭(px)이 정해졌다 → 보이는 땅 길이에 맞춰 장애물이 화면 밖에서 나타나게 한다(결정 D-209). */
+    data class ViewSized(val widthPx: Int) : RunnerUiEvent
 }

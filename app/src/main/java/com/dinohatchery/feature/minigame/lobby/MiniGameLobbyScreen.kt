@@ -45,7 +45,9 @@ import com.dinohatchery.core.designsystem.DinoColors
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
-import com.dinohatchery.core.designsystem.component.DinosaurImage
+import com.dinohatchery.core.designsystem.component.PixelFrameDefaults
+import com.dinohatchery.core.designsystem.component.pixelFrame
+import com.dinohatchery.core.designsystem.dino.DinoImage
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.formatSeconds
 import com.dinohatchery.domain.model.EggGrade
@@ -168,15 +170,15 @@ private fun PlayCharacterCard(character: PlayCharacterUi, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceL),
         ) {
-            DinosaurImage(
-                imageRes = character.imageRes,
-                contentDescription = null,
+            // 결정(D-207): 지금 캐릭터는 숨 쉬는 도트 그림 + 등급 도트 테두리. 카드 설명이 이름을 읽어 준다.
+            Box(
                 modifier = Modifier
                     .size(CharacterImageSize)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(DinoColors.gradeContainer(character.grade))
-                    .padding(DinoDimens.SpaceS),
-            )
+                    .pixelFrame(PixelFrameDefaults.grade(character.grade), DinoColors.gradeContainer(character.grade))
+                    .padding(PixelFrameDefaults.Thickness),
+            ) {
+                DinoImage(speciesId = character.speciesId, animate = true, modifier = Modifier.fillMaxSize())
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS),
@@ -294,7 +296,7 @@ private fun MiniGameLobbyPreview() {
         MiniGameLobbyContent(
             uiState = MiniGameLobbyUiState(
                 isLoading = false,
-                character = PlayCharacterUi(name = "벨로키랍토르", imageRes = "dino_velociraptor", grade = EggGrade.COMMON),
+                character = PlayCharacterUi(name = "벨로키랍토르", speciesId = "velociraptor", grade = EggGrade.COMMON),
                 runnerBestScore = 1_234,
                 meteorBestClearMillis = 12_345,
             ),

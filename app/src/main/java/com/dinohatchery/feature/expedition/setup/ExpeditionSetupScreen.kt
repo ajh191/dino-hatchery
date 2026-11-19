@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,7 +71,10 @@ import com.dinohatchery.core.designsystem.ExpeditionDestinations
 import com.dinohatchery.core.designsystem.component.DinoBackTopBar
 import com.dinohatchery.core.designsystem.component.DinoPopup
 import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
-import com.dinohatchery.core.designsystem.component.DinosaurImage
+import com.dinohatchery.core.designsystem.component.PixelFrameDefaults
+import com.dinohatchery.core.designsystem.component.PixelNotchShape
+import com.dinohatchery.core.designsystem.component.pixelFrame
+import com.dinohatchery.core.designsystem.dino.DinoImage
 import com.dinohatchery.core.designsystem.component.RewardIcon
 import com.dinohatchery.core.designsystem.component.rewardAmount
 import com.dinohatchery.core.designsystem.component.rewardAmountText
@@ -266,29 +268,26 @@ private fun LazyGridScope.dinoSection(uiState: ExpeditionSetupUiState, onEvent: 
 }
 
 /**
- * 공룡 카드: 고르면 주황 굵은 테두리 + "같이 가요", 다른 탐험 중이면 흑백 + "탐험 중"(누를 수 없음),
- * 이미 다 골랐으면 흐리게(누를 수 없음). TalkBack 은 체크박스처럼 "선택됨" 을 읽는다.
+ * 공룡 카드: 고르면 주황 도트 테두리 + "같이 가요"(+ 숨쉬기), 다른 탐험 중이면 흑백 + "탐험 중"(누를 수 없음),
+ * 이미 다 골랐으면 흐리게(누를 수 없음). 보통은 등급 도트 테두리(명세 11-1). TalkBack 은 체크박스처럼 "선택됨" 을 읽는다.
  */
 @Composable
 private fun SetupDinoCard(dino: SetupDinoUi, maxSelectable: Int, onClick: () -> Unit) {
-    val shape = MaterialTheme.shapes.medium
     val description = when {
         dino.isAway -> stringResource(R.string.cd_expedition_dino_away, dino.name)
         dino.isSelected -> stringResource(R.string.cd_expedition_dino_selected, dino.name)
         !dino.canSelect -> stringResource(R.string.cd_expedition_dino_full, dino.name, formatAmount(maxSelectable.toLong()))
         else -> dino.name
     }
-    val borderColor = when {
-        dino.isSelected -> MaterialTheme.colorScheme.primary
-        dino.isAway -> MaterialTheme.colorScheme.outline
-        else -> DinoColors.grade(dino.grade)
+    val frame = when {
+        dino.isSelected -> PixelFrameDefaults.plain(MaterialTheme.colorScheme.primary)
+        dino.isAway -> PixelFrameDefaults.plain(MaterialTheme.colorScheme.outline)
+        else -> PixelFrameDefaults.grade(dino.grade)
     }
     Box(
         modifier = Modifier
             .testTag(setupDinoTag(dino.speciesId))
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(if (dino.isSelected) SELECTED_BORDER else CARD_BORDER, borderColor, shape)
+            .pixelFrame(frame, background = MaterialTheme.colorScheme.surface)
             .toggleable(
                 value = dino.isSelected,
                 enabled = dino.canSelect,
@@ -299,23 +298,22 @@ private fun SetupDinoCard(dino: SetupDinoUi, maxSelectable: Int, onClick: () -> 
     ) {
         Column(
             modifier = Modifier
-                .padding(DinoDimens.SpaceS)
+                .padding(PixelFrameDefaults.CardPadding)
                 .alpha(if (dino.canSelect) 1f else DISABLED_ALPHA),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS),
         ) {
-            DinosaurImage(
-                imageRes = dino.imageRes,
-                contentDescription = null, // 카드 설명이 대신 읽어 준다
+            DinoImage(
+                speciesId = dino.speciesId, // 이름 없음 = 그림은 읽지 않는다(카드 설명이 대신 읽어 준다)
                 grayscale = dino.isAway,
+                animate = dino.isSelected,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(MaterialTheme.shapes.small)
+                    .clip(PixelNotchShape(PixelFrameDefaults.Pixel))
                     .background(
                         if (dino.isAway) MaterialTheme.colorScheme.surfaceVariant else DinoColors.gradeContainer(dino.grade),
-                    )
-                    .padding(DinoDimens.SpaceXS),
+                    ),
             )
             Text(
                 text = dino.name,
@@ -478,19 +476,17 @@ private fun Hint(text: String) {
 private const val GRID_COLUMNS = 3
 private const val NAME_MAX_LINES = 2
 private const val DISABLED_ALPHA = 0.5f
-private val CARD_BORDER = 2.dp
-private val SELECTED_BORDER = 4.dp
 private val BADGE_VERTICAL_PADDING = 2.dp
 private val BADGE_ICON_GAP = 2.dp
 
 // ─── 미리보기 (가짜 UiState) ───
 
 private val PreviewDinos = listOf(
-    SetupDinoUi("eoraptor", "에오랍토르", "dino_eoraptor", EggGrade.COMMON, isAway = false, isSelected = true, canSelect = true),
-    SetupDinoUi("stegosaurus", "스테고사우루스", "dino_stegosaurus", EggGrade.COMMON, isAway = true, isSelected = false, canSelect = false),
-    SetupDinoUi("velociraptor", "벨로키랍토르", "dino_velociraptor", EggGrade.COMMON, isAway = false, isSelected = true, canSelect = true),
-    SetupDinoUi("triceratops", "트리케라톱스", "dino_triceratops", EggGrade.RARE, isAway = false, isSelected = false, canSelect = true),
-    SetupDinoUi("tyrannosaurus", "티라노사우루스", "dino_tyrannosaurus", EggGrade.LEGENDARY, isAway = false, isSelected = false, canSelect = true),
+    SetupDinoUi("eoraptor", "에오랍토르", EggGrade.COMMON, isAway = false, isSelected = true, canSelect = true),
+    SetupDinoUi("stegosaurus", "스테고사우루스", EggGrade.COMMON, isAway = true, isSelected = false, canSelect = false),
+    SetupDinoUi("velociraptor", "벨로키랍토르", EggGrade.COMMON, isAway = false, isSelected = true, canSelect = true),
+    SetupDinoUi("triceratops", "트리케라톱스", EggGrade.RARE, isAway = false, isSelected = false, canSelect = true),
+    SetupDinoUi("tyrannosaurus", "티라노사우루스", EggGrade.LEGENDARY, isAway = false, isSelected = false, canSelect = true),
 )
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)

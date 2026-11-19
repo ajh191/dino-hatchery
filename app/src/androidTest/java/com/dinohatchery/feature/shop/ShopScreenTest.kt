@@ -93,7 +93,7 @@ class ShopScreenTest {
                     grade = EggGrade.LEGENDARY,
                     chancePercentEach = 20.0,
                     species = listOf("티라노사우루스", "스피노사우루스", "기가노토사우루스", "아르헨티노사우루스", "브라키오사우루스")
-                        .mapIndexed { i, name -> OddsSpeciesUi("id$i", name, "dino_tyrannosaurus", owned = i == 0) },
+                        .mapIndexed { i, name -> OddsSpeciesUi("id$i", name, owned = i == 0) },
                     duplicateRefund = Reward.Diamond(20),
                 ),
             ),

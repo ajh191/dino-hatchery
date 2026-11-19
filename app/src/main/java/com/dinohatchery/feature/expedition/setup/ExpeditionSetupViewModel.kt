@@ -152,7 +152,6 @@ class ExpeditionSetupViewModel @AssistedInject constructor(
                 SetupDinoUi(
                     speciesId = id,
                     name = choice.species.nameKo,
-                    imageRes = choice.species.imageRes,
                     grade = choice.species.grade,
                     isAway = choice.isAway,
                     isSelected = isSelected,
