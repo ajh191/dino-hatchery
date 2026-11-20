@@ -93,6 +93,12 @@ class GameConfigTest {
     }
 
     @Test
+    fun `익룡은 점프보다 빨리 따라 올라온다`() {
+        // 결정(D-220): 그래야 어느 공룡이든 점프로는 익룡을 넘을 수 없다.
+        assertTrue(GameConfig.Runner.Size.PTEROSAUR_FOLLOW_SPEED > GameConfig.Runner.Physics.JUMP_VELOCITY)
+    }
+
+    @Test
     fun `러닝 공룡 도트 규격은 스프라이트 규격과 같다`() {
         // 바닥줄(y=59 픽셀 줄)의 아래 경계 = 발이 땅에 닿는 선.
         assertEquals(DinoSpriteSpec.BASELINE_Y + 1, GameConfig.Runner.Size.SPRITE_FOOT_LINE)

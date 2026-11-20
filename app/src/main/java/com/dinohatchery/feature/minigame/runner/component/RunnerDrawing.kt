@@ -82,7 +82,7 @@ internal fun DrawScope.drawRunnerWorld(
         when (o.kind) {
             ObstacleKind.METEOR -> drawMeteor(o, left, groundY, ppm, alpha)
             ObstacleKind.TREE -> drawTree(left, groundY, ppm, path)
-            ObstacleKind.PTEROSAUR -> drawPterosaur(o, left, groundY, ppm, time, path)
+            ObstacleKind.PTEROSAUR -> drawPterosaur(o, left, groundY, ppm, time, alpha, path)
         }
     }
 
@@ -208,11 +208,19 @@ private fun DrawScope.drawTree(left: Float, groundY: Float, ppm: Float, path: Pa
     drawCircle(Palette.WoodRing, radius = h * 0.14f, center = ringCenter, style = Stroke(barkLine))
 }
 
-/** 날아오는 익룡: 날개를 퍼덕이며 부리를 공룡 쪽(왼쪽)으로 향한다. */
-private fun DrawScope.drawPterosaur(o: Obstacle, left: Float, groundY: Float, ppm: Float, time: Float, path: Path) {
+/** 날아오는 익룡: 날개를 퍼덕이며 부리를 공룡 쪽(왼쪽)으로 향한다. 공룡이 뛰면 따라 오르내린다(D-220). */
+private fun DrawScope.drawPterosaur(
+    o: Obstacle,
+    left: Float,
+    groundY: Float,
+    ppm: Float,
+    time: Float,
+    alpha: Float,
+    path: Path,
+) {
     val w = o.kind.width.toFloat() * ppm
     val h = o.kind.height.toFloat() * ppm
-    val top = groundY - (o.bottom + o.kind.height).toFloat() * ppm
+    val top = groundY - (lerp(o.prevBottom, o.bottom, alpha) + o.kind.height).toFloat() * ppm
     val cy = top + h / 2
     val flap = (sin(time * WING_FLAP_SPEED + o.id) + 1f) / 2f // 0(내림) ~ 1(올림)
     val wingTipY = cy - h * (WING_LOW + (WING_HIGH - WING_LOW) * flap)

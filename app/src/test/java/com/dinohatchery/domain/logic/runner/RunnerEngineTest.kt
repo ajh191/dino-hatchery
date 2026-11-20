@@ -220,6 +220,35 @@ class RunnerEngineTest {
     }
 
     @Test
+    fun `공룡이 뛰면 익룡이 따라 올라왔다가 착지하면 제 높이로 돌아온다`() {
+        val e = engine()
+        val altitude = e.character.pterosaurAltitude
+        val ptero = e.placeObstacle(ObstacleKind.PTEROSAUR, e.ahead(20.0))
+        e.jump()
+        var highest = 0.0
+        e.run(0.35) {
+            // 따라오는 속도가 점프 속도보다 빨라서 늦지 않는다.
+            assertEquals(altitude + player.y, ptero.bottom, 1e-9)
+            highest = max(highest, ptero.bottom)
+        }
+        assertTrue("꼭대기까지 따라 올라왔다: $highest", highest > altitude + 1.5)
+        e.run(0.5)
+        assertTrue(e.player.isOnGround)
+        assertEquals(altitude, ptero.bottom, 1e-9)
+        assertFalse("아직 멀리 있다", e.isOver)
+    }
+
+    @Test
+    fun `익룡에게 점프하면 따라 올라와서 부딪힌다`() {
+        val e = engine()
+        val ptero = e.placeObstacle(ObstacleKind.PTEROSAUR, e.ahead(1.0))
+        e.jump()
+        e.run(1.0)
+        assertTrue(e.isOver)
+        assertEquals(ptero.id, e.crashedObstacleId)
+    }
+
+    @Test
     fun `히트박스가 그림보다 작아서 살짝 스치는 것은 봐준다`() {
         // 점프를 조금씩 늦게 해 보면서 "그림은 닿았지만 부딪히지 않은" 판이 있는지 찾는다.
         val forgiven = (0..40).any { delaySteps ->
@@ -269,13 +298,15 @@ class RunnerEngineTest {
 
     @Test
     fun `높이 떠 있는 코인은 점프해야 먹는다`() {
+        // 서 있는 공룡 머리(그림 위 + 먹는 여유)보다 코인 하나만큼 위.
+        val highY = engine().player.box.top + Size.COIN_PICKUP_MARGIN + Size.COIN_DIAMETER
         val running = engine()
-        running.placeCoin(running.ahead(2.0), Size.COIN_ARC_HIGH_Y)
+        running.placeCoin(running.ahead(2.0), highY)
         running.run(1.0)
         assertEquals(0, running.coinsCollected)
 
         val jumping = engine()
-        jumping.placeCoin(jumping.ahead(2.0), Size.COIN_ARC_HIGH_Y)
+        jumping.placeCoin(jumping.ahead(2.0), highY)
         jumping.jump()
         jumping.run(1.0)
         assertEquals(1, jumping.coinsCollected)

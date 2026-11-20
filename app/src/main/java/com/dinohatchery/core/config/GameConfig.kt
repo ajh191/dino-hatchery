@@ -228,7 +228,7 @@ object GameConfig {
         object Size {
             /**
              * 화면 가로에 보이는 땅의 최소 길이. 결정(D-209): 공룡 도트를 정수 배율로만 그리려고 화면 배율을
-             * [SPRITE_PIXELS_PER_METER] 의 정수 배로 맞춘다 → 폭 720·1080·1440px 은 딱 10m, 그 사이 폭은 10m 보다 조금 더 보인다.
+             * [SPRITE_PIXELS_PER_METER] 의 정수 배로 맞춘다 → 폭 540·1080·1350px 은 딱 10m, 그 사이 폭은 10m 보다 조금 더 보인다.
              */
             const val VIEW_WIDTH = 10.0
 
@@ -239,10 +239,10 @@ object GameConfig {
             const val PLAYER_X = 1.5
 
             /**
-             * 결정(D-208): 공룡 도트 36픽셀 = 1m (64픽셀 칸 ≈ 1.8m). 모든 공룡이 같은 배율이라 큰 공룡은 크게, 작은 공룡은 작게 보인다.
-             * 화면 10m = 도트 360픽셀 → 폭 1080px 화면은 도트 1픽셀을 3×3 화면 픽셀로 그린다.
+             * 결정(D-208 → D-219): 공룡 도트 27픽셀 = 1m (64픽셀 칸 ≈ 2.4m). 모든 공룡이 같은 배율이라 큰 공룡은 크게, 작은 공룡은 작게 보인다.
+             * 화면 10m = 도트 270픽셀 → 폭 1080px 화면은 도트 1픽셀을 4×4 화면 픽셀로 그린다(예전 36픽셀 = 1m 일 때 3×3).
              */
-            const val SPRITE_PIXELS_PER_METER = 36
+            const val SPRITE_PIXELS_PER_METER = 27
 
             /** 스프라이트 바닥줄(y=59 픽셀 줄)의 아래 경계 = 발이 땅에 닿는 선(픽셀). */
             const val SPRITE_FOOT_LINE = 60
@@ -251,18 +251,28 @@ object GameConfig {
             const val METEOR_DIAMETER = 0.8
             const val METEOR_ROLL_SPEED = 1.5
 
-            /** 쓰러진 나무: 땅 위에 가만히 있다. 점프로 피한다. */
-            const val TREE_WIDTH = 1.4
-            const val TREE_HEIGHT = 0.7
+            /**
+             * 쓰러진 나무: 땅 위에 가만히 있다. 점프로 피한다.
+             * 결정(D-219): 공룡을 키우면서 1.4 × 0.7m → 1.0 × 0.6m 로 줄였다 → 가장 긴 공룡도 점프 타이밍 여유 0.2초 이상.
+             */
+            const val TREE_WIDTH = 1.0
+            const val TREE_HEIGHT = 0.6
 
             /**
-             * 날아오는 익룡: 슬라이딩으로 피한다. 결정(D-210): 나는 높이는 공룡마다 다르다 — 숙인 히트박스 위와
+             * 날아오는 익룡: 슬라이딩으로만 피한다. 결정(D-210): 나는 높이는 공룡마다 다르다 — 숙인 히트박스 위와
              * 서 있는 히트박스 위의 한가운데에 익룡 히트박스 아래가 온다(RunnerCharacter.pterosaurAltitude).
              * → 30종 모두 "서 있으면 부딪히고 숙이면 지나간다" 가 같은 여유로 성립한다.
              */
             const val PTEROSAUR_WIDTH = 1.1
             const val PTEROSAUR_HEIGHT = 0.55
             const val PTEROSAUR_FLY_SPEED = 1.0
+
+            /**
+             * 결정(D-220): 익룡은 공룡이 뛰면 따라 오르내린다(위의 높이 + 공룡 발 높이를 향해 이 속도(m/s)까지).
+             * 점프 속도([Physics.JUMP_VELOCITY])보다 빨라서 보통 점프로는 절대 넘을 수 없다 → 30종 모두 점프하면 부딪힌다.
+             * 공중에서 아래로 쓸면(빠른 낙하 → 슬라이딩) 이보다 빨리 내려와 익룡이 늦게 따라오지만, 그건 슬라이딩으로 피한 것이다.
+             */
+            const val PTEROSAUR_FOLLOW_SPEED = 12.0
 
             const val COIN_DIAMETER = 0.45
             const val COIN_SPACING = 0.9

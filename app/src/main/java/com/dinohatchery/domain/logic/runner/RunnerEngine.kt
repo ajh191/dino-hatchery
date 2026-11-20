@@ -21,6 +21,7 @@ import kotlin.random.Random
  *   ([Runner.SLIDE_DURATION_MILLIS])는 숙인다 → 아이가 톡 눌러도 익룡 밑을 지나갈 수 있다.
  *   공중에서 누르면 빠르게 내려와 착지하자마자 숙인다.
  * - 슬라이딩 중 점프 = 일어나서 점프. 슬라이딩 버튼을 계속 누르고 있으면 착지한 뒤 다시 숙인다.
+ * - 익룡은 공룡이 뛰면 따라 오르내린다 → 점프로는 못 피하고 슬라이딩으로만 피한다(결정 D-220).
  * - 속도는 시간이 지날수록 빨라지고([Speed]), 충돌 1번이면 끝난다.
  * - 공룡 모양은 [character](도트 프레임의 불투명 픽셀 영역): 땅에서는 RUN_A ↔ RUN_B, 공중은 JUMP, 숙이면 SLIDE 프레임으로
  *   그리고 부딪힌다. 공룡 히트박스 = 그 프레임의 가운데 80%, 장애물 히트박스 = 그림보다 [Runner.HITBOX_INSET_PERCENT]% 작게.
@@ -119,7 +120,11 @@ class RunnerEngine(
         // 그릴 때 보간하도록 직전 값을 남긴다.
         prevDistance = distance
         _player.prevY = _player.y
-        for (i in _obstacles.indices) _obstacles[i].prevX = _obstacles[i].x
+        for (i in _obstacles.indices) {
+            val o = _obstacles[i]
+            o.prevX = o.x
+            o.prevBottom = o.bottom
+        }
 
         elapsedSeconds += dt
         speed = min(Speed.START + Speed.GAIN_PER_SECOND * elapsedSeconds, Speed.MAX)
@@ -130,6 +135,7 @@ class RunnerEngine(
         }
 
         updatePlayer(dt)
+        followPlayer(dt)
         advanceRunCycle(dt)
         if (autoSpawn) spawnIfDue()
         collectCoins()
@@ -176,6 +182,19 @@ class RunnerEngine(
             }
         } else if (p.slideLeft > 0.0) {
             p.slideLeft = max(0.0, p.slideLeft - dt)
+        }
+    }
+
+    /**
+     * 결정(D-220): 익룡은 공룡이 뛰면 따라 오르내린다 — 목표 높이 = 공룡에 맞춘 높이 + 공룡 발 높이,
+     * 한 스텝에 [Size.PTEROSAUR_FOLLOW_SPEED] × dt 까지. 점프 속도보다 빨라서 점프로는 넘을 수 없고 숙여야만 지나간다.
+     */
+    private fun followPlayer(dt: Double) {
+        val target = character.pterosaurAltitude + _player.y
+        val maxMove = Size.PTEROSAUR_FOLLOW_SPEED * dt
+        for (i in _obstacles.indices) {
+            val o = _obstacles[i]
+            if (o.kind.flies) o.bottom += (target - o.bottom).coerceIn(-maxMove, maxMove)
         }
     }
 

@@ -32,16 +32,13 @@
 | 확대 | 앱이 정수 배율 + 최근접(흐림 없음)으로 늘린다. 큰 그림을 따로 만들 필요 없다 |
 | 러닝 게임 | RUN_A ↔ RUN_B 로 달리고, 점프 중 JUMP, 숙이면 SLIDE. **히트박스는 그 프레임의 불투명 픽셀 영역 가운데 80%** 라서, 그림을 바꾸면 판정도 그림을 따라 바뀐다(D-212). 바닥줄 아래(y=60~63)·칸 가장자리에 떨어진 점을 찍으면 히트박스가 커지니 주의 |
 
-### 스프라이트 시트 내보내기 → 다듬기 → 교체
+### PNG 로 교체
 
-1. 디버그 빌드의 "도트 미리보기" 앱 아이콘 → [스프라이트 시트 PNG 내보내기]
-   (또는 `adb shell am start -n com.dinohatchery/.debug.DinoSpritePreviewActivity --ez export_sheets true`).
-   코드 격자 30종이 `dino_{id}.png`(384×64) 로 저장된다(D-217).
-2. `adb pull /sdcard/Android/data/com.dinohatchery/files/sprite_sheets/` 로 PC 에 꺼낸다.
-3. Aseprite 등으로 다듬는다. 위 규격(크기·칸 순서·투명 배경·안티앨리어싱 없음)을 지키고 PNG 로 저장한다.
-4. `app/src/main/res/drawable-nodpi/dino_{id}.png` 로 넣는다(같은 이름의 다른 drawable 을 두지 않는다). 코드 수정은 없다.
-5. "도트 미리보기" 에서 1×/4×/8×·실루엣·애니메이션을, 러닝 게임에서 점프·슬라이딩 판정을 확인한다.
-   내보낸 PNG 를 고치지 않고 넣으면 지금과 픽셀까지 같은 그림이 된다(`DinoSpriteSheetTest`).
+1. Aseprite 등으로 위 규격(크기·칸 순서·투명 배경·안티앨리어싱 없음)에 맞춰 그리고 PNG 로 저장한다.
+2. `app/src/main/res/drawable-nodpi/dino_{id}.png` 로 넣는다(같은 이름의 다른 drawable 을 두지 않는다). 코드 수정은 없다.
+3. 도감·부화 결과에서 그림·실루엣을, 러닝 게임에서 점프·슬라이딩 판정을 확인한다.
+
+디버그 "도트 미리보기" 화면과 그 안의 시트 PNG 내보내기 버튼은 지웠다(D-218).
 
 ### 파일 위치 · 확인
 
@@ -51,8 +48,8 @@
 | 파일 이름 | `dino_{id}.png` — `{id}` 는 `dinosaurs.json` 의 `id` (영문 소문자) |
 | 크기 | 가로 384 × 세로 64 px = 64×64 칸 6개 (위 "스프라이트 시트 규격") |
 | 실루엣 | 별도 파일 불필요(위 "배경") |
-| 교체 방법 | 위 "내보내기 → 다듬기 → 교체" 참고. 같은 이름의 다른 drawable(벡터 등)과 함께 두지 않는다 |
-| 확인 | 디버그 빌드의 "도트 미리보기" 앱 아이콘 → 1× / 4× / 8×, 컬러 / 실루엣, 6프레임, IDLE·RUN 애니메이션 |
+| 교체 방법 | 위 "PNG 로 교체" 참고. 같은 이름의 다른 drawable(벡터 등)과 함께 두지 않는다 |
+| 확인 | 앱의 도감·부화 결과·러닝 게임 화면 |
 
 현재 30종: eoraptor, coelophysis, plateosaurus, herrerasaurus, stegosaurus, archaeopteryx, compsognathus,
 kentrosaurus, dilophosaurus, allosaurus, diplodocus, mamenchisaurus, brachiosaurus, velociraptor, iguanodon,
@@ -87,7 +84,7 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 
 공룡 러닝의 장애물(운석·쓰러진 나무·익룡)·코인·하늘·언덕·땅은 Canvas 로 직접 그려서 그림 파일이 필요 없다(`RunnerDrawing.kt`).
 운석 부수기의 운석(울퉁불퉁한 돌 + 구덩이 + 균열 3단계 + 부서지는 조각)·밤하늘·별도 Canvas 로 그린다(`MeteorDrawing.kt`).
-달리는 공룡은 플레이 공룡의 도트 프레임(RUN_A/RUN_B/JUMP/SLIDE)을 정수 배율로 그린다(도트 36픽셀 = 1m, D-208·D-209).
+달리는 공룡은 플레이 공룡의 도트 프레임(RUN_A/RUN_B/JUMP/SLIDE)을 정수 배율로 그린다(도트 27픽셀 = 1m, D-208·D-209·D-219).
 장애물을 그림 파일로 바꾸고 싶으면 `RunnerDrawing.kt` 의 해당 함수만 바꾸면 된다.
 
 | 파일 | 뜻 | 쓰는 곳 |

@@ -356,9 +356,9 @@ class RunnerViewModelTest {
     fun `화면 폭이 정해지면 보이는 땅 끝 밖에서 장애물이 나온다`() = runTest {
         val vm = newViewModel()
         subscribe(vm)
-        // 1,600px: 도트 4배(144px/m) → 11.1m 보인다.
+        // 1,600px: 도트 5배(135px/m) → 11.9m 보인다.
         vm.onEvent(RunnerUiEvent.ViewSized(1_600))
-        assertEquals(1_600 / 144.0, (vm.world as RunnerEngine).viewWidth, 1e-9)
+        assertEquals(1_600 / 135.0, (vm.world as RunnerEngine).viewWidth, 1e-9)
 
         vm.onEvent(RunnerUiEvent.Jump) // 시작
         while (vm.world.obstacles.isEmpty()) vm.frames(1.0 / FPS)

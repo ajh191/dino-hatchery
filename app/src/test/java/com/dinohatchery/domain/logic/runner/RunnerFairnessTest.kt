@@ -70,6 +70,23 @@ class RunnerFairnessTest {
     }
 
     /**
+     * 결정(D-220): 익룡은 숙여야만 피한다. 미리 뛰든, 닿기 직전에 뛰든, 어느 순간에 점프해도 부딪힌다.
+     * (점프 → 착지 → 그대로 서 있기도 포함: 그때는 서 있어서 부딪힌다.)
+     */
+    @Test
+    fun `30종 모두 익룡은 언제 점프해도 부딪힌다`() {
+        characters.forEach { (id, c) ->
+            (0 until PTERO_JUMP_SEARCH_STEPS).forEach { delay ->
+                val e = engine(c)
+                val ptero = e.placeObstacle(ObstacleKind.PTEROSAUR, e.player.box.right + OBSTACLE_START_METERS)
+                e.run(2.0) { step -> if (step == delay) jump() }
+                assertTrue("$id: ${delay}스텝에 뛰었는데 익룡을 지나쳤어요", e.isOver)
+                assertEquals(id, ptero.id, e.crashedObstacleId)
+            }
+        }
+    }
+
+    /**
      * 점프 타이밍 여유: 나무·운석을 넘을 수 있는 "누르는 순간" 의 폭. 공룡 그림이 길수록 좁아지고,
      * 장애물이 가장 천천히 다가오는 시작 속도에서 가장 좁다 → 시작 속도로 잰다.
      */
@@ -120,5 +137,11 @@ class RunnerFairnessTest {
 
         /** 장애물이 공룡에 닿기까지(약 0.5초) + 넉넉히. */
         const val WINDOW_SEARCH_STEPS = 120
+
+        /**
+         * 익룡(3m 앞)이 닿기 한참 전(뛰었다 착지)부터 닿은 뒤(약 0.43초 + 공룡 길이만큼)까지 모든 스텝에서 뛰어 본다.
+         * 서 있다가 먼저 부딪혀 끝난 판에서는 점프가 무시된다.
+         */
+        const val PTERO_JUMP_SEARCH_STEPS = 120
     }
 }

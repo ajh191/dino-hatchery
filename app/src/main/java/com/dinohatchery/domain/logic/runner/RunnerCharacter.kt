@@ -53,6 +53,7 @@ class RunnerCharacter(frames: Map<RunnerPose, FrameRect>) {
      * 익룡이 나는 높이(익룡 그림 아래쪽, m). 결정(D-210): 숙인 히트박스 위와 서 있는(두 달리기 프레임 중 낮은 쪽)
      * 히트박스 위의 한가운데에 익룡 히트박스 아래가 오게 한다 → 숙이면 그 절반만큼 여유 있게 지나가고,
      * 서 있으면 그 절반만큼 확실히 부딪힌다. 공룡 키와 상관없이 30종 모두 같은 규칙이다.
+     * 공룡이 뛰면 익룡이 이 높이 + 공룡 발 높이로 따라온다(D-220, RunnerEngine) → 점프로는 넘을 수 없다.
      */
     val pterosaurAltitude: Double = run {
         val slideTop = hitbox(RunnerPose.SLIDE, 0.0, 0.0).top

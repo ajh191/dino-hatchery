@@ -54,13 +54,17 @@ enum class ObstacleKind(
 }
 
 /**
- * 장애물 하나. [x] = 왼쪽 끝. [prevX] = 직전 스텝 위치(그릴 때 보간용).
- * [bottom] = 아래쪽 높이. 땅 장애물은 0, 익룡은 플레이 공룡에 맞춘 높이(결정 D-210).
+ * 장애물 하나. [x] = 왼쪽 끝. [prevX]·[prevBottom] = 직전 스텝 위치(그릴 때 보간용).
+ * [bottom] = 아래쪽 높이. 땅 장애물은 0, 익룡은 플레이 공룡에 맞춘 높이(결정 D-210)이고 공룡이 뛰면 따라 오르내린다(D-220).
  */
-class Obstacle internal constructor(val id: Long, val kind: ObstacleKind, x: Double, val bottom: Double = 0.0) {
+class Obstacle internal constructor(val id: Long, val kind: ObstacleKind, x: Double, bottom: Double = 0.0) {
     var x: Double = x
         internal set
     var prevX: Double = x
+        internal set
+    var bottom: Double = bottom
+        internal set
+    var prevBottom: Double = bottom
         internal set
 
     val box: Box get() = Box(x, bottom, x + kind.width, bottom + kind.height)
