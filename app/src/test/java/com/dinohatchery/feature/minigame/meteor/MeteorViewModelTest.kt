@@ -9,7 +9,10 @@ import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.Reward
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
 import com.dinohatchery.domain.usecase.SettleMeteorGameUseCase
+import com.dinohatchery.testutil.FakeAbilityCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
+import com.dinohatchery.testutil.FakePlayCharacterRepository
+import com.dinohatchery.testutil.newObservePlayCharacter
 import com.dinohatchery.testutil.FakeHapticManager
 import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.FixedRandom
@@ -57,10 +60,14 @@ class MeteorViewModelTest {
             random = FixedRandom(bonusRoll),
         ),
         miniGameRecordRepository = data.miniGameRecordRepository,
+        observePlayCharacter = newObservePlayCharacter(data, FakePlayCharacterRepository()),
+        // 보너스 없는 기본 운석 부수기(15초·탭 1)를 시험한다. 보너스는 MeteorBonusViewModelTest.
+        abilityCatalog = FakeAbilityCatalogRepository(emptyMap()),
         soundManager = sound,
         hapticManager = haptic,
         clock = clock,
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
+        dinosaurCatalog = com.dinohatchery.testutil.FakeCatalogRepository(),
     )
 
     private fun TestScope.subscribe(vm: MeteorViewModel) {

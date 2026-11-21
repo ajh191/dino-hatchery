@@ -1,5 +1,6 @@
 package com.dinohatchery.feature.dex
 
+import com.dinohatchery.core.designsystem.ability.AbilitySummaryUi
 import com.dinohatchery.domain.model.CollectionProgress
 import com.dinohatchery.domain.model.Dex
 import com.dinohatchery.domain.model.DexEntry
@@ -96,11 +97,15 @@ sealed interface DexDetailUiState {
     /** 도감에 없는 id (예: 나중에 빠진 종). */
     data object NotFound : DexDetailUiState
 
-    /** 부화시킨 공룡: 모든 생태 정보를 보여 준다 (FN-DOCK-002). */
+    /**
+     * 부화시킨 공룡: 모든 생태 정보를 보여 준다 (FN-DOCK-002).
+     * @param ability "미니게임 능력" 칸(명세 12-2). 능력 정보를 읽지 못했으면 null(칸을 그리지 않는다).
+     */
     data class Discovered(
         val number: Int,
         val species: DinosaurSpecies,
         val ownedCount: Int,
+        val ability: AbilitySummaryUi? = null,
     ) : DexDetailUiState
 
     /** 미획득 공룡: 실루엣 + 시대만 힌트로 공개 (2.2 ※). 다른 정보는 들고 있지 않는다. */
@@ -111,9 +116,10 @@ sealed interface DexDetailUiState {
     ) : DexDetailUiState
 }
 
-fun DexEntry?.toDetailUiState(): DexDetailUiState = when {
+/** 결정: 미획득 공룡의 능력은 상태에 싣지도 않는다(화면은 "???" 만 그린다, 명세 12-2). */
+fun DexEntry?.toDetailUiState(ability: AbilitySummaryUi? = null): DexDetailUiState = when {
     this == null -> DexDetailUiState.NotFound
-    isDiscovered -> DexDetailUiState.Discovered(number = number, species = species, ownedCount = ownedCount)
+    isDiscovered -> DexDetailUiState.Discovered(number = number, species = species, ownedCount = ownedCount, ability = ability)
     else -> DexDetailUiState.Locked(number = number, speciesId = species.id, periodDetail = species.periodDetail)
 }
 

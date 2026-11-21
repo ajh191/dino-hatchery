@@ -17,7 +17,11 @@ object DebugMenu {
 fun NavController.navigateToDebugMenu() = Unit
 
 @Suppress("UnusedReceiverParameter", "UNUSED_PARAMETER")
-fun NavGraphBuilder.debugMenuScreen(onBackClick: () -> Unit, onPlayRunner: (speciesId: String) -> Unit) = Unit
+fun NavGraphBuilder.debugMenuScreen(
+    onBackClick: () -> Unit,
+    onPlayRunner: (speciesId: String) -> Unit,
+    onPlayMeteor: (speciesId: String) -> Unit,
+) = Unit
 
 @Suppress("UNUSED_PARAMETER")
 @Composable

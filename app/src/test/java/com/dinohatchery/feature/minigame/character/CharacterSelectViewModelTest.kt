@@ -22,6 +22,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import com.dinohatchery.core.designsystem.ability.toSummaryUi
+import com.dinohatchery.testutil.TestAssets
 
 /** 8단계: 캐릭터 선택 화면은 보유 공룡만 보여 주고, 탐험 중인 공룡은 고를 수 없다(FN-GAME-003). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,6 +39,7 @@ class CharacterSelectViewModelTest {
 
     private fun newViewModel() = CharacterSelectViewModel(
         observeRoster = newCharacterRoster(data, playCharacter),
+        abilityCatalog = com.dinohatchery.testutil.FakeAbilityCatalogRepository(),
         selectPlayCharacter = SelectPlayCharacterUseCase(newCharacterRoster(data, playCharacter), playCharacter),
         soundManager = sound,
         hapticManager = haptic,
@@ -62,6 +65,7 @@ class CharacterSelectViewModelTest {
                     grade = EggGrade.COMMON,
                     isSelected = true,
                     isOnExpedition = false,
+                    ability = com.dinohatchery.testutil.TestAssets.abilities.getValue("velociraptor").toSummaryUi(),
                 ),
             ),
             vm.cards,
@@ -122,5 +126,22 @@ class CharacterSelectViewModelTest {
 
         assertEquals(listOf("velociraptor"), vm.cards.filter { it.isSelected }.map { it.speciesId })
         assertEquals("triceratops", playCharacter.state.value) // 고른 값은 지우지 않는다
+    }
+
+    @Test
+    fun `30종 모두 카드 아래에 표대로 능력 아이콘·이름·설명·운석 보너스가 실린다`() = runTest {
+        TestAssets.abilities.keys.forEach { data.ownedDinosaurRepository.addOne(it, now = 0L) }
+        val vm = newViewModel()
+        subscribe(vm)
+
+        assertEquals(30, vm.cards.size)
+        for (card in vm.cards) {
+            val expected = TestAssets.abilities.getValue(card.speciesId)
+            val ability = card.ability!!
+            assertEquals(card.speciesId, expected.name, ability.name)
+            assertEquals(card.speciesId, expected.description, ability.description)
+            assertEquals(card.speciesId, expected.runnerAbilities.map { it.type }, ability.runnerTypes)
+            assertEquals(card.speciesId, expected.meteorBonus, ability.meteorBonus)
+        }
     }
 }

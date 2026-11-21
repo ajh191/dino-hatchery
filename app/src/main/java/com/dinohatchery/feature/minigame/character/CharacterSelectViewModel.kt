@@ -6,13 +6,15 @@ import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
 import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.sound.SoundManager
+import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.domain.model.SelectCharacterResult
 import com.dinohatchery.domain.usecase.ObserveCharacterRosterUseCase
 import com.dinohatchery.domain.usecase.SelectPlayCharacterUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -26,13 +28,19 @@ import javax.inject.Inject
 @HiltViewModel
 class CharacterSelectViewModel @Inject constructor(
     observeRoster: ObserveCharacterRosterUseCase,
+    abilityCatalog: AbilityCatalogRepository,
     private val selectPlayCharacter: SelectPlayCharacterUseCase,
     private val soundManager: SoundManager,
     private val hapticManager: HapticManager,
 ) : ViewModel() {
 
-    val uiState: StateFlow<CharacterSelectUiState> = observeRoster()
-        .map { it.toUiState() }
+    // 명세 12-2: 카드마다 능력 아이콘·이름·한 줄 설명·운석 보너스. 능력 정보(정적 json)는 한 번만 읽는다.
+    // 결정: 능력 정보를 읽지 못해도 캐릭터는 고를 수 있게 빈 정보로 이어 간다.
+    private val abilities = flow { emit(runCatching { abilityCatalog.getAll() }.getOrDefault(emptyMap())) }
+
+    val uiState: StateFlow<CharacterSelectUiState> = combine(observeRoster(), abilities) { roster, abilities ->
+        roster.toUiState(abilities)
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

@@ -28,6 +28,7 @@ class DexDetailViewModelTest {
     private fun newViewModel(speciesId: String) = DexDetailViewModel(
         speciesId = speciesId,
         observeDex = ObserveDexUseCase(FakeCatalogRepository(), data.ownedDinosaurRepository),
+        abilityCatalog = com.dinohatchery.testutil.FakeAbilityCatalogRepository(),
         soundManager = sound,
     )
 
@@ -124,5 +125,31 @@ class DexDetailViewModelTest {
         data.ownedDinosaurRepository.addOne("velociraptor", now = 0L)
 
         assertEquals(2, (vm.uiState.value as DexDetailUiState.Discovered).ownedCount)
+    }
+
+    @Test
+    fun `보유한 공룡은 미니게임 능력 칸에 이름·설명·왜 이런 능력일까가 실린다`() = runTest {
+        val vm = newViewModel("velociraptor")
+        subscribe(vm)
+        val ability = (vm.uiState.value as DexDetailUiState.Discovered).ability!!
+        assertEquals("깃털 2단 점프", ability.name)
+        assertEquals("깃털이 있는 날렵한 공룡이에요.", ability.trait)
+    }
+
+    @Test
+    fun `30종 모두 획득하면 능력이 보이고, 미획득이면 능력 정보를 들고 있지 않는다`() = runTest {
+        for (id in com.dinohatchery.testutil.TestAssets.abilities.keys) {
+            val locked = newViewModel(id)
+            subscribe(locked)
+            if (id != "velociraptor") assertTrue(id, locked.uiState.value is DexDetailUiState.Locked)
+        }
+        com.dinohatchery.testutil.TestAssets.abilities.keys.forEach { data.ownedDinosaurRepository.addOne(it, now = 0L) }
+        for ((id, expected) in com.dinohatchery.testutil.TestAssets.abilities) {
+            val vm = newViewModel(id)
+            subscribe(vm)
+            val ability = (vm.uiState.value as DexDetailUiState.Discovered).ability!!
+            assertEquals(id, expected.trait, ability.trait)
+            assertEquals(id, expected.meteorBonus, ability.meteorBonus)
+        }
     }
 }

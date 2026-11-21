@@ -50,6 +50,7 @@ class RunnerViewModelTest {
     private val sound = FakeSoundManager()
     private val haptic = FakeHapticManager()
     private val playCharacter = FakePlayCharacterRepository()
+    private val abilityTips = com.dinohatchery.testutil.FakeAbilityTipRepository()
 
     private fun newViewModel() = RunnerViewModel(
         settleRunnerGame = SettleRunnerGameUseCase(
@@ -60,6 +61,7 @@ class RunnerViewModelTest {
         observePlayCharacter = newObservePlayCharacter(data, playCharacter),
         miniGameRecordRepository = data.miniGameRecordRepository,
         abilityCatalog = FakeAbilityCatalogRepository(),
+        abilityTips = abilityTips,
         soundManager = sound,
         hapticManager = haptic,
         frameBounds = GridDinoFrameBounds,

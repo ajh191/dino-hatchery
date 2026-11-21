@@ -44,8 +44,21 @@ class RunnerSpawnerTest {
 
         assertEquals(ObstacleKind.entries.toSet(), all.map { it.kind }.toSet())
         all.filter { it.coins == CoinPattern.Arc }.forEach { assertEquals(ObstacleKind.TREE, it.kind) }
-        all.mapNotNull { it.coins as? CoinPattern.Row }.forEach {
+        all.filter { !RunnerSpawner.isEasy(it.arrivalSeconds) }.mapNotNull { it.coins as? CoinPattern.Row }.forEach {
             assertTrue(it.count in Spawn.COIN_ROW_MIN..Spawn.COIN_ROW_MAX)
+        }
+    }
+
+    @Test
+    fun `초반 20초에는 나무 아치가 아니면 늘 긴 코인 줄이 나온다`() {
+        val easy = plans(seed = 5, count = 300).filter { RunnerSpawner.isEasy(it.arrivalSeconds) }
+        assertTrue(easy.isNotEmpty())
+        easy.forEach {
+            when (val c = it.coins) {
+                CoinPattern.Arc -> assertEquals(ObstacleKind.TREE, it.kind)
+                is CoinPattern.Row -> assertTrue(c.count in Spawn.EASY_COIN_ROW_MIN..Spawn.EASY_COIN_ROW_MAX)
+                CoinPattern.None -> throw AssertionError("초반에는 코인이 늘 있어야 해요: $it")
+            }
         }
     }
 

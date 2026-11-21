@@ -232,10 +232,11 @@ class RunnerAbilityEngineTest {
     }
 
     @Test
-    fun `BONUS_ITEM 은 가끔(약 20퍼센트) 나오고, 그 능력이 없는 공룡에게는 절대 안 나온다`() {
+    fun `BONUS_ITEM 은 가끔 나오고, 그 능력이 없는 공룡에게는 절대 안 나온다`() {
         val withItem = engine(ability(BONUS_ITEM, RunnerAbilityParams(item = BonusItemKind.EGG)), random = Random(42))
         val spawned = (1..2_000).count { withItem.shouldSpawnBonusItem() }
-        assertTrue("$spawned", spawned in 300..500)
+        val expected = 2_000 * Cfg.BONUS_ITEM_CHANCE_PERCENT / 100
+        assertTrue("$spawned", spawned in expected - 100..expected + 100)
 
         val without = engine(ability(COIN_BONUS), random = Random(42))
         assertNull(without.bonusItemKind)

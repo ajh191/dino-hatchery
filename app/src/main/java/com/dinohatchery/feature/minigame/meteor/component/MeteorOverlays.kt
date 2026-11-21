@@ -43,7 +43,12 @@ import com.dinohatchery.core.designsystem.formatAmount
  * 결정: 누를 수 없는 Column 이라 터치를 막지 않는다 → 안내 위를 눌러도 아래 운석에는 영향이 없고, 운석은 늘 비어 있다.
  */
 @Composable
-fun MeteorReadyPanel(isResume: Boolean, modifier: Modifier = Modifier) {
+fun MeteorReadyPanel(
+    isResume: Boolean,
+    modifier: Modifier = Modifier,
+    timeLimitMillis: Long = GameConfig.Meteor.TIME_LIMIT_MILLIS,
+    tapsToBreak: Int = GameConfig.Meteor.DURABILITY / GameConfig.Meteor.DAMAGE_PER_TAP,
+) {
     val pulse by rememberInfiniteTransition(label = "readyPulse").animateFloat(
         initialValue = 1f,
         targetValue = PULSE_SCALE,
@@ -64,8 +69,9 @@ fun MeteorReadyPanel(isResume: Boolean, modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(
                     R.string.meteor_ready_message,
-                    formatAmount(GameConfig.Meteor.TIME_LIMIT_MILLIS / MILLIS_PER_SECOND),
-                    formatAmount(GameConfig.Meteor.DURABILITY.toLong() / GameConfig.Meteor.DAMAGE_PER_TAP),
+                    // 공룡 보너스(TIME·POWER·BITE)가 반영된 이 판의 시간·탭 수.
+                    formatAmount(timeLimitMillis / MILLIS_PER_SECOND),
+                    formatAmount(tapsToBreak.toLong()),
                 ),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,

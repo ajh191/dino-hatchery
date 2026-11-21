@@ -298,10 +298,36 @@ class RunnerAbilityIntegrationTest {
         slow.activateAbility()
         slow.run(2.0)
         assertEquals(normal.distance / 2, slow.distance, 0.1)
-        // 공룡 점프는 느려지지 않는다.
-        slow.jump()
-        slow.run(0.2)
-        assertTrue(slow.player.y > 1.0)
+    }
+
+    @Test
+    fun `느리게 - 슬로 모션이라 점프도 함께 느려지고, 점프 한 번에 넘는 땅 길이는 그대로다`() {
+        fun RunnerEngine.jumpGround(): Pair<Double, Double> {
+            jump()
+            step(dt)
+            val start = distance
+            var air = dt
+            while (!player.isOnGround) {
+                step(dt)
+                air += dt
+            }
+            return (distance - start) to air
+        }
+        val (normalGround, normalAir) = engine().jumpGround()
+        val slow = engine(ability(RunnerAbilityType.SLOW_TIME, RunnerAbilityParams(durationSeconds = 5.0, speedPercent = 50, cooldownSeconds = 20.0)))
+        slow.activateAbility()
+        slow.step(dt)
+        val (slowGround, slowAir) = slow.jumpGround()
+        assertEquals(normalAir * 2, slowAir, 0.03) // 실제 시간으로 두 배 오래 떠 있다
+        assertEquals(normalGround, slowGround, 0.1) // 넘는 땅은 같다 → 긴 공룡도 나무를 넘는다
+    }
+
+    @Test
+    fun `느리게 - 능력 시간은 실제 초로 센다`() {
+        val slow = engine(ability(RunnerAbilityType.SLOW_TIME, RunnerAbilityParams(durationSeconds = 5.0, speedPercent = 50, cooldownSeconds = 20.0)))
+        slow.activateAbility()
+        slow.run(5.1)
+        assertNull(slow.abilities.runningType)
     }
 
     @Test

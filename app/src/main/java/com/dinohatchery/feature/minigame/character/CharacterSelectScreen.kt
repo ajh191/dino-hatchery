@@ -57,7 +57,12 @@ import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
 import com.dinohatchery.core.designsystem.component.PixelFrameDefaults
 import com.dinohatchery.core.designsystem.component.PixelNotchShape
 import com.dinohatchery.core.designsystem.component.pixelFrame
+import com.dinohatchery.core.designsystem.ability.AbilitySummaryCompact
+import com.dinohatchery.core.designsystem.ability.AbilitySummaryUi
 import com.dinohatchery.core.designsystem.dino.DinoImage
+import com.dinohatchery.domain.ability.MeteorBonus
+import com.dinohatchery.domain.ability.MeteorBonusType
+import com.dinohatchery.domain.ability.RunnerAbilityType
 import com.dinohatchery.domain.model.EggGrade
 import kotlinx.serialization.Serializable
 
@@ -208,6 +213,8 @@ private fun CharacterCard(card: CharacterCardUi, onClick: () -> Unit) {
                     ),
             )
             CardName(card.name)
+            // 명세 12-2: 카드 아래 능력 아이콘 + 이름 + 한 줄 설명 + 운석 보너스 한 줄.
+            card.ability?.let { AbilitySummaryCompact(it, Modifier.fillMaxWidth()) }
         }
         when {
             card.isOnExpedition -> Badge(
@@ -275,7 +282,8 @@ private fun Badge(text: String, background: Color, iconRes: Int?, modifier: Modi
     }
 }
 
-private const val GRID_COLUMNS = 3
+/** 결정(D-228): 카드 아래 능력 설명이 아이가 읽을 만한 크기로 들어가도록 3열 → 2열. */
+private const val GRID_COLUMNS = 2
 private const val NAME_MAX_LINES = 2
 private const val AWAY_ALPHA = 0.55f
 private const val HINT_ITEM_KEY = "#character_hint"
@@ -284,11 +292,20 @@ private val BadgeIconGap = 2.dp
 
 // ─── 미리보기 (가짜 UiState) ───
 
+private val PreviewAbility = AbilitySummaryUi(
+    name = "깃털 2단 점프",
+    description = "공중에서 한 번 더 뛰어요!",
+    trait = "깃털이 있는 날렵한 공룡이에요.",
+    runnerTypes = listOf(RunnerAbilityType.DOUBLE_JUMP),
+    bonusItem = null,
+    meteorBonus = MeteorBonus(MeteorBonusType.TIME),
+)
+
 private val PreviewCards = listOf(
-    CharacterCardUi("eoraptor", "에오랍토르", "roar_eoraptor", EggGrade.COMMON, false, false),
+    CharacterCardUi("eoraptor", "에오랍토르", "roar_eoraptor", EggGrade.COMMON, false, false, PreviewAbility),
     CharacterCardUi("herrerasaurus", "헤레라사우루스", "roar_herrerasaurus", EggGrade.RARE, false, true),
     CharacterCardUi("brachiosaurus", "브라키오사우루스", "roar_brachiosaurus", EggGrade.LEGENDARY, false, false),
-    CharacterCardUi("velociraptor", "벨로키랍토르", "roar_velociraptor", EggGrade.COMMON, true, false),
+    CharacterCardUi("velociraptor", "벨로키랍토르", "roar_velociraptor", EggGrade.COMMON, true, false, PreviewAbility),
     CharacterCardUi("triceratops", "트리케라톱스", "roar_triceratops", EggGrade.RARE, false, true),
 )
 

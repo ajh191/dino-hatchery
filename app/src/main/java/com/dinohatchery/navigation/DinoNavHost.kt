@@ -78,7 +78,7 @@ fun DinoNavHost(
         collectionRewardScreen(onBackClick = { navController.navigateUp() })
         miniGameScreen(
             onOpenRunner = { navController.navigateToRunner() },
-            onOpenMeteor = navController::navigateToMeteor,
+            onOpenMeteor = { navController.navigateToMeteor() },
             onOpenCharacterSelect = navController::navigateToCharacterSelect,
         )
         // 결과 팝업의 [로비로]·시작 전 뒤로 가기·[그만하기] → 로비(미니게임 탭)로 돌아간다.
@@ -107,6 +107,7 @@ fun DinoNavHost(
         debugMenuScreen(
             onBackClick = { navController.navigateUp() },
             onPlayRunner = { speciesId -> navController.navigateToRunner(debugSpeciesId = speciesId) },
+            onPlayMeteor = { speciesId -> navController.navigateToMeteor(debugSpeciesId = speciesId) },
         )
     }
 }

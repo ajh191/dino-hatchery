@@ -40,6 +40,7 @@ import com.dinohatchery.feature.minigame.runner.component.RunnerControls
 import com.dinohatchery.feature.minigame.runner.component.RunnerCountdownOverlay
 import com.dinohatchery.feature.minigame.runner.component.RunnerGameCanvas
 import com.dinohatchery.feature.minigame.runner.component.RunnerAbilitySlot
+import com.dinohatchery.feature.minigame.runner.component.RunnerAbilityTip
 import com.dinohatchery.feature.minigame.runner.component.RunnerHudWithStatus
 import com.dinohatchery.feature.minigame.runner.component.RunnerPauseDialog
 import com.dinohatchery.feature.minigame.runner.component.RunnerReadyOverlay
@@ -203,7 +204,7 @@ fun RunnerContent(
             .align(Alignment.TopCenter)
             .padding(top = maxHeight * OVERLAY_TOP)
         when (phase) {
-            RunnerPhase.Ready -> RunnerReadyOverlay(overlayCenter)
+            RunnerPhase.Ready -> RunnerReadyOverlay(overlayCenter, tip = uiState.abilityTip())
             is RunnerPhase.Countdown -> RunnerCountdownOverlay(phase.secondsLeft, overlayCenter)
             RunnerPhase.Paused -> RunnerPauseDialog(
                 onResume = { onEvent(RunnerUiEvent.ResumeClicked) },
@@ -218,6 +219,15 @@ fun RunnerContent(
             RunnerPhase.Playing, RunnerPhase.Finishing -> Unit
         }
     }
+}
+
+/** 능력 안내 말풍선 내용(처음 그 공룡으로 할 때만). 아이콘은 버튼으로 쓰는 액티브, 없으면 첫 패시브. */
+private fun RunnerUiState.abilityTip(): RunnerAbilityTip? {
+    if (!showAbilityTip) return null
+    val hud = ability ?: return null
+    val speciesId = characterSpeciesId ?: return null
+    val icon = hud.activeType ?: hud.passiveTypes.firstOrNull() ?: return null
+    return RunnerAbilityTip(speciesId, hud.name, hud.description, icon, hud.bonusItem)
 }
 
 /** 안내 패널 위쪽 위치(화면 높이 대비). 땅([GROUND_LEVEL]) 위 하늘에 온다. */

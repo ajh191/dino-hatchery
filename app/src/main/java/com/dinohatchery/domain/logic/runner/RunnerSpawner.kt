@@ -44,7 +44,7 @@ class RunnerSpawner(private val random: Random) {
 
     private fun plan(arrivalSeconds: Double): SpawnPlan {
         val kind = pickKind()
-        return SpawnPlan(kind = kind, arrivalSeconds = arrivalSeconds, coins = pickCoins(kind))
+        return SpawnPlan(kind = kind, arrivalSeconds = arrivalSeconds, coins = pickCoins(kind, isEasy(arrivalSeconds)))
     }
 
     private fun pickKind(): ObstacleKind {
@@ -56,11 +56,16 @@ class RunnerSpawner(private val random: Random) {
         return ObstacleKind.entries.last()
     }
 
-    private fun pickCoins(kind: ObstacleKind): CoinPattern = when {
-        kind == ObstacleKind.TREE && random.nextInt(PERCENT) < Spawn.COIN_ARC_CHANCE_PERCENT -> CoinPattern.Arc
-        random.nextInt(PERCENT) < Spawn.COIN_ROW_CHANCE_PERCENT ->
-            CoinPattern.Row(random.nextInt(Spawn.COIN_ROW_MIN, Spawn.COIN_ROW_MAX + 1))
-        else -> CoinPattern.None
+    /** 초반에는 코인 줄이 늘, 더 길게 나온다(결정 D-231). 나무 위 아치는 초반·보통 모두 같은 확률. */
+    private fun pickCoins(kind: ObstacleKind, easy: Boolean): CoinPattern {
+        val rowChance = if (easy) Spawn.EASY_COIN_ROW_CHANCE_PERCENT else Spawn.COIN_ROW_CHANCE_PERCENT
+        val rowMin = if (easy) Spawn.EASY_COIN_ROW_MIN else Spawn.COIN_ROW_MIN
+        val rowMax = if (easy) Spawn.EASY_COIN_ROW_MAX else Spawn.COIN_ROW_MAX
+        return when {
+            kind == ObstacleKind.TREE && random.nextInt(PERCENT) < Spawn.COIN_ARC_CHANCE_PERCENT -> CoinPattern.Arc
+            random.nextInt(PERCENT) < rowChance -> CoinPattern.Row(random.nextInt(rowMin, rowMax + 1))
+            else -> CoinPattern.None
+        }
     }
 
     companion object {
@@ -68,9 +73,12 @@ class RunnerSpawner(private val random: Random) {
         private const val PERCENT = 100
         private const val MILLIS_PER_SECOND = 1_000.0
 
+        /** 초반(넉넉한 간격·긴 코인 줄) 안에 닿는 장애물인지. */
+        fun isEasy(arrivalSeconds: Double): Boolean = arrivalSeconds * MILLIS_PER_SECOND < Runner.EASY_PHASE_MILLIS
+
         /** 앞 장애물이 [previousArrivalSeconds] 에 닿을 때 다음 장애물까지의 간격 범위(초). */
         fun gapRange(previousArrivalSeconds: Double): ClosedFloatingPointRange<Double> =
-            if (previousArrivalSeconds * MILLIS_PER_SECOND < Runner.EASY_PHASE_MILLIS) {
+            if (isEasy(previousArrivalSeconds)) {
                 Spawn.EASY_GAP_MIN_SECONDS..Spawn.EASY_GAP_MAX_SECONDS
             } else {
                 Spawn.NORMAL_GAP_MIN_SECONDS..Spawn.NORMAL_GAP_MAX_SECONDS

@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,11 @@ import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.domain.model.CrackStage
+import com.dinohatchery.feature.minigame.meteor.component.MeteorBonusBar
 import com.dinohatchery.feature.minigame.meteor.component.MeteorFeedbackState
+import com.dinohatchery.feature.minigame.meteor.component.MeteorHelperDino
+import com.dinohatchery.feature.minigame.meteor.component.MeteorHelperState
+import com.dinohatchery.feature.minigame.meteor.component.rememberMeteorHelperState
 import com.dinohatchery.feature.minigame.meteor.component.MeteorFinishBanner
 import com.dinohatchery.feature.minigame.meteor.component.MeteorHud
 import com.dinohatchery.feature.minigame.meteor.component.MeteorPauseDialog
@@ -46,13 +51,21 @@ import com.dinohatchery.feature.minigame.result.MeteorResultDialog
 import kotlinx.coroutines.isActive
 import kotlinx.serialization.Serializable
 
-/** 3.3 운석 부수기. 탭 밖 전체 화면(하단 탭·재화바 없음, D-008). */
+/**
+ * 3.3 운석 부수기. 탭 밖 전체 화면(하단 탭·재화바 없음, D-008).
+ * @param debugSpeciesId 디버그 메뉴에서만: 보유하지 않은 공룡도 이 공룡(과 그 운석 보너스)으로 한다(러너와 같은 방식, D-223).
+ */
 @Serializable
-data object MeteorRoute
+data class MeteorRoute(val debugSpeciesId: String? = null) {
+    companion object {
+        /** SavedStateHandle 에 들어 있는 [debugSpeciesId] 의 키(속성 이름). */
+        const val DEBUG_SPECIES_ID_KEY = "debugSpeciesId"
+    }
+}
 
 /** [시작하기] 를 연타해도 게임 화면이 두 겹 쌓이지 않는다. */
-fun NavController.navigateToMeteor() {
-    navigate(MeteorRoute) { launchSingleTop = true }
+fun NavController.navigateToMeteor(debugSpeciesId: String? = null) {
+    navigate(MeteorRoute(debugSpeciesId)) { launchSingleTop = true }
 }
 
 fun NavGraphBuilder.meteorScreen(onExit: () -> Unit) {
@@ -67,6 +80,7 @@ fun MeteorScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val frameTick = remember { mutableLongStateOf(0L) }
     val feedbackState = rememberMeteorFeedbackState(key = uiState.runId)
+    val helperState = rememberMeteorHelperState(key = uiState.runId)
 
     // 게임 루프(Compose withFrameNanos): 하는 동안에만 돌며 시간을 반영하고 시간 막대를 다시 그린다.
     val isPlaying = uiState.phase == MeteorScreenPhase.Playing
@@ -87,6 +101,7 @@ fun MeteorScreen(
                     is MeteorEffect.Hit -> feedbackState.onHit(effect.x, effect.y, effect.strong)
                     MeteorEffect.Broken -> feedbackState.onBroken()
                     MeteorEffect.TimeUp -> feedbackState.onTimeUp()
+                    is MeteorEffect.HelperHit -> helperState.onHelperHit(feedbackState, effect.strong)
                 }
             }
         }
@@ -109,6 +124,7 @@ fun MeteorScreen(
     MeteorContent(
         uiState = uiState,
         feedbackState = feedbackState,
+        helperState = helperState,
         timeFraction = { viewModel.timeFraction },
         frameTick = { frameTick.longValue },
         onEvent = viewModel::onEvent,
@@ -129,6 +145,7 @@ fun MeteorContent(
     onEvent: (MeteorUiEvent) -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
+    helperState: MeteorHelperState = rememberMeteorHelperState(key = uiState.runId),
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         MeteorSky(Modifier.fillMaxSize())
@@ -146,6 +163,12 @@ fun MeteorContent(
                 canPause = uiState.canPause,
                 onPause = { onEvent(MeteorUiEvent.PauseClicked) },
             )
+            // 함께하는 공룡과 운석 보너스(명세 12-2·12-4).
+            val speciesId = uiState.characterSpeciesId
+            val name = uiState.characterName
+            if (speciesId != null && name != null) {
+                MeteorBonusBar(speciesId = speciesId, name = name, bonus = uiState.meteorBonus)
+            }
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -165,7 +188,17 @@ fun MeteorContent(
                         onTap = { x, y -> onEvent(MeteorUiEvent.MeteorTapped(x, y)) },
                         modifier = Modifier
                             .fillMaxWidth(METEOR_WIDTH_FRACTION)
-                            .aspectRatio(1f),
+                            .aspectRatio(1f)
+                            .onSizeChanged { helperState.meteorSize = it },
+                    )
+                }
+                // HELPER: 운석 왼쪽 아래에서 1초마다 공룡이 함께 두드린다.
+                if (uiState.hasHelper && speciesId != null && name != null) {
+                    MeteorHelperDino(
+                        speciesId = speciesId,
+                        name = name,
+                        state = helperState,
+                        modifier = Modifier.align(Alignment.BottomStart),
                     )
                 }
             }
@@ -178,7 +211,11 @@ fun MeteorContent(
                 contentAlignment = Alignment.Center,
             ) {
                 when (val phase = uiState.phase) {
-                    is MeteorScreenPhase.Ready -> MeteorReadyPanel(isResume = phase.isResume)
+                    is MeteorScreenPhase.Ready -> MeteorReadyPanel(
+                        isResume = phase.isResume,
+                        timeLimitMillis = uiState.timeLimitMillis,
+                        tapsToBreak = uiState.tapsToBreak,
+                    )
                     is MeteorScreenPhase.Finishing -> MeteorFinishBanner(broken = phase.broken)
                     else -> Unit
                 }

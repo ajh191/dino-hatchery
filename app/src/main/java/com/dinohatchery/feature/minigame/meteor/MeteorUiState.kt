@@ -1,6 +1,7 @@
 package com.dinohatchery.feature.minigame.meteor
 
 import com.dinohatchery.core.config.GameConfig
+import com.dinohatchery.domain.ability.MeteorBonus
 import com.dinohatchery.domain.model.CrackStage
 import com.dinohatchery.domain.model.MeteorRunResult
 import com.dinohatchery.domain.model.MeteorSettlement
@@ -46,7 +47,19 @@ data class MeteorUiState(
     val isTimerWarning: Boolean = false,
     /** 가장 빨리 부순 시간(ms). null 이면 아직 부순 적 없음. */
     val bestClearMillis: Long? = null,
+    /** 함께하는 플레이 공룡(명세 12-2). 불러오기 전에는 null. */
+    val characterSpeciesId: String? = null,
+    val characterName: String? = null,
+    /** 그 공룡의 운석 보너스(명세 12-4). 능력 정보가 없으면 null. */
+    val meteorBonus: MeteorBonus? = null,
+    /** 이 판의 제한 시간(TIME 보너스면 더 길다). 시작 안내 문구에 쓴다. */
+    val timeLimitMillis: Long = GameConfig.Meteor.TIME_LIMIT_MILLIS,
+    /** 혼자 두드려 부수는 데 필요한 탭 수(POWER·BITE 면 더 적다). 시작 안내 문구에 쓴다. */
+    val tapsToBreak: Int = GameConfig.Meteor.DURABILITY / GameConfig.Meteor.DAMAGE_PER_TAP,
 ) {
+    /** 공룡이 1초마다 함께 두드려 주는 보너스(HELPER)라 운석 옆에 공룡을 그린다. */
+    val hasHelper: Boolean get() = meteorBonus?.type == com.dinohatchery.domain.ability.MeteorBonusType.HELPER
+
     /** 운석을 두드릴 수 있을 때. */
     val canTap: Boolean get() = phase is MeteorScreenPhase.Ready || phase == MeteorScreenPhase.Playing
 
@@ -90,4 +103,7 @@ sealed interface MeteorEffect {
 
     /** 시간이 다 됐다 → 운석이 도리도리 흔들린다. */
     data object TimeUp : MeteorEffect
+
+    /** HELPER: 공룡이 대신 한 번 두드렸다 → 공룡이 폴짝 + 운석 아래쪽이 맞는다. [strong] 이면 균열 단계가 바뀌었다. */
+    data class HelperHit(val strong: Boolean) : MeteorEffect
 }

@@ -41,6 +41,7 @@ class RunnerAbilityViewModelTest {
 
     private val data = FakeGameData().seedNewUser() // 벨로키랍토르만 보유
     private val sound = FakeSoundManager()
+    private val abilityTips = com.dinohatchery.testutil.FakeAbilityTipRepository()
 
     /** [debugSpeciesId] 를 주면 디버그 메뉴에서 그 공룡을 고른 것과 같다. */
     private fun newViewModel(debugSpeciesId: String? = null) = RunnerViewModel(
@@ -52,6 +53,7 @@ class RunnerAbilityViewModelTest {
         observePlayCharacter = newObservePlayCharacter(data, FakePlayCharacterRepository()),
         miniGameRecordRepository = data.miniGameRecordRepository,
         abilityCatalog = FakeAbilityCatalogRepository(),
+        abilityTips = abilityTips,
         soundManager = sound,
         hapticManager = FakeHapticManager(),
         frameBounds = GridDinoFrameBounds,
@@ -199,6 +201,35 @@ class RunnerAbilityViewModelTest {
         val result = vm.state.phase as RunnerPhase.Result
         assertEquals(1.5, result.run.distanceRewardScale, 0.0)
         assertEquals(RunnerRewardCalculator.calculate(result.run), result.settlement!!.reward)
+    }
+
+    @Test
+    fun `처음 그 공룡으로 할 때만 시작 전에 능력 안내가 보이고, 시작하면 본 것으로 남는다`() = runTest {
+        val vm = newViewModel(debugSpeciesId = "stegosaurus")
+        subscribe(vm)
+        assertTrue(vm.state.showAbilityTip)
+        assertEquals("꼬리 가시로 앞 장애물을 쳐 내요!", vm.state.ability?.description)
+
+        vm.onEvent(RunnerUiEvent.Jump) // 시작
+        vm.frames(0.1)
+        assertFalse(vm.state.showAbilityTip)
+        assertEquals(setOf("stegosaurus"), abilityTips.state.value)
+
+        // 다시 들어와도(새 화면) 이 공룡은 안내하지 않는다. 다른 공룡은 안내한다.
+        val again = newViewModel(debugSpeciesId = "stegosaurus")
+        subscribe(again)
+        assertFalse(again.state.showAbilityTip)
+        val other = newViewModel(debugSpeciesId = "ankylosaurus")
+        subscribe(other)
+        assertTrue(other.state.showAbilityTip)
+    }
+
+    @Test
+    fun `안내를 보기만 하고 나가면 다음에 또 안내한다`() = runTest {
+        val vm = newViewModel(debugSpeciesId = "triceratops")
+        subscribe(vm)
+        assertTrue(vm.state.showAbilityTip)
+        assertTrue(abilityTips.state.value.isEmpty())
     }
 
     private companion object {

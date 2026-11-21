@@ -37,7 +37,19 @@ import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.ability.AbilityIcon
 import com.dinohatchery.core.designsystem.component.DinoBackTopBar
+import com.dinohatchery.core.designsystem.dino.DinoFrameBoundsSource
 import com.dinohatchery.core.designsystem.dino.DinoImage
+import com.dinohatchery.domain.logic.runner.RunnerCharacter
+import com.dinohatchery.domain.logic.runner.sim.BalanceReport
+import com.dinohatchery.domain.logic.runner.sim.RunnerBalanceSimulator
+import com.dinohatchery.feature.minigame.runner.runnerCharacter
+import androidx.compose.material3.Button
+import androidx.compose.ui.text.font.FontFamily
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.domain.ability.DinoAbilities
@@ -71,8 +83,14 @@ fun NavController.navigateToDebugMenu() {
 }
 
 /** @param onPlayRunner 고른 공룡 id 로 러닝 게임을 연다. */
-fun NavGraphBuilder.debugMenuScreen(onBackClick: () -> Unit, onPlayRunner: (speciesId: String) -> Unit) {
-    composable<DebugMenuRoute> { DebugMenuScreen(onBackClick = onBackClick, onPlayRunner = onPlayRunner) }
+fun NavGraphBuilder.debugMenuScreen(
+    onBackClick: () -> Unit,
+    onPlayRunner: (speciesId: String) -> Unit,
+    onPlayMeteor: (speciesId: String) -> Unit,
+) {
+    composable<DebugMenuRoute> {
+        DebugMenuScreen(onBackClick = onBackClick, onPlayRunner = onPlayRunner, onPlayMeteor = onPlayMeteor)
+    }
 }
 
 /** 설정 화면에 붙는 디버그 메뉴 입구. */
@@ -88,9 +106,29 @@ data class DebugDinoRow(val species: DinosaurSpecies, val abilities: DinoAbiliti
 
 @HiltViewModel
 class DebugMenuViewModel @Inject constructor(
-    dinosaurCatalog: DinosaurCatalogRepository,
-    abilityCatalog: AbilityCatalogRepository,
+    private val dinosaurCatalog: DinosaurCatalogRepository,
+    private val abilityCatalog: AbilityCatalogRepository,
+    private val frameBounds: DinoFrameBoundsSource,
 ) : ViewModel() {
+    /** 밸런스 시뮬레이터 결과 표(마크다운). null = 아직 안 돌림, "" = 도는 중. */
+    private val _simulation = MutableStateFlow<String?>(null)
+    val simulation: StateFlow<String?> = _simulation.asStateFlow()
+
+    /** 결정(D-230): 30종 × 여러 판 자동 플레이라 수십 초 걸린다 → 백그라운드에서 돌리고 표만 보여 준다. */
+    fun runSimulation() {
+        if (_simulation.value == "") return
+        _simulation.value = ""
+        viewModelScope.launch {
+            val names = dinosaurCatalog.getAll().associate { it.id to it.nameKo }
+            val abilities = abilityCatalog.getAll()
+            val report: BalanceReport = withContext(Dispatchers.Default) {
+                RunnerBalanceSimulator(characterOf = { frameBounds.runnerCharacter(it) ?: RunnerCharacter.Fallback })
+                    .simulateAll(abilities)
+            }
+            _simulation.value = report.table(names)
+        }
+    }
+
     val rows: StateFlow<List<DebugDinoRow>> = flow {
         val abilities = abilityCatalog.getAll()
         emit(dinosaurCatalog.getAll().map { DebugDinoRow(it, abilities[it.id]) })
@@ -105,14 +143,30 @@ class DebugMenuViewModel @Inject constructor(
 private fun DebugMenuScreen(
     onBackClick: () -> Unit,
     onPlayRunner: (String) -> Unit,
+    onPlayMeteor: (String) -> Unit,
     viewModel: DebugMenuViewModel = hiltViewModel(),
 ) {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
-    DebugMenuContent(rows = rows, onBackClick = onBackClick, onPlayRunner = onPlayRunner)
+    val simulation by viewModel.simulation.collectAsStateWithLifecycle()
+    DebugMenuContent(
+        rows = rows,
+        onBackClick = onBackClick,
+        onPlayRunner = onPlayRunner,
+        onPlayMeteor = onPlayMeteor,
+        simulation = simulation,
+        onRunSimulation = viewModel::runSimulation,
+    )
 }
 
 @Composable
-private fun DebugMenuContent(rows: List<DebugDinoRow>, onBackClick: () -> Unit, onPlayRunner: (String) -> Unit) {
+private fun DebugMenuContent(
+    rows: List<DebugDinoRow>,
+    onBackClick: () -> Unit,
+    onPlayRunner: (String) -> Unit,
+    onPlayMeteor: (String) -> Unit = {},
+    simulation: String? = null,
+    onRunSimulation: () -> Unit = {},
+) {
     Scaffold(
         topBar = { DinoBackTopBar(title = stringResource(R.string.debug_menu_title), onBackClick = onBackClick) },
         containerColor = MaterialTheme.colorScheme.background,
@@ -125,6 +179,29 @@ private fun DebugMenuContent(rows: List<DebugDinoRow>, onBackClick: () -> Unit, 
             verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
         ) {
             item {
+                Text(stringResource(R.string.debug_sim_section), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    stringResource(R.string.debug_sim_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = onRunSimulation,
+                    enabled = simulation != "",
+                    modifier = Modifier.fillMaxWidth().heightIn(min = DinoDimens.MinTouchTarget).testTag(DEBUG_SIM_BUTTON_TAG),
+                ) {
+                    Text(stringResource(if (simulation == "") R.string.debug_sim_running else R.string.debug_sim_run))
+                }
+                if (!simulation.isNullOrEmpty()) {
+                    Text(
+                        text = simulation,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag(DEBUG_SIM_RESULT_TAG),
+                    )
+                }
+            }
+            item {
                 Text(stringResource(R.string.debug_runner_section), style = MaterialTheme.typography.titleLarge)
                 Text(
                     stringResource(R.string.debug_runner_hint),
@@ -132,19 +209,21 @@ private fun DebugMenuContent(rows: List<DebugDinoRow>, onBackClick: () -> Unit, 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(rows, key = { it.species.id }) { row -> DebugDinoCard(row, onClick = { onPlayRunner(row.species.id) }) }
+            items(rows, key = { it.species.id }) { row ->
+                DebugDinoCard(row, onRunner = { onPlayRunner(row.species.id) }, onMeteor = { onPlayMeteor(row.species.id) })
+            }
         }
     }
 }
 
 @Composable
-private fun DebugDinoCard(row: DebugDinoRow, onClick: () -> Unit) {
+private fun DebugDinoCard(row: DebugDinoRow, onRunner: () -> Unit, onMeteor: () -> Unit) {
     val a = row.abilities
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .testTag(DEBUG_DINO_TAG_PREFIX + row.species.id)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onRunner),
     ) {
         Row(
             modifier = Modifier.padding(DinoDimens.SpaceS),
@@ -170,6 +249,16 @@ private fun DebugDinoCard(row: DebugDinoRow, onClick: () -> Unit) {
                 AbilityIcon(ability.type, Modifier.size(IconSize), bonusItem = ability.params.item)
             }
         }
+        Row(
+            modifier = Modifier.padding(horizontal = DinoDimens.SpaceS).padding(bottom = DinoDimens.SpaceS),
+            horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
+        ) {
+            OutlinedButton(onClick = onRunner, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.debug_play_runner)) }
+            OutlinedButton(
+                onClick = onMeteor,
+                modifier = Modifier.weight(1f).testTag(DEBUG_METEOR_TAG_PREFIX + row.species.id),
+            ) { Text(stringResource(R.string.debug_play_meteor)) }
+        }
     }
 }
 
@@ -193,6 +282,9 @@ private fun RunnerAbility.debugLabel(): String {
 private fun MeteorBonus.debugLabel(): String = if (legendary) "${type.name}★" else type.name
 
 const val DEBUG_DINO_TAG_PREFIX = "debug_dino_"
+const val DEBUG_SIM_BUTTON_TAG = "debug_sim_button"
+const val DEBUG_METEOR_TAG_PREFIX = "debug_meteor_"
+const val DEBUG_SIM_RESULT_TAG = "debug_sim_result"
 private val DinoSize = 56.dp
 private val IconSize = 28.dp
 

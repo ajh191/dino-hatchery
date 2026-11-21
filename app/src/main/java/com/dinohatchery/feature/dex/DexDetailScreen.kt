@@ -51,6 +51,8 @@ import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.Period
 import com.dinohatchery.feature.dex.component.DexFactItem
 import com.dinohatchery.feature.dex.component.DexInfoCard
+import com.dinohatchery.feature.dex.component.DexAbilityCard
+import com.dinohatchery.feature.dex.component.DexAbilityLockedCard
 import com.dinohatchery.feature.dex.component.DexInfoRow
 import com.dinohatchery.feature.dex.component.DinosaurStage
 
@@ -150,6 +152,8 @@ private fun DiscoveredDetail(
                 species.facts.forEach { DexFactItem(fact = it) }
             }
         }
+        // 명세 12-2: 미니게임 능력 칸(능력 이름·설명·운석 보너스·왜 이런 능력일까?).
+        state.ability?.let { DexAbilityCard(it) }
         ImaginedColorNotice()
     }
 }
@@ -197,6 +201,7 @@ private fun LockedDetail(
                 value = state.periodDetail,
             )
         }
+        DexAbilityLockedCard()
         LockedMessage()
     }
 }

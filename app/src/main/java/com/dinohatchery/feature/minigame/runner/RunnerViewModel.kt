@@ -12,6 +12,7 @@ import com.dinohatchery.core.haptic.HapticType
 import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.AbilityCatalogRepository
+import com.dinohatchery.data.repository.AbilityTipRepository
 import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.domain.ability.DinoAbilities
 import com.dinohatchery.domain.ability.RunnerAbilityEngine
@@ -65,6 +66,7 @@ class RunnerViewModel @Inject constructor(
     observePlayCharacter: ObservePlayCharacterUseCase,
     miniGameRecordRepository: MiniGameRecordRepository,
     private val abilityCatalog: AbilityCatalogRepository,
+    private val abilityTips: AbilityTipRepository,
     private val soundManager: SoundManager,
     private val hapticManager: HapticManager,
     private val frameBounds: DinoFrameBoundsSource,
@@ -78,6 +80,9 @@ class RunnerViewModel @Inject constructor(
 
     /** 플레이 공룡 능력. 불러오기 전에는 능력 없음. */
     private var abilities: DinoAbilities? = null
+
+    /** 지금 플레이 공룡 id(안내 말풍선을 봤다고 남길 때). */
+    private var currentSpeciesId: String? = null
 
     /** 화면에 보이는 땅 길이(m). 화면 폭을 알기 전에는 기본 10m. */
     private var viewWidth: Double = GameConfig.Runner.Size.VIEW_WIDTH
@@ -116,7 +121,8 @@ class RunnerViewModel @Inject constructor(
         session,
         speciesId,
         miniGameRecordRepository.bestScore(MiniGameType.RUNNER),
-    ) { s, characterId, best ->
+        abilityTips.seenSpeciesIds,
+    ) { s, characterId, best, seenTips ->
         RunnerUiState(
             phase = s.phase,
             runId = s.runId,
@@ -129,6 +135,9 @@ class RunnerViewModel @Inject constructor(
             abilityRunning = s.abilityRunning,
             shields = s.shields,
             revives = s.revives,
+            // 명세 12-2: 그 공룡으로 처음 할 때 한 번만, 시작 전에.
+            showAbilityTip = s.phase == RunnerPhase.Ready && s.ability != null &&
+                characterId != null && characterId !in seenTips,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -148,12 +157,14 @@ class RunnerViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             speciesId.distinctUntilChanged().collect { id ->
+                currentSpeciesId = id
                 character = id?.let { frameBounds.runnerCharacter(it) } ?: RunnerCharacter.Fallback
                 engine.character = character
                 abilities = id?.let { runCatching { abilityCatalog.get(it) }.getOrNull() }
                 val hud = abilities?.let {
                     RunnerAbilityHud(
                         name = it.name,
+                        description = it.description,
                         activeType = it.activeAbility?.type,
                         passiveTypes = it.passiveAbilities.map { a -> a.type },
                         bonusItem = it.runnerAbilities.firstNotNullOfOrNull { a -> a.params.item },
@@ -211,6 +222,8 @@ class RunnerViewModel @Inject constructor(
     }
 
     private fun startRun() {
+        // 안내를 본 채로 시작했다 → 이 공룡은 다음부터 안내하지 않는다.
+        if (uiState.value.showAbilityTip) currentSpeciesId?.let { id -> viewModelScope.launch { abilityTips.markSeen(id) } }
         timestep.reset()
         engine.resume()
         setPhase(RunnerPhase.Playing)

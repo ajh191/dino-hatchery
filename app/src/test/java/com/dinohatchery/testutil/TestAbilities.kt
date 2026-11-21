@@ -33,3 +33,13 @@ class FakeAbilityCatalogRepository(
 
     override suspend fun get(speciesId: String): DinoAbilities? = abilities[speciesId]
 }
+
+/** 능력 안내를 본 기록 가짜(메모리). */
+class FakeAbilityTipRepository(initial: Set<String> = emptySet()) : com.dinohatchery.data.repository.AbilityTipRepository {
+    val state = kotlinx.coroutines.flow.MutableStateFlow(initial)
+    override val seenSpeciesIds: kotlinx.coroutines.flow.Flow<Set<String>> = state
+
+    override suspend fun markSeen(speciesId: String) {
+        state.value = state.value + speciesId
+    }
+}

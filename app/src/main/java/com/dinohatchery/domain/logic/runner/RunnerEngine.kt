@@ -41,8 +41,8 @@ import kotlin.random.Random
  * 특수 능력(명세 12절): 이 엔진은 능력 종류를 모른다. [abilities] 에게 묻고(점프 높이·히트박스·게임 속도·코인 배율 …),
  * 충돌하면 [RunnerAbilityEngine.onCollision] 의 답(통과·부수기·보호막·부활·게임 오버)대로, 능력 버튼은
  * [AbilityAction](앞 장애물 쳐 내기·화면 정리·코인)대로 처리한다. 능력이 없으면 예전 그대로 충돌 1번 = 게임 오버.
- * 결정(D-222): SLOW_TIME 은 월드(땅·장애물·속도 증가·장애물 배치 시계)만 늦춘다. 공룡 점프·슬라이딩·익룡 따라오기와
- * 능력의 지속시간·쿨타임은 실제 시간으로 흐른다.
+ * 결정(D-222 → D-231): SLOW_TIME 은 판 전체를 슬로 모션으로 늦춘다(땅·장애물·속도 증가·장애물 배치 시계·공룡 점프·슬라이딩·익룡·자석).
+ * 능력의 지속시간·쿨타임·연출만 실제 시간으로 흐른다. (예전처럼 월드만 늦추면 점프가 덮는 땅이 반으로 줄어 긴 공룡이 나무를 못 넘었다.)
  *
  * @param autoSpawn false 면 장애물·코인을 스스로 놓지 않는다(테스트에서 직접 놓을 때).
  * @param character 플레이 공룡 모양. 판 중간에 바꿔도 되지만(그림을 늦게 불러온 경우) 보통은 시작 전에 정해진다.
@@ -88,6 +88,9 @@ class RunnerEngine(
     override val distanceMeters: Int get() = floor(distance).toInt()
 
     override val abilities: RunnerAbilityView get() = abilityEngine
+
+    /** 지금 게임 속도 배율(SLOW_TIME 이면 1 보다 작다). 자동 플레이어(시뮬레이터)가 읽는다. */
+    val gameSpeedScale: Double get() = abilityEngine.gameSpeedScale()
 
     /** 정산용: 거리 보상 배율(DISTANCE_BONUS). */
     val distanceRewardScale: Double get() = abilityEngine.distanceRewardScale()
@@ -190,13 +193,13 @@ class RunnerEngine(
         elapsedSeconds += worldDt
         speed = min(Speed.START + Speed.GAIN_PER_SECOND * elapsedSeconds, Speed.MAX)
         distance += speed * worldDt
-        moveObstacles(dt, worldDt)
+        moveObstacles(worldDt, worldDt)
 
-        updatePlayer(dt)
-        followPlayer(dt)
-        advanceRunCycle(dt)
+        updatePlayer(worldDt)
+        followPlayer(worldDt)
+        advanceRunCycle(worldDt)
         if (autoSpawn) spawnIfDue()
-        pullCoins(dt, worldDt)
+        pullCoins(worldDt, worldDt)
         collectCoins()
         collectBonusItems()
         checkCollisions()

@@ -3,7 +3,13 @@
 <resources>
     <string name="debug_menu_entry">디버그 메뉴</string>
     <string name="debug_menu_title">디버그 메뉴</string>
-    <string name="debug_runner_section">공룡 러닝 능력 시험</string>
-    <string name="debug_runner_hint">공룡을 누르면 그 공룡으로 러닝 게임을 시작해요. 보유하지 않은 공룡도 돼요(보상은 그대로 받아요).</string>
+    <string name="debug_runner_section">공룡 능력 시험</string>
+    <string name="debug_runner_hint">공룡을 골라 그 공룡으로 러닝 게임이나 운석 부수기를 시작해요. 보유하지 않은 공룡도 돼요(보상은 그대로 받아요).</string>
+    <string name="debug_play_runner">러닝</string>
+    <string name="debug_play_meteor">운석</string>
     <string name="debug_no_ability">능력 정보가 없어요</string>
+    <string name="debug_sim_section">러닝 밸런스 시뮬레이터</string>
+    <string name="debug_sim_hint">30종이 같은 장애물 순서·같은 시드로 자동 플레이해요. 평균 거리·평균 골드를 표로 보여 줘요(수십 초 걸려요).</string>
+    <string name="debug_sim_run">시뮬레이터 돌리기</string>
+    <string name="debug_sim_running">돌리는 중…</string>
 </resources>

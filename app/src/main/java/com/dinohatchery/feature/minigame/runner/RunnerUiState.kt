@@ -35,6 +35,8 @@ sealed interface RunnerPhase {
  */
 data class RunnerAbilityHud(
     val name: String,
+    /** 아이가 읽는 한 줄 설명(처음 플레이할 때의 안내 말풍선). */
+    val description: String = "",
     val activeType: RunnerAbilityType?,
     val passiveTypes: List<RunnerAbilityType>,
     /** BONUS_ITEM 공룡의 특별 아이템(아이콘을 나뭇잎·알로 그린다). */
@@ -62,6 +64,8 @@ data class RunnerUiState(
     /** 왼쪽 위에 아이콘 개수로 보여 주는 남은 보호막·부활 수. */
     val shields: Int = 0,
     val revives: Int = 0,
+    /** 이 공룡으로 처음 플레이할 때 한 번만 보이는 능력 안내 말풍선(명세 12-2). 시작 전에만 true. */
+    val showAbilityTip: Boolean = false,
 ) {
     /** 일시정지 버튼을 보여 줄 때. */
     val canPause: Boolean get() = phase == RunnerPhase.Playing || phase is RunnerPhase.Countdown

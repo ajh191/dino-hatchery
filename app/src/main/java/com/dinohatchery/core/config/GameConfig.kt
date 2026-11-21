@@ -212,7 +212,15 @@ object GameConfig {
             const val TREE_WEIGHT = 35
             const val PTEROSAUR_WEIGHT = 30
 
-            /** 장애물 뒤 땅 위에 코인 줄을 놓을 확률(%)과 개수. */
+            /**
+             * 결정(D-231 밸런스): 초반([EASY_PHASE_MILLIS]) 장애물 뒤에는 늘 코인 줄을 길게 놓는다 → 금방 끝난 판도 코인을 꽤 모은다.
+             * 오래 버티는 능력(보호막·부활·땅굴)과 그렇지 않은 공룡의 골드 차이를 줄이고, 아이가 짧게 놀아도 선물이 넉넉하다.
+             */
+            const val EASY_COIN_ROW_CHANCE_PERCENT = 100
+            const val EASY_COIN_ROW_MIN = 5
+            const val EASY_COIN_ROW_MAX = 6
+
+            /** 장애물 뒤 땅 위에 코인 줄을 놓을 확률(%)과 개수(초반이 지난 뒤). */
             const val COIN_ROW_CHANCE_PERCENT = 50
             const val COIN_ROW_MIN = 3
             const val COIN_ROW_MAX = 5
@@ -356,8 +364,8 @@ object GameConfig {
             /** START_SHIELD: 시작할 때 보호막 개수(보호막 1개 = 충돌 1번 막고 사라짐). */
             const val START_SHIELD_COUNT = 1
 
-            /** 결정(D-221): 보호막을 가질 수 있는 최대 개수(나뭇잎으로 늘어날 때도). */
-            const val MAX_SHIELDS = 3
+            /** 결정(D-221 → D-231 밸런스): 보호막을 가질 수 있는 최대 개수(나뭇잎으로 늘어날 때도). 3 → 2. */
+            const val MAX_SHIELDS = 2
 
             /** REVIVE: 게임 오버가 될 충돌을 무시하는 횟수. */
             const val REVIVE_COUNT = 1
@@ -392,8 +400,11 @@ object GameConfig {
             /** BONUS_ITEM 알: 골드 +N (코인이 아니라 정산 때 바로 골드). */
             const val BONUS_EGG_GOLD = 20L
 
-            /** 결정(D-221): 장애물이 하나 나올 때마다 특별 아이템이 함께 나올 확률(%). 그 장애물 뒤 코인 줄 대신 놓인다. */
-            const val BONUS_ITEM_CHANCE_PERCENT = 20
+            /**
+             * 결정(D-221 → D-231 밸런스): 장애물이 하나 나올 때마다 특별 아이템이 함께 나올 확률(%).
+             * 그 장애물 뒤 코인 줄 대신 놓인다. 20 → 10 (나뭇잎 보호막이 계속 쌓여 플라테오사우루스가 너무 오래 달렸다).
+             */
+            const val BONUS_ITEM_CHANCE_PERCENT = 10
 
             /** WARNING: 다음 장애물이 화면에 나오기 이만큼 전에 화면 오른쪽에 느낌표. */
             const val WARNING_LEAD_SECONDS = 1.0
@@ -421,7 +432,7 @@ object GameConfig {
             const val MAGNET_RADIUS = 5.0
             const val MAGNET_PULL_SPEED = 14.0
 
-            /** SLOW_TIME: N초 동안 게임 속도를 N% 로 늦춘다(공룡의 점프·슬라이딩은 그대로). */
+            /** SLOW_TIME: N초 동안 게임 전체를 N% 속도의 슬로 모션으로(공룡 점프도 함께 느려진다, D-231). 시간은 실제 초. */
             const val SLOW_TIME_DURATION_SECONDS = 5.0
             const val SLOW_TIME_SPEED_PERCENT = 50
             const val SLOW_TIME_COOLDOWN_SECONDS = 20.0
@@ -429,7 +440,8 @@ object GameConfig {
             /** DIG: 땅속으로 숨어 모든 장애물 통과, 끝날 때 보물 코인. */
             const val DIG_DURATION_SECONDS = 3.0
             const val DIG_COOLDOWN_SECONDS = 15.0
-            const val DIG_TREASURE_COINS = 10
+            /** 결정(D-231 밸런스): 명세 기본 10 → 5. 3초 무적 + 보물이 15초마다라 코리아노사우루스가 코인을 너무 많이 모았다. */
+            const val DIG_TREASURE_COINS = 5
 
             /** CLEAR_SCREEN: 화면 안의 장애물이 날아가고 코인으로 바뀐다(장애물 하나 = 코인 하나). */
             const val CLEAR_SCREEN_COOLDOWN_SECONDS = 25.0
@@ -437,6 +449,32 @@ object GameConfig {
             /** TIMED_SHIELD: N초 동안 보호막(부딪힌 장애물은 날아간다, 개수는 줄지 않는다). */
             const val TIMED_SHIELD_DURATION_SECONDS = 5.0
             const val TIMED_SHIELD_COOLDOWN_SECONDS = 20.0
+        }
+
+        /**
+         * 결정(D-230): 밸런스 점검용 러닝 시뮬레이터(RunnerBalanceSimulator)의 자동 플레이어 설정. 게임 규칙이 아니라
+         * "아이가 어떻게 노는지" 의 가정이다. 모든 공룡이 같은 시드 → 같은 장애물 순서, 같은 실수 순간으로 달린다.
+         * 실수: 장애물마다 한 번 "늦을까?" 를 뽑는다. 늦을 확률은 달리기 속도에 따라 시작 속도에서 [MISTAKE_START_PERCENT]%,
+         * 최고 속도에서 [MISTAKE_MAX_PERCENT]% (그 사이는 직선) — 장애물이 빨리 다가올수록 아이가 자주 늦는다.
+         * 실수하면 반반으로 일찍([MISTAKE_EARLY_MAX_SECONDS] 초까지) 또는 늦게([MISTAKE_DELAY_MIN_SECONDS]~[MISTAKE_DELAY_MAX_SECONDS] 초)
+         * 누른다(실제 시간). 일찍 뛰면 장애물 위로 떨어지고, 늦게 뛰면 앞에서 부딪힌다 → 높은 점프·2단 점프·밟기·작은 몸 같은
+         * 능력이 살려 주기도 한다. 실수한 장애물 위로 떨어지는 중이면 한 번 더 누른다(2단 점프 공룡만 다시 뛴다).
+         * 익룡은 일찍 숙이면 그냥 지나가므로 늦는 실수만 센다.
+         * 슬로 모션(SLOW_TIME)이면 같은 실제 지연이 게임 안에서는 짧다(아이가 반응할 시간이 늘어난다).
+         * 액티브 능력은 준비되면 바로 쓴다(아이가 버튼이 반짝이면 누른다).
+         */
+        object Simulation {
+            const val RUNS_PER_SPECIES = 16
+            const val SEED = 20_261_121
+            const val MAX_SECONDS = 180.0
+            const val MISTAKE_START_PERCENT = 4.0
+            const val MISTAKE_MAX_PERCENT = 40.0
+            const val MISTAKE_DELAY_MIN_SECONDS = 0.05
+            const val MISTAKE_DELAY_MAX_SECONDS = 0.45
+            const val MISTAKE_EARLY_MAX_SECONDS = 0.4
+
+            /** 공룡 사이 평균 골드 차이 목표: 가장 높은 공룡 ÷ 가장 낮은 공룡 ≤ 이 값. */
+            const val MAX_GOLD_RATIO = 2.0
         }
 
         /** 12-4 운석 부수기 보너스 (MeteorBonusType). [LEGENDARY_] 는 전설 5종의 강화 수치. */

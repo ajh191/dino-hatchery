@@ -156,6 +156,9 @@ private fun RewardSummary(run: MeteorRunResult, reward: MeteorReward) {
             countUp = true,
             modifier = Modifier.testTag(METEOR_RESULT_BASE_TAG),
         )
+        if (run.broken && run.rewardBonusPercent > 0) {
+            HintText(stringResource(R.string.meteor_reward_bonus_applied, formatAmount(run.rewardBonusPercent.toLong())))
+        }
         val bonus = reward.bonus
         when {
             bonus != null -> {
@@ -175,8 +178,12 @@ private fun RewardSummary(run: MeteorRunResult, reward: MeteorReward) {
             else -> HintText(
                 stringResource(
                     R.string.meteor_fail_hint,
-                    formatAmount(GameConfig.Meteor.TIME_LIMIT_MILLIS / MILLIS_PER_SECOND),
-                    formatAmount((GameConfig.Meteor.SUCCESS_REWARD as? Reward.Gold)?.amount ?: 0L),
+                    // 이 판의 시간(TIME 보너스 포함)과 성공 골드(REWARD 보너스 포함).
+                    formatAmount(run.timeLimitMillis / MILLIS_PER_SECOND),
+                    formatAmount(
+                        ((GameConfig.Meteor.SUCCESS_REWARD as? Reward.Gold)?.amount ?: 0L) *
+                            (PERCENT + run.rewardBonusPercent) / PERCENT,
+                    ),
                 ),
             )
         }
@@ -193,6 +200,7 @@ private fun HintText(text: String) {
 }
 
 private const val MILLIS_PER_SECOND = 1_000L
+private const val PERCENT = 100
 
 // ─── 미리보기 (가짜 정산) ───
 

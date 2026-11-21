@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.dinohatchery.domain.model.GameSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -63,6 +64,18 @@ class SettingsDataStore @Inject constructor(
         dataStore.edit { it.remove(Keys.PLAY_CHARACTER_ID) }
     }
 
+    /**
+     * 능력 안내 말풍선을 이미 본 공룡 id (명세 12-2: 공룡별로 처음 플레이할 때 한 번만).
+     * 결정(D-229): 진행 기록이 아니라 기기의 "안내를 봤다" 기억이라 설정과 같은 DataStore 에 두고, 로그아웃해도 지우지 않는다.
+     */
+    val seenAbilityTips: Flow<Set<String>> = dataStore.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { it[Keys.SEEN_ABILITY_TIPS].orEmpty() }
+
+    suspend fun markAbilityTipSeen(speciesId: String) {
+        dataStore.edit { it[Keys.SEEN_ABILITY_TIPS] = it[Keys.SEEN_ABILITY_TIPS].orEmpty() + speciesId }
+    }
+
     suspend fun setBgmEnabled(enabled: Boolean) = put(Keys.BGM_ENABLED, enabled)
 
     suspend fun setBgmVolume(volume: Float) = put(Keys.BGM_VOLUME, volume.coerceVolume())
@@ -90,6 +103,7 @@ class SettingsDataStore @Inject constructor(
         val NOTIFICATION_ENABLED = booleanPreferencesKey("notification_enabled")
         val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
         val PLAY_CHARACTER_ID = stringPreferencesKey("play_character_id")
+        val SEEN_ABILITY_TIPS = stringSetPreferencesKey("seen_ability_tips")
     }
 
     companion object {

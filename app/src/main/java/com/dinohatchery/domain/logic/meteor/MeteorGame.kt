@@ -1,6 +1,7 @@
 package com.dinohatchery.domain.logic.meteor
 
 import com.dinohatchery.core.config.GameConfig.Meteor
+import com.dinohatchery.domain.ability.MeteorBonusCalculator
 import com.dinohatchery.domain.logic.TapRateLimiter
 import com.dinohatchery.domain.model.CrackStage
 import com.dinohatchery.domain.model.MeteorRunResult
@@ -48,20 +49,34 @@ sealed interface MeteorTapResult {
  *   → 화면이 잠깐 멈췄다 돌아와도 타이머가 한꺼번에 줄지 않는다(러너 D-081 과 같은 이유).
  * - 시간이 다 된 순간의 탭은 세지 않는다: 탭마다 먼저 시간을 반영하고 판정한다.
  * - 시각은 단조 증가 시계(Clock.elapsedRealtimeMillis)를 넣어야 한다. 스레드 안전하지 않다(메인 스레드 전용).
+ *
+ * 공룡 보너스(명세 12-4)는 [bonus] 계산기에게만 묻는다: 탭 피해(POWER·BITE), 제한 시간(TIME), 자동 탭(HELPER),
+ * 성공 골드(REWARD). 게임에는 보너스 종류별 if 문이 없다.
+ * - HELPER: 플레이 시간이 간격(1초)의 배수를 지날 때마다 [advance] 안에서 한 번씩 두드린다(10회/초 제한과 별개).
+ *   결정(D-227): 제한 시간이 끝나는 바로 그 순간의 자동 탭은 세지 않는다(사람 탭과 같은 규칙). 몇 번 두드렸는지는
+ *   [drainHelperHits] 로 꺼내 화면이 "공룡이 대신 두드리는" 연출을 한다.
  */
 class MeteorGame(
     val durability: Int = Meteor.DURABILITY,
-    val timeLimitMillis: Long = Meteor.TIME_LIMIT_MILLIS,
-    private val damagePerTap: Int = Meteor.DAMAGE_PER_TAP,
+    private val bonus: MeteorBonusCalculator = MeteorBonusCalculator(),
+    val timeLimitMillis: Long = bonus.timeLimitMillis,
     private val maxStepMillis: Long = Meteor.MAX_STEP_MILLIS,
     private val rateLimiter: TapRateLimiter = TapRateLimiter(),
 ) {
     init {
         require(durability > 0) { "단단함은 1 이상이어야 해요: $durability" }
         require(timeLimitMillis > 0) { "제한 시간은 0 보다 커야 해요: $timeLimitMillis" }
-        require(damagePerTap > 0) { "탭 한 번에 줄이는 양은 1 이상이어야 해요: $damagePerTap" }
         require(maxStepMillis > 0) { "한 번에 계산하는 시간은 0 보다 커야 해요: $maxStepMillis" }
     }
+
+    /** 지금까지 자동으로 두드린 횟수(HELPER). */
+    private var helperTaps = 0
+
+    /** 아직 화면에 알리지 않은 자동 탭 수. */
+    private var pendingHelperHits = 0
+
+    /** 지난번 이후 공룡이 자동으로 두드린 횟수(HELPER 연출용). */
+    fun drainHelperHits(): Int = pendingHelperHits.also { pendingHelperHits = 0 }
 
     var phase: MeteorPhase = MeteorPhase.READY
         private set
@@ -94,18 +109,26 @@ class MeteorGame(
                 hasStarted = true
                 lastAdvanceAt = nowMillis
             }
-            MeteorPhase.PLAYING -> if (advance(nowMillis)) return MeteorTapResult.TimeUp
+            MeteorPhase.PLAYING -> {
+                if (advance(nowMillis)) return MeteorTapResult.TimeUp
+                // 그 사이 공룡이 자동으로 두드려 부쉈다.
+                if (phase == MeteorPhase.BROKEN) return MeteorTapResult.Broken
+            }
             MeteorPhase.PAUSED, MeteorPhase.BROKEN, MeteorPhase.TIME_UP -> return MeteorTapResult.Ignored
         }
         if (!rateLimiter.tryAcquire(nowMillis)) return MeteorTapResult.Ignored
 
         val before = crackStage
-        remainingDurability = (remainingDurability - damagePerTap).coerceAtLeast(0)
-        if (remainingDurability == 0) {
-            phase = MeteorPhase.BROKEN
-            return MeteorTapResult.Broken
-        }
+        if (hit()) return MeteorTapResult.Broken
         return MeteorTapResult.Hit(crackStageChanged = crackStage != before)
+    }
+
+    /** 한 번 두드린다(사람 탭·자동 탭 공통). 부쉈으면 true. */
+    private fun hit(): Boolean {
+        remainingDurability = (remainingDurability - bonus.damageForTap()).coerceAtLeast(0)
+        if (remainingDurability > 0) return false
+        phase = MeteorPhase.BROKEN
+        return true
     }
 
     /**
@@ -116,7 +139,20 @@ class MeteorGame(
         if (phase != MeteorPhase.PLAYING) return false
         val step = (nowMillis - lastAdvanceAt).coerceIn(0L, maxStepMillis)
         lastAdvanceAt = nowMillis
-        playedMillis = (playedMillis + step).coerceAtMost(timeLimitMillis)
+        val played = (playedMillis + step).coerceAtMost(timeLimitMillis)
+        bonus.helperIntervalMillis?.let { interval ->
+            while (true) {
+                val at = (helperTaps + 1) * interval
+                if (at > played || at >= timeLimitMillis) break
+                helperTaps++
+                pendingHelperHits++
+                if (hit()) {
+                    playedMillis = at // 부순 순간 = 그 자동 탭
+                    return false
+                }
+            }
+        }
+        playedMillis = played
         if (playedMillis < timeLimitMillis) return false
         phase = MeteorPhase.TIME_UP
         return true
@@ -141,6 +177,8 @@ class MeteorGame(
             durability = durability,
             remainingDurability = remainingDurability,
             playedMillis = playedMillis,
+            timeLimitMillis = timeLimitMillis,
+            rewardBonusPercent = bonus.rewardBonusPercent,
         )
     }
 

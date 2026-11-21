@@ -211,6 +211,25 @@
     <string name="meteor_bonus_earned">운이 좋아서 부화 망치도 받았어요!</string>
     <string name="meteor_bonus_hint">부수면 %1$s%% 확률로 부화 망치도 받아요!</string>
     <string name="meteor_fail_hint">%1$s초 안에 부수면 골드 %2$s개를 받아요!</string>
+    <string name="meteor_reward_bonus_applied">공룡 보너스로 골드를 %1$s%% 더 받았어요!</string>
+
+    <!-- 명세 12-4 운석 부수기 보너스 (캐릭터 선택·도감·운석 부수기 화면에서 같이 쓴다) -->
+    <string name="meteor_bonus_label">운석 부수기</string>
+    <string name="ability_meteor_line">%1$s: %2$s</string>
+    <string name="dex_ability_title">미니게임 능력</string>
+    <string name="dex_ability_runner_label">공룡 러닝</string>
+    <string name="dex_ability_why">왜 이런 능력일까?</string>
+    <string name="dex_ability_locked">부화시키면 어떤 능력인지 알 수 있어요!</string>
+    <string name="cd_dex_ability_locked">미니게임 능력은 아직 비밀이에요</string>
+    <string name="runner_ability_tip">이 친구는 %1$s 능력이 있어요!\n%2$s</string>
+    <string name="cd_runner_ability_tip">능력 안내: %1$s. %2$s</string>
+    <string name="meteor_bonus_power">%1$s번째 탭마다 더 세게 쾅! (+%2$s)</string>
+    <string name="meteor_bonus_bite">한 번 두드려도 %1$s배로 세게!</string>
+    <string name="meteor_bonus_time">시간이 %1$s초 더 있어요!</string>
+    <string name="meteor_bonus_reward">부수면 골드를 %1$s%% 더 받아요!</string>
+    <string name="meteor_bonus_helper">%1$s초마다 공룡이 함께 두드려 줘요!</string>
+    <string name="cd_meteor_bonus_bar">%1$s와 함께해요. %2$s</string>
+    <string name="cd_meteor_helper">함께 두드리는 %1$s</string>
     <string name="reward_gold">골드 %1$s</string>
     <string name="reward_diamond">다이아 %1$s</string>
     <string name="reward_item">%1$s %2$s개</string>

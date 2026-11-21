@@ -50,7 +50,10 @@ import com.dinohatchery.core.designsystem.formatAmount
  * 아이콘·색은 아래 [RunnerControls] 버튼과 같다(주황 = 점프, 파랑 = 슬라이딩).
  */
 @Composable
-fun RunnerReadyOverlay(modifier: Modifier = Modifier) {
+fun RunnerReadyOverlay(
+    modifier: Modifier = Modifier,
+    tip: RunnerAbilityTip? = null,
+) {
     val pulse by rememberInfiniteTransition(label = "readyPulse").animateFloat(
         initialValue = 1f,
         targetValue = PULSE_SCALE,
@@ -67,6 +70,8 @@ fun RunnerReadyOverlay(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
     ) {
+        // 명세 12-2: 이 공룡으로 처음 할 때 한 번만 능력 안내 말풍선.
+        tip?.let { RunnerAbilityTipBubble(it) }
         Text(text = stringResource(R.string.minigame_runner_title), style = MaterialTheme.typography.headlineMedium)
         GuideRow(
             iconRes = R.drawable.ic_control_jump,
