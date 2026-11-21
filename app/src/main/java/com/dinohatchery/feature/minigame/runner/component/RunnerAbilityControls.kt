@@ -58,7 +58,7 @@ const val RUNNER_ABILITY_PASSIVE_TAG = "runner_ability_passive"
 const val RUNNER_ABILITY_STATUS_TAG = "runner_ability_status"
 
 /**
- * 오른쪽 아래 능력 칸 (명세 12-2). 액티브가 있으면 큰 능력 버튼, 패시브만 있으면 작은 능력 아이콘만.
+ * 능력 칸 (명세 12-2, 화면 오른쪽 끝·세로 가운데). 액티브가 있으면 큰 능력 버튼, 패시브만 있으면 작은 능력 아이콘만.
  * 전설(액티브 + 패시브)은 버튼 왼쪽 위에 패시브 아이콘을 작게 붙인다.
  */
 @Composable
@@ -197,7 +197,7 @@ private fun RunnerAbilityButton(
             AbilityIcon(type = type, modifier = Modifier.size(IconSize), alpha = if (ready || running) 1f else DIM_ALPHA)
             Text(
                 text = stringResource(R.string.action_ability),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (ready || running) 1f else DIM_ALPHA),
             )
         }
@@ -246,12 +246,12 @@ fun RunnerAbilityStatus(shields: Int, revives: Int, modifier: Modifier = Modifie
     }
 }
 
-/** 명세 12-2: 지름 72dp 이상. 게임 중 엄지로 누르기 쉽게 조금 더 크게. */
-private val ButtonSize = 84.dp
-private val RingWidth = 6.dp
-private val IconSize = 36.dp
+/** 명세 12-2: 지름 72dp 이상. 결정(D-225): 처음 84dp 의 1.5배 — 화면 가운데 오른쪽에서 엄지로 크게 누른다. 안의 둘레·아이콘·글자도 1.5배. */
+private val ButtonSize = 126.dp
+private val RingWidth = 9.dp
+private val IconSize = 54.dp
 private val PassiveSize = 36.dp
-private val PassiveCornerSize = 30.dp
+private val PassiveCornerSize = 45.dp
 private val StatusIconSize = 24.dp
 private const val FULL_CIRCLE = 360f
 private const val START_ANGLE = -90f

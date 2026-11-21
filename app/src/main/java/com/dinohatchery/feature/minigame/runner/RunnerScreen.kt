@@ -161,32 +161,33 @@ fun RunnerContent(
             )
         }
         // 조작 버튼은 땅 아래 빈 흙 부분에 둔다 → 버튼이 공룡·장애물을 가리지 않는다.
-        // 능력 칸(명세 12-2)은 오른쪽 끝: 액티브면 큰 능력 버튼, 패시브만 있으면 작은 아이콘.
-        val ability = uiState.ability
         RunnerControls(
             enabled = uiState.canControl,
             onJump = { onEvent(RunnerUiEvent.Jump) },
             onJumpRelease = { onEvent(RunnerUiEvent.JumpReleased) },
             onSlidePress = { onEvent(RunnerUiEvent.SlidePressed) },
             onSlideRelease = { onEvent(RunnerUiEvent.SlideReleased) },
-            trailing = ability?.let {
-                {
-                    RunnerAbilitySlot(
-                        hud = it,
-                        ready = uiState.abilityReady,
-                        running = uiState.abilityRunning,
-                        enabled = uiState.canUseAbility,
-                        cooldownProgress = abilityCooldownProvider,
-                        runningProgress = abilityRunningProvider,
-                        frameTick = frameTick,
-                        onPress = { onEvent(RunnerUiEvent.AbilityPressed) },
-                    )
-                }
-            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = DinoDimens.SpaceXL),
         )
+        // 능력 칸(명세 12-2): 가로는 오른쪽 끝, 세로는 화면 가운데(결정 D-225). 액티브면 큰 능력 버튼,
+        // 패시브만 있으면 작은 아이콘. 안내·팝업보다 먼저 그려서 그 아래에 깔린다.
+        uiState.ability?.let { ability ->
+            RunnerAbilitySlot(
+                hud = ability,
+                ready = uiState.abilityReady,
+                running = uiState.abilityRunning,
+                enabled = uiState.canUseAbility,
+                cooldownProgress = abilityCooldownProvider,
+                runningProgress = abilityRunningProvider,
+                frameTick = frameTick,
+                onPress = { onEvent(RunnerUiEvent.AbilityPressed) },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = DinoDimens.SpaceL),
+            )
+        }
         RunnerHudWithStatus(
             distanceMeters = uiState.distanceMeters,
             coins = uiState.coins,

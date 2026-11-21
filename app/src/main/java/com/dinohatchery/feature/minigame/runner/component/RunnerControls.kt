@@ -55,7 +55,6 @@ const val RUNNER_SLIDE_BUTTON_TAG = "runner_slide_button"
  * 결정: 기본은 왼쪽 점프·오른쪽 슬라이딩. 나중에 "버튼 위치 바꾸기" 설정을 만들면 [jumpOnLeft] 만 넘기면 된다.
  * [슬라이딩] 은 누르고 있는 동안 계속 숙이도록 누름([onSlidePress])과 뗌([onSlideRelease])을 따로 알린다.
  * [점프] 도 뗌([onJumpRelease])을 알린다 — 활공(GLIDE) 능력은 누르고 있는 동안만 천천히 내려온다.
- * [trailing] 은 오른쪽 끝 칸(능력 버튼, 명세 12-2). 버튼마다 터치를 따로 받으므로 능력 버튼을 누른 손가락이 점프로 처리되지 않는다.
  *
  * @param enabled false 면 흐리게 보이고 눌러도 아무 일도 없다(카운트다운·일시정지·결과 팝업 동안).
  */
@@ -66,7 +65,6 @@ fun RunnerControls(
     onSlidePress: () -> Unit,
     onSlideRelease: () -> Unit,
     onJumpRelease: () -> Unit = {},
-    trailing: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     jumpOnLeft: Boolean = true,
 ) {
@@ -96,9 +94,8 @@ fun RunnerControls(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = DinoDimens.SpaceL),
-        // 가운데를 비워 두면 왼손·오른손이 서로 다른 버튼을 누르기 쉽다. 능력 칸이 있으면 조금 좁힌다.
-        horizontalArrangement = Arrangement.spacedBy(if (trailing == null) DinoDimens.SpaceXXL else DinoDimens.SpaceM),
-        verticalAlignment = Alignment.CenterVertically,
+        // 가운데를 비워 두면 왼손·오른손이 서로 다른 버튼을 누르기 쉽다.
+        horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXXL),
     ) {
         if (jumpOnLeft) {
             jump(Modifier.weight(1f))
@@ -107,7 +104,6 @@ fun RunnerControls(
             slide(Modifier.weight(1f))
             jump(Modifier.weight(1f))
         }
-        trailing?.invoke()
     }
 }
 
