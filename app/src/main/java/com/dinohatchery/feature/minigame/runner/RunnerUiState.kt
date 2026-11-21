@@ -1,5 +1,7 @@
 package com.dinohatchery.feature.minigame.runner
 
+import com.dinohatchery.domain.ability.BonusItemKind
+import com.dinohatchery.domain.ability.RunnerAbilityType
 import com.dinohatchery.domain.model.RunnerRunResult
 import com.dinohatchery.domain.model.RunnerSettlement
 
@@ -27,7 +29,20 @@ sealed interface RunnerPhase {
 }
 
 /**
- * 공룡 러닝 화면 상태. 자주 바뀌는 그림(공룡·장애물 위치)은 여기 넣지 않는다 → 아래 HUD 숫자가 바뀔 때만 다시 그린다.
+ * 플레이 공룡의 러닝 능력 표시 정보 (명세 12-2). 한 판 동안 바뀌지 않는다.
+ * @param name 능력 이름(예: "꼬리 가시"). 버튼·아이콘의 읽어 주는 이름에 쓴다.
+ * @param activeType 능력 버튼으로 쓰는 액티브. null 이면 패시브만 → 버튼 대신 작은 아이콘.
+ */
+data class RunnerAbilityHud(
+    val name: String,
+    val activeType: RunnerAbilityType?,
+    val passiveTypes: List<RunnerAbilityType>,
+    /** BONUS_ITEM 공룡의 특별 아이템(아이콘을 나뭇잎·알로 그린다). */
+    val bonusItem: BonusItemKind? = null,
+)
+
+/**
+ * 공룡 러닝 화면 상태. 자주 바뀌는 그림(공룡·장애물 위치, 쿨타임 둘레)은 여기 넣지 않는다 → 아래 값이 바뀔 때만 다시 그린다.
  * @param runId 다시하기를 할 때마다 바뀐다. 멈춰 있는 화면을 새 판으로 다시 그리는 신호.
  */
 data class RunnerUiState(
@@ -38,12 +53,24 @@ data class RunnerUiState(
     val bestScore: Long = 0,
     /** 플레이 공룡 id(= 도트 그림 id). 불러오기 전에는 null(공룡을 그리지 않음). */
     val characterSpeciesId: String? = null,
+    /** 플레이 공룡의 능력. 불러오기 전이나 능력 정보가 없으면 null. */
+    val ability: RunnerAbilityHud? = null,
+    /** 능력 버튼을 누르면 바로 쓸 수 있다(쿨타임이 다 찼다). */
+    val abilityReady: Boolean = false,
+    /** 지속형 액티브가 켜져 있다(돌진·자석·느리게·땅굴·보호막). */
+    val abilityRunning: Boolean = false,
+    /** 왼쪽 위에 아이콘 개수로 보여 주는 남은 보호막·부활 수. */
+    val shields: Int = 0,
+    val revives: Int = 0,
 ) {
     /** 일시정지 버튼을 보여 줄 때. */
     val canPause: Boolean get() = phase == RunnerPhase.Playing || phase is RunnerPhase.Countdown
 
     /** [점프]·[슬라이딩] 버튼을 누를 수 있을 때. 시작 전에는 어느 버튼이든 누르면 시작한다. */
     val canControl: Boolean get() = phase == RunnerPhase.Ready || phase == RunnerPhase.Playing
+
+    /** 능력 버튼을 누를 수 있을 때(달리는 중에만). */
+    val canUseAbility: Boolean get() = phase == RunnerPhase.Playing && abilityReady
 }
 
 /** 화면 → ViewModel. */
@@ -51,11 +78,17 @@ sealed interface RunnerUiEvent {
     /** [점프] 버튼. 시작 전이면 달리기 시작(점프는 하지 않음). */
     data object Jump : RunnerUiEvent
 
+    /** [점프] 버튼에서 손을 뗐다(활공 GLIDE 는 누르고 있는 동안만). */
+    data object JumpReleased : RunnerUiEvent
+
     /** [슬라이딩] 버튼을 눌렀다 → 누르고 있는 동안 숙인다. 시작 전이면 달리기 시작(숙이지는 않음). */
     data object SlidePressed : RunnerUiEvent
 
     /** [슬라이딩] 버튼에서 손을 뗐다(또는 팝업이 떠서 손가락이 취소됐다). */
     data object SlideReleased : RunnerUiEvent
+
+    /** 능력 버튼(명세 12-2). 점프·슬라이딩과 따로 받는다 — 시작 전·쿨타임 중에는 아무 일도 없다. */
+    data object AbilityPressed : RunnerUiEvent
 
     data object PauseClicked : RunnerUiEvent
     data object ResumeClicked : RunnerUiEvent

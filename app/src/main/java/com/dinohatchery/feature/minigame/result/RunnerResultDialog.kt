@@ -39,6 +39,7 @@ import com.dinohatchery.domain.logic.RunnerRewardCalculator
 import com.dinohatchery.domain.model.RunnerReward
 import com.dinohatchery.domain.model.RunnerRunResult
 import com.dinohatchery.domain.model.RunnerSettlement
+import kotlin.math.roundToLong
 
 /** 테스트에서 지급한 골드 합계를 찾을 때 쓰는 태그(contentDescription = "골드 N"). */
 const val RUNNER_RESULT_TOTAL_TAG = "runner_result_total"
@@ -140,14 +141,26 @@ private fun RewardSummary(run: RunnerRunResult, reward: RunnerReward) {
         verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
     ) {
         Text(text = stringResource(R.string.runner_result_reward_title), style = MaterialTheme.typography.titleSmall)
+        val meters = formatAmount(run.distanceMeters.toLong())
         RewardLine(
-            label = stringResource(R.string.runner_reward_distance, formatAmount(run.distanceMeters.toLong())),
+            // 거리 보상 배율(DISTANCE_BONUS 능력)이 있으면 "(1.5배)" 를 붙인다.
+            label = if (run.distanceRewardScale > 1.0) {
+                stringResource(R.string.runner_reward_distance_bonus, meters, formatScale(run.distanceRewardScale))
+            } else {
+                stringResource(R.string.runner_reward_distance, meters)
+            },
             value = stringResource(R.string.runner_reward_gold, formatAmount(reward.distanceGold)),
         )
         RewardLine(
             label = stringResource(R.string.runner_reward_coins, formatAmount(run.coins.toLong())),
             value = stringResource(R.string.runner_reward_gold, formatAmount(reward.coinGold)),
         )
+        if (reward.itemGold > 0) {
+            RewardLine(
+                label = stringResource(R.string.runner_reward_item_gold),
+                value = stringResource(R.string.runner_reward_gold, formatAmount(reward.itemGold)),
+            )
+        }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         Row(
             modifier = Modifier
@@ -193,6 +206,14 @@ private fun RewardSummary(run: RunnerRunResult, reward: RunnerReward) {
         }
     }
 }
+
+/** 배율 글자: 2.0 → "2", 1.5 → "1.5". */
+private fun formatScale(scale: Double): String {
+    val whole = scale.toLong()
+    return if (scale == whole.toDouble()) whole.toString() else ((scale * SCALE_DECIMALS).roundToLong() / SCALE_DECIMALS).toString()
+}
+
+private const val SCALE_DECIMALS = 10.0
 
 @Composable
 private fun RewardLine(label: String, value: String) {

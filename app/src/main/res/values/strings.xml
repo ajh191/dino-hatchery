@@ -234,6 +234,16 @@
     <string name="action_resume">계속하기</string>
     <string name="action_quit">그만하기</string>
 
+    <!-- 명세 12-2 러닝 능력 -->
+    <string name="action_ability">능력</string>
+    <string name="cd_runner_ability_button">능력 쓰기: %1$s</string>
+    <string name="runner_ability_state_ready">지금 쓸 수 있어요</string>
+    <string name="runner_ability_state_waiting">조금만 기다려요</string>
+    <string name="runner_ability_state_running">능력을 쓰고 있어요</string>
+    <string name="cd_runner_ability_passive">늘 켜져 있는 능력: %1$s</string>
+    <string name="cd_runner_shields">보호막 %1$d개</string>
+    <string name="cd_runner_revives">다시 달리기 %1$d번</string>
+
     <!-- 3.4 게임 결과 -->
     <string name="runner_result_title">게임 끝!</string>
     <string name="runner_result_new_best_title">최고 기록이에요!</string>
@@ -241,7 +251,9 @@
     <string name="runner_result_best">최고 기록 %1$sm</string>
     <string name="runner_result_reward_title">받은 선물</string>
     <string name="runner_reward_distance">달린 거리 %1$sm</string>
+    <string name="runner_reward_distance_bonus">달린 거리 %1$sm (%2$s배)</string>
     <string name="runner_reward_coins">코인 %1$s개</string>
+    <string name="runner_reward_item_gold">찾은 알</string>
     <string name="runner_reward_total">모두 합쳐서</string>
     <string name="runner_reward_gold">골드 %1$s</string>
     <string name="runner_reward_hammer">부화 망치 %1$s개</string>

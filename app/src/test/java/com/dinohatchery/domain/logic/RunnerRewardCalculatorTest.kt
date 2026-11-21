@@ -41,6 +41,24 @@ class RunnerRewardCalculatorTest {
     }
 
     @Test
+    fun `거리 보상 배율(DISTANCE_BONUS)은 거리 골드에만 곱하고 버린다`() {
+        val r = RunnerRewardCalculator.calculate(RunnerRunResult(distanceMeters = 95, coins = 2, distanceRewardScale = 1.5))
+        assertEquals(14L, r.distanceGold) // 95 × 1.5 / 10 = 14.25
+        assertEquals(10L, r.coinGold)
+        assertEquals(18L, RunnerRewardCalculator.calculate(RunnerRunResult(120, 0, distanceRewardScale = 1.5)).distanceGold)
+        // 부화 망치 보너스는 실제로 달린 거리로만 본다.
+        assertEquals(null, RunnerRewardCalculator.calculate(RunnerRunResult(400, 0, distanceRewardScale = 1.5)).bonus)
+    }
+
+    @Test
+    fun `특별 아이템(알) 골드는 합계에 더한다`() {
+        val r = RunnerRewardCalculator.calculate(RunnerRunResult(distanceMeters = 100, coins = 1, bonusGold = 40))
+        assertEquals(40L, r.itemGold)
+        assertEquals(10L + 5L + 40L, r.totalGold)
+        assertEquals(listOf<Reward>(Reward.Gold(55)), r.rewards)
+    }
+
+    @Test
     fun `아무것도 못 했으면 지급할 보상이 없다`() {
         assertTrue(reward(5, 0).rewards.isEmpty())
     }

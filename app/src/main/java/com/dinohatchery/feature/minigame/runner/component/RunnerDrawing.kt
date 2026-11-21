@@ -11,11 +11,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.dinohatchery.core.config.GameConfig.Runner.Size as World
 import com.dinohatchery.domain.logic.runner.Obstacle
 import com.dinohatchery.domain.logic.runner.ObstacleKind
+import com.dinohatchery.domain.logic.runner.ObstacleState
 import com.dinohatchery.domain.logic.runner.RunnerPlayerView
 import com.dinohatchery.domain.logic.runner.RunnerPose
 import com.dinohatchery.domain.logic.runner.RunnerViewport
@@ -71,22 +74,44 @@ internal fun DrawScope.drawRunnerWorld(
     for (i in world.coins.indices) {
         val coin = world.coins[i]
         if (coin.collected) continue
-        val cx = ((coin.centerX - camera) * ppm).toFloat()
-        val cy = groundY - coin.centerY.toFloat() * ppm
+        // 자석(MAGNET)으로 끌려올 때도 부드럽게 보이도록 보간한다.
+        val cx = ((lerp(coin.prevCenterX, coin.centerX, alpha) - camera) * ppm).toFloat()
+        val cy = groundY - lerp(coin.prevCenterY, coin.centerY, alpha).toFloat() * ppm
         drawCoin(Offset(cx, cy), World.COIN_DIAMETER.toFloat() / 2 * ppm, spin = time * COIN_SPIN_SPEED + coin.id)
     }
+    drawBonusItems(world, camera, groundY, ppm)
 
     for (i in world.obstacles.indices) {
         val o = world.obstacles[i]
         val left = ((lerp(o.prevX, o.x, alpha) - camera) * ppm).toFloat()
-        when (o.kind) {
-            ObstacleKind.METEOR -> drawMeteor(o, left, groundY, ppm, alpha)
-            ObstacleKind.TREE -> drawTree(left, groundY, ppm, path)
-            ObstacleKind.PTEROSAUR -> drawPterosaur(o, left, groundY, ppm, time, alpha, path)
+        if (o.state == ObstacleState.KNOCKED) {
+            // 능력으로 부서진 장애물: 앞쪽 위로 날아가며 빙글빙글 돈다(익룡은 높이를 스스로 그린다).
+            val bottom = lerp(o.prevBottom, o.bottom, alpha).toFloat() * ppm
+            val lift = if (o.kind.flies) 0f else bottom
+            val pivotBottom = if (o.kind.flies) bottom else 0f
+            val pivot = Offset(left + o.kind.width.toFloat() * ppm / 2, groundY - pivotBottom - o.kind.height.toFloat() * ppm / 2)
+            val angle = ((world.realSeconds - o.knockedAtSeconds) * KNOCK_SPIN_DEGREES).toFloat()
+            withTransform({
+                translate(top = -lift)
+                rotate(angle, pivot)
+            }) { drawObstacle(o, left, groundY, ppm, time, alpha, path) }
+        } else {
+            drawObstacle(o, left, groundY, ppm, time, alpha, path)
         }
     }
+    drawObstacleWarning(world, groundY, ppm)
+    drawSlowTimeTint(world)
 
     drawPlayer(world, alpha, viewport, groundY, frames, path)
+    drawAbilityEffects(world, camera, groundY, ppm, viewport.spriteScale.toFloat())
+}
+
+private fun DrawScope.drawObstacle(o: Obstacle, left: Float, groundY: Float, ppm: Float, time: Float, alpha: Float, path: Path) {
+    when (o.kind) {
+        ObstacleKind.METEOR -> drawMeteor(o, left, groundY, ppm, alpha)
+        ObstacleKind.TREE -> drawTree(left, groundY, ppm, path)
+        ObstacleKind.PTEROSAUR -> drawPterosaur(o, left, groundY, ppm, time, alpha, path)
+    }
 }
 
 // ─── 배경 ───
@@ -290,18 +315,30 @@ private fun DrawScope.drawPlayer(
         size = Size(shadowW, SHADOW_HEIGHT * ppm),
     )
 
+    // 능력 연출(명세 12-2)은 지금 그리는 위치(보간한 높이)의 그림 상자에 맞춘다.
+    val screenBox = ScreenBox.of(box.copy(bottom = box.bottom - p.y + y, top = box.top - p.y + y), world.distance, groundY, ppm)
+    val px = scale.toFloat()
+    drawAbilityBehindPlayer(world, screenBox, px)
+
     frames?.get(p.pose)?.let { image ->
         val left = (World.PLAYER_X * ppm).roundToInt()
         val footY = (groundY - y * ppm).roundToInt()
-        drawImage(
-            image = image,
-            srcOffset = IntOffset.Zero,
-            srcSize = IntSize(image.width, image.height),
-            dstOffset = IntOffset(left, footY - World.SPRITE_FOOT_LINE * scale),
-            dstSize = IntSize(image.width * scale, image.height * scale),
-            filterQuality = FilterQuality.None,
-        )
+        // 땅굴(DIG): 몸이 바닥 아래로 내려가고 땅 위로 나온 부분만 보인다.
+        val sink = digSinkPx(world, screenBox.height).roundToInt()
+        val draw = {
+            drawImage(
+                image = image,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(image.width, image.height),
+                dstOffset = IntOffset(left, footY - World.SPRITE_FOOT_LINE * scale + sink),
+                dstSize = IntSize(image.width * scale, image.height * scale),
+                alpha = playerAlpha(world),
+                filterQuality = FilterQuality.None,
+            )
+        }
+        if (sink > 0) clipRect(bottom = groundY) { draw() } else draw()
     }
+    drawAbilityOverPlayer(world, screenBox, groundY, px)
 
     if (world.crashedObstacleId != null) {
         val centerY = groundY - ((box.bottom + box.top) / 2 * ppm).toFloat()
@@ -412,3 +449,6 @@ private const val BUMP_RADIUS = 0.45f
 private const val BUMP_POINTS = 8
 private const val BUMP_INNER = 0.5f
 private const val BUMP_EDGE = 0.08f
+
+/** 능력으로 부서진 장애물이 1초에 도는 각도. */
+private const val KNOCK_SPIN_DEGREES = 540.0

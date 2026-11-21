@@ -7,6 +7,8 @@ import com.dinohatchery.data.local.seed.InitialSeedStore
 import com.dinohatchery.data.local.seed.RoomInitialSeedStore
 import com.dinohatchery.data.remote.CloudSaveDataSource
 import com.dinohatchery.data.remote.FirestoreSaveDataSource
+import com.dinohatchery.data.repository.AbilityCatalogRepository
+import com.dinohatchery.data.repository.AssetAbilityCatalogRepository
 import com.dinohatchery.data.repository.AssetDinosaurCatalogRepository
 import com.dinohatchery.data.repository.CollectionRewardRepository
 import com.dinohatchery.data.repository.DataStorePlayCharacterRepository
@@ -78,6 +80,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindDinosaurCatalogRepository(impl: AssetDinosaurCatalogRepository): DinosaurCatalogRepository
+
+    @Binds
+    abstract fun bindAbilityCatalogRepository(impl: AssetAbilityCatalogRepository): AbilityCatalogRepository
 
     @Binds
     abstract fun bindSettingsRepository(impl: DataStoreSettingsRepository): SettingsRepository

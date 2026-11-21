@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 디버그 빌드 전용 문구(결정 D-223). 릴리스 빌드에는 들어가지 않는다. -->
+<resources>
+    <string name="debug_menu_entry">디버그 메뉴</string>
+    <string name="debug_menu_title">디버그 메뉴</string>
+    <string name="debug_runner_section">공룡 러닝 능력 시험</string>
+    <string name="debug_runner_hint">공룡을 누르면 그 공룡으로 러닝 게임을 시작해요. 보유하지 않은 공룡도 돼요(보상은 그대로 받아요).</string>
+    <string name="debug_no_ability">능력 정보가 없어요</string>
+</resources>

@@ -11,6 +11,7 @@ import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.RunnerRunResult
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
 import com.dinohatchery.domain.usecase.SettleRunnerGameUseCase
+import com.dinohatchery.testutil.FakeAbilityCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeHapticManager
 import com.dinohatchery.testutil.FakePlayCharacterRepository
@@ -58,6 +59,7 @@ class RunnerViewModelTest {
         ),
         observePlayCharacter = newObservePlayCharacter(data, playCharacter),
         miniGameRecordRepository = data.miniGameRecordRepository,
+        abilityCatalog = FakeAbilityCatalogRepository(),
         soundManager = sound,
         hapticManager = haptic,
         frameBounds = GridDinoFrameBounds,

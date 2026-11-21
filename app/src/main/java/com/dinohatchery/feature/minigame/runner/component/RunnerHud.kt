@@ -102,6 +102,27 @@ fun RunnerHud(
     }
 }
 
+/**
+ * 상단 표시 + 그 아래 왼쪽에 남은 보호막·부활 아이콘(명세 12-2).
+ * 결정: [RunnerHud] 는 그대로 두고 아래에 한 줄을 덧붙인다 → 보호막이 없는 공룡은 예전과 똑같다.
+ */
+@Composable
+fun RunnerHudWithStatus(
+    distanceMeters: Int,
+    coins: Int,
+    bestScore: Long,
+    canPause: Boolean,
+    onPause: () -> Unit,
+    shields: Int,
+    revives: Int,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        RunnerHud(distanceMeters, coins, bestScore, canPause, onPause)
+        RunnerAbilityStatus(shields = shields, revives = revives, modifier = Modifier.padding(start = DinoDimens.SpaceL))
+    }
+}
+
 @Composable
 private fun HudChip(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(

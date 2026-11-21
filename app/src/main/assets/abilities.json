@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "abilities": {
+    "eoraptor": {
+      "name": "행운의 첫걸음",
+      "description": "코인을 더 많이 모아요!",
+      "trait": "공룡 시대 초기에 살았던 작고 날렵한 공룡이에요.",
+      "runnerAbilities": [
+        { "type": "COIN_BONUS", "params": { "percent": 20 } }
+      ],
+      "meteorBonus": { "type": "TIME", "legendary": false }
+    },
+    "coelophysis": {
+      "name": "날쌘 점프",
+      "description": "더 높이 뛰어요!",
+      "trait": "가볍고 날씬한 몸을 가졌어요.",
+      "runnerAbilities": [
+        { "type": "HIGH_JUMP", "params": { "percent": 25 } }
+      ],
+      "meteorBonus": { "type": "TIME", "legendary": false }
+    },
+    "plateosaurus": {
+      "name": "잎사귀 간식",
+      "description": "나뭇잎을 먹으면 보호막이 생겨요!",
+      "trait": "긴 목으로 높은 잎을 먹은 초식 공룡이에요.",
+      "runnerAbilities": [
+        { "type": "BONUS_ITEM", "params": { "item": "LEAF" } }
+      ],
+      "meteorBonus": { "type": "REWARD", "legendary": false }
+    },
+    "herrerasaurus": {
+      "name": "쥐는 손",
+      "description": "버튼을 누르면 코인을 끌어와요!",
+      "trait": "물건을 잘 움켜쥘 수 있는 큰 손이 있었어요.",
+      "runnerAbilities": [
+        { "type": "MAGNET", "params": {} }
+      ],
+      "meteorBonus": { "type": "BITE", "legendary": false }
+    },
+    "stegosaurus": {
+      "name": "꼬리 가시",
+      "description": "꼬리 가시로 앞 장애물을 쳐 내요!",
+      "trait": "꼬리 끝 가시로 몸을 지켰을 것으로 추정돼요.",
+      "runnerAbilities": [
+        { "type": "SMASH_FRONT", "params": {} }
+      ],
+      "meteorBonus": { "type": "POWER", "legendary": false }
+    },
+    "archaeopteryx": {
+      "name": "날개 활공",
+      "description": "점프하고 꾹 누르면 천천히 내려와요!",
+      "trait": "깃털 날개가 있었어요.",
+      "runnerAbilities": [
+        { "type": "GLIDE", "params": {} }
+      ],
+      "meteorBonus": { "type": "TIME", "legendary": false }
+    },
+    "compsognathus": {
+      "name": "꼬마 몸집",
+      "description": "몸이 작아서 잘 안 부딪혀요!",
+      "trait": "닭만 한 아주 작은 공룡이에요.",
+      "runnerAbilities": [
+        { "type": "SMALL_BODY", "params": {} }
+      ],
+      "meteorBonus": { "type": "TIME", "legendary": false }
+    },
+    "kentrosaurus": {
+      "name": "가시 갑옷",
+      "description": "보호막 1개를 가지고 시작해요!",
+      "trait": "등과 꼬리에 뾰족한 가시가 있었어요.",
+      "runnerAbilities": [
+        { "type": "START_SHIELD", "params": { "count": 1 } }
+      ],
+      "meteorBonus": { "type": "POWER", "legendary": false }
+    },
+    "dilophosaurus": {
+      "name": "볏 자랑",
+      "description": "익룡에 부딪혀도 괜찮아요!",
+      "trait": "머리 위에 볏이 두 개 있었어요. 뽐내기용이었을 것으로 추정돼요.",
+      "runnerAbilities": [
+        { "type": "IGNORE_OBSTACLE", "params": { "obstacle": "PTEROSAUR" } }
+      ],
+      "meteorBonus": { "type": "BITE", "legendary": false }
+    },
+    "allosaurus": {
+      "name": "대장 돌진",
+      "description": "버튼을 누르면 무엇이든 부수며 달려요!",
+      "trait": "쥐라기의 큰 육식 공룡이에요.",
+      "runnerAbilities": [
+        { "type": "CHARGE", "params": { "durationSeconds": 3, "cooldownSeconds": 15 } }
+      ],
+      "meteorBonus": { "type": "BITE", "legendary": false }
+    },
+    "diplodocus": {
+      "name": "긴 목",
+      "description": "긴 목으로 높은 코인도 먹어요!",
+      "trait": "아주 긴 목과 꼬리를 가졌어요.",
+      "runnerAbilities": [
+        { "type": "REACH", "params": { "multiplier": 2 } }
+      ],
+      "meteorBonus": { "type": "REWARD", "legendary": false }
+    },
+    "mamenchisaurus": {
+      "name": "엄청 긴 목",
+      "description": "엄청 긴 목으로 하늘 코인도 먹어요!",
+      "trait": "목이 몸 길이의 절반쯤 될 만큼 길었어요.",
+      "runnerAbilities": [
+        { "type": "REACH", "params": { "multiplier": 3 } }
+      ],
+      "meteorBonus": { "type": "REWARD", "legendary": false }
+    },
+    "brachiosaurus": {
+      "name": "높은 시야",
+      "description": "시간을 느리게 하고, 장애물을 미리 알아요!",
+      "trait": "아주 키가 큰 공룡이에요. 목을 높이 들었을 것으로 추정돼요.",
+      "runnerAbilities": [
+        { "type": "SLOW_TIME", "params": { "durationSeconds": 5, "speedPercent": 50, "cooldownSeconds": 20 } },
+        { "type": "WARNING", "params": {} }
+      ],
+      "meteorBonus": { "type": "REWARD", "legendary": true }
+    },
+    "velociraptor": {
+      "name": "깃털 2단 점프",
+      "description": "공중에서 한 번 더 뛰어요!",
+      "trait": "깃털이 있는 날렵한 공룡이에요.",
+      "runnerAbilities": [
+        { "type": "DOUBLE_JUMP", "params": {} }
+      ],
+      "meteorBonus": { "type": "TIME", "legendary": false }
+    },
+    "iguanodon": {
+      "name": "엄지 가시",
+      "description": "엄지 가시로 앞 장애물을 쳐 내요!",
+      "trait": "엄지손가락에 뾰족한 가시가 있었어요.",
+      "runnerAbilities": [
+        { "type": "SMASH_FRONT", "params": {} }
+      ],
+      "meteorBonus": { "type": "POWER", "legendary": false }
+    },
+    "protoceratops": {
+      "name": "모래 구르기",
+      "description": "오래 미끄러지고, 미끄러질 때는 안 부딪혀요!",
+      "trait": "모래가 많은 곳에서 살았어요.",
+      "runnerAbilities": [
+        { "type": "SLIDE_PLUS", "params": {} }
+      ],
+      "meteorBonus": { "type": "POWER", "legendary": false }
+    },
+    "oviraptor": {
+      "name": "알 지킴이",
+      "description": "알을 찾으면 골드를 받아요!",
+      "trait": "알을 품는 부모 공룡이에요.",
+      "runnerAbilities": [
+        { "type": "BONUS_ITEM", "params": { "item": "EGG" } }
+      ],
+      "meteorBonus": { "type": "HELPER", "legendary": false }
+    },
+    "gallimimus": {
+      "name": "최고 달리기 선수",
+      "description": "달린 거리 보상이 1.5배예요!",
+      "trait": "타조처럼 긴 다리로 빨리 달렸을 것으로 추정돼요.",
+      "runnerAbilities": [
+        { "type": "DISTANCE_BONUS", "params": { "multiplier": 1.5 } }
+      ],
+      "meteorBonus": { "type": "TIME", "legendary": false }
+    },
+    "pachycephalosaurus": {
+      "name": "박치기",
+      "description": "버튼을 누르면 단단한 머리로 부수며 달려요!",
+      "trait": "두껍고 단단한 돔 머리를 가졌어요.",
+      "runnerAbilities": [
+        { "type": "CHARGE", "params": { "durationSeconds": 2, "cooldownSeconds": 12 } }
+      ],
+      "meteorBonus": { "type": "POWER", "legendary": false }
+    },
+    "koreanosaurus": {
+      "name": "땅굴 파기",
+      "description": "땅속으로 숨고 보물 코인을 찾아요!",
+      "trait": "튼튼한 앞다리로 굴을 팠을 것으로 추정돼요.",
+      "runnerAbilities": [
+        { "type": "DIG", "params": {} }
+      ],
+      "meteorBonus": { "type": "HELPER", "legendary": false }
+    },
+    "triceratops": {
+      "name": "뿔 들이받기",
+      "description": "뿔로 운석을 부숴요!",
+      "trait": "뿔 3개와 큰 목덜미 판이 있었어요.",
+      "runnerAbilities": [
+        { "type": "IGNORE_OBSTACLE", "params": { "obstacle": "METEOR" } }
+      ],
+      "meteorBonus": { "type": "POWER", "legendary": false }
+    },
+    "ankylosaurus": {
+      "name": "단단한 갑옷",
+      "description": "보호막 2개를 가지고 시작해요!",
+      "trait": "등 전체를 덮은 갑옷과 꼬리 곤봉이 있었어요.",
+      "runnerAbilities": [
+        { "type": "START_SHIELD", "params": { "count": 2 } }
+      ],
+      "meteorBonus": { "type": "POWER", "legendary": false }
+    },
+    "parasaurolophus": {
+      "name": "울림 노래",
+      "description": "노래로 시간을 느리게 해요!",
+      "trait": "볏으로 소리를 냈을 것으로 추정돼요.",
+      "runnerAbilities": [
+        { "type": "SLOW_TIME", "params": { "durationSeconds": 4, "speedPercent": 60, "cooldownSeconds": 18 } }
+      ],
+      "meteorBonus": { "type": "REWARD", "legendary": false }
+    },
+    "therizinosaurus": {
+      "name": "낫 발톱",
+      "description": "긴 발톱으로 나무를 치워요!",
+      "trait": "팔에 아주 긴 발톱이 있었어요.",
+      "runnerAbilities": [
+        { "type": "IGNORE_OBSTACLE", "params": { "obstacle": "TREE" } }
+      ],
+      "meteorBonus": { "type": "HELPER", "legendary": false }
+    },
+    "deinonychus": {
+      "name": "갈고리 발톱 밟기",
+      "description": "위에서 밟으면 장애물이 부서져요!",
+      "trait": "뒷발에 큰 갈고리 발톱이 있었어요.",
+      "runnerAbilities": [
+        { "type": "STOMP", "params": {} }
+      ],
+      "meteorBonus": { "type": "BITE", "legendary": false }
+    },
+    "koreaceratops": {
+      "name": "물방울 거품",
+      "description": "한 번 부딪혀도 다시 달려요!",
+      "trait": "꼬리로 헤엄쳤을 수도 있다고 추정돼요.",
+      "runnerAbilities": [
+        { "type": "REVIVE", "params": { "count": 1 } }
+      ],
+      "meteorBonus": { "type": "POWER", "legendary": false }
+    },
+    "tyrannosaurus": {
+      "name": "왕의 포효",
+      "description": "포효하면 장애물이 코인으로 바뀌어요! 코인도 더 많이!",
+      "trait": "아주 강한 턱을 가진 큰 육식 공룡이에요.",
+      "runnerAbilities": [
+        { "type": "CLEAR_SCREEN", "params": { "target": "ALL", "cooldownSeconds": 25 } },
+        { "type": "COIN_BONUS", "params": { "percent": 20 } }
+      ],
+      "meteorBonus": { "type": "BITE", "legendary": true }
+    },
+    "spinosaurus": {
+      "name": "물보라 질주",
+      "description": "부수며 달리는 동안 코인이 2배! 미끄러질 때도 안 부딪혀요!",
+      "trait": "물가에 살며 물고기를 잡아먹었을 것으로 추정돼요.",
+      "runnerAbilities": [
+        { "type": "CHARGE", "params": { "durationSeconds": 4, "cooldownSeconds": 20, "coinMultiplier": 2 } },
+        { "type": "SLIDE_PLUS", "params": {} }
+      ],
+      "meteorBonus": { "type": "BITE", "legendary": true }
+    },
+    "giganotosaurus": {
+      "name": "거인의 발구름",
+      "description": "발을 구르면 땅 장애물이 코인으로! 점프도 높아요!",
+      "trait": "아주 커다란 육식 공룡이에요.",
+      "runnerAbilities": [
+        { "type": "CLEAR_SCREEN", "params": { "target": "GROUND", "cooldownSeconds": 20 } },
+        { "type": "HIGH_JUMP", "params": { "percent": 20 } }
+      ],
+      "meteorBonus": { "type": "BITE", "legendary": true }
+    },
+    "argentinosaurus": {
+      "name": "쿵쿵 방패",
+      "description": "잠깐 보호막을 켜고, 한 번은 다시 달려요!",
+      "trait": "가장 큰 공룡 중 하나예요.",
+      "runnerAbilities": [
+        { "type": "TIMED_SHIELD", "params": { "durationSeconds": 5, "cooldownSeconds": 20 } },
+        { "type": "REVIVE", "params": { "count": 1 } }
+      ],
+      "meteorBonus": { "type": "REWARD", "legendary": true }
+    }
+  }
+}

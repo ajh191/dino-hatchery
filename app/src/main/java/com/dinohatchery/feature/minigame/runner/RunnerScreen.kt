@@ -27,6 +27,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
+import com.dinohatchery.domain.ability.RunnerAbilityType
 import com.dinohatchery.domain.logic.runner.ObstacleKind
 import com.dinohatchery.domain.logic.runner.RunnerEngine
 import com.dinohatchery.domain.logic.runner.RunnerWorldView
@@ -38,7 +39,8 @@ import com.dinohatchery.feature.minigame.runner.component.GROUND_LEVEL
 import com.dinohatchery.feature.minigame.runner.component.RunnerControls
 import com.dinohatchery.feature.minigame.runner.component.RunnerCountdownOverlay
 import com.dinohatchery.feature.minigame.runner.component.RunnerGameCanvas
-import com.dinohatchery.feature.minigame.runner.component.RunnerHud
+import com.dinohatchery.feature.minigame.runner.component.RunnerAbilitySlot
+import com.dinohatchery.feature.minigame.runner.component.RunnerHudWithStatus
 import com.dinohatchery.feature.minigame.runner.component.RunnerPauseDialog
 import com.dinohatchery.feature.minigame.runner.component.RunnerReadyOverlay
 import kotlinx.coroutines.isActive
@@ -46,13 +48,21 @@ import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
-/** 3.2 공룡 러닝. 탭 밖 전체 화면(하단 탭·재화바 없음, D-008). */
+/**
+ * 3.2 공룡 러닝. 탭 밖 전체 화면(하단 탭·재화바 없음, D-008).
+ * @param debugSpeciesId 디버그 메뉴에서만: 보유하지 않은 공룡도 이 공룡으로 달린다(결정 D-223). 보통은 null(고른 플레이 캐릭터).
+ */
 @Serializable
-data object RunnerRoute
+data class RunnerRoute(val debugSpeciesId: String? = null) {
+    companion object {
+        /** SavedStateHandle 에 들어 있는 [debugSpeciesId] 의 키(속성 이름). */
+        const val DEBUG_SPECIES_ID_KEY = "debugSpeciesId"
+    }
+}
 
 /** [시작하기] 를 연타해도 게임 화면이 두 겹 쌓이지 않는다. */
-fun NavController.navigateToRunner() {
-    navigate(RunnerRoute) { launchSingleTop = true }
+fun NavController.navigateToRunner(debugSpeciesId: String? = null) {
+    navigate(RunnerRoute(debugSpeciesId)) { launchSingleTop = true }
 }
 
 fun NavGraphBuilder.runnerScreen(onExit: () -> Unit) {
@@ -98,6 +108,8 @@ fun RunnerScreen(
         worldProvider = { viewModel.world },
         alphaProvider = { viewModel.renderAlpha },
         frameTick = { frameTick.longValue },
+        abilityCooldownProvider = { viewModel.abilityCooldownProgress },
+        abilityRunningProvider = { viewModel.abilityRunningProgress },
         onEvent = viewModel::onEvent,
         onExit = onExit,
     )
@@ -113,6 +125,8 @@ fun RunnerContent(
     onEvent: (RunnerUiEvent) -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
+    abilityCooldownProvider: () -> Float = { 1f },
+    abilityRunningProvider: () -> Float = { 0f },
 ) {
     val phase = uiState.phase
     // 부딪히면 화면이 살짝 흔들린다.
@@ -147,21 +161,40 @@ fun RunnerContent(
             )
         }
         // 조작 버튼은 땅 아래 빈 흙 부분에 둔다 → 버튼이 공룡·장애물을 가리지 않는다.
+        // 능력 칸(명세 12-2)은 오른쪽 끝: 액티브면 큰 능력 버튼, 패시브만 있으면 작은 아이콘.
+        val ability = uiState.ability
         RunnerControls(
             enabled = uiState.canControl,
             onJump = { onEvent(RunnerUiEvent.Jump) },
+            onJumpRelease = { onEvent(RunnerUiEvent.JumpReleased) },
             onSlidePress = { onEvent(RunnerUiEvent.SlidePressed) },
             onSlideRelease = { onEvent(RunnerUiEvent.SlideReleased) },
+            trailing = ability?.let {
+                {
+                    RunnerAbilitySlot(
+                        hud = it,
+                        ready = uiState.abilityReady,
+                        running = uiState.abilityRunning,
+                        enabled = uiState.canUseAbility,
+                        cooldownProgress = abilityCooldownProvider,
+                        runningProgress = abilityRunningProvider,
+                        frameTick = frameTick,
+                        onPress = { onEvent(RunnerUiEvent.AbilityPressed) },
+                    )
+                }
+            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = DinoDimens.SpaceXL),
         )
-        RunnerHud(
+        RunnerHudWithStatus(
             distanceMeters = uiState.distanceMeters,
             coins = uiState.coins,
             bestScore = uiState.bestScore,
             canPause = uiState.canPause,
             onPause = { onEvent(RunnerUiEvent.PauseClicked) },
+            shields = uiState.shields,
+            revives = uiState.revives,
             modifier = Modifier.align(Alignment.TopCenter),
         )
         // 안내는 하늘 가운데(땅 위)에 띄운다.
@@ -262,6 +295,28 @@ private fun RunnerSettleFailedPreview() {
         RunnerUiState(
             phase = RunnerPhase.Result(RunnerRunResult(distanceMeters = 87, coins = 3), settlement = null),
             characterSpeciesId = "velociraptor",
+        ),
+    )
+}
+
+/** 능력 버튼(쿨타임 중)과 왼쪽 위 보호막·부활 아이콘이 있는 장면 (명세 12-2). */
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun RunnerAbilityPreview() {
+    RunnerPreview(
+        RunnerUiState(
+            phase = RunnerPhase.Playing,
+            distanceMeters = 123,
+            coins = 7,
+            characterSpeciesId = "velociraptor",
+            ability = RunnerAbilityHud(
+                name = "쿵쿵 방패",
+                activeType = RunnerAbilityType.TIMED_SHIELD,
+                passiveTypes = listOf(RunnerAbilityType.REVIVE),
+            ),
+            abilityReady = true,
+            shields = 2,
+            revives = 1,
         ),
     )
 }

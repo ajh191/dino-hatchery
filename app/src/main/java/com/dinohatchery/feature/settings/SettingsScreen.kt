@@ -54,6 +54,8 @@ import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoBackTopBar
 import com.dinohatchery.domain.model.GameSettings
 import com.dinohatchery.feature.settings.account.AccountEffect
+import com.dinohatchery.debug.DebugMenu
+import com.dinohatchery.debug.DebugMenuEntry
 import com.dinohatchery.feature.settings.account.AccountSection
 import com.dinohatchery.feature.settings.account.AccountUi
 import com.dinohatchery.feature.settings.account.AccountUiEvent
@@ -70,8 +72,8 @@ data object SettingsRoute
 fun NavController.navigateToSettings() =
     navigate(SettingsRoute) { launchSingleTop = true }
 
-fun NavGraphBuilder.settingsScreen(onBackClick: () -> Unit) {
-    composable<SettingsRoute> { SettingsScreen(onBackClick = onBackClick) }
+fun NavGraphBuilder.settingsScreen(onBackClick: () -> Unit, onOpenDebugMenu: () -> Unit = {}) {
+    composable<SettingsRoute> { SettingsScreen(onBackClick = onBackClick, onOpenDebugMenu = onOpenDebugMenu) }
 }
 
 /** 테스트에서 설정 스위치를 찾을 때 쓰는 태그. */
@@ -92,6 +94,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
     accountViewModel: AccountViewModel = hiltViewModel(),
+    onOpenDebugMenu: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val accountUiState by accountViewModel.uiState.collectAsStateWithLifecycle()
@@ -134,6 +137,7 @@ fun SettingsScreen(
         modifier = modifier,
         accountUiState = accountUiState,
         onAccountEvent = accountViewModel::onEvent,
+        onOpenDebugMenu = onOpenDebugMenu,
     )
 }
 
@@ -145,6 +149,7 @@ fun SettingsContent(
     modifier: Modifier = Modifier,
     accountUiState: AccountUiState = AccountUiState(),
     onAccountEvent: (AccountUiEvent) -> Unit = {},
+    onOpenDebugMenu: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -232,6 +237,10 @@ fun SettingsContent(
                     modifier = Modifier.padding(top = DinoDimens.SpaceS),
                 )
                 AccountSection(uiState = accountUiState, onEvent = onAccountEvent)
+            }
+            // 디버그 빌드에만 보인다(결정 D-223). 릴리스 빌드의 DebugMenuEntry 는 아무것도 그리지 않는다.
+            if (DebugMenu.ENABLED) {
+                DebugMenuEntry(onClick = onOpenDebugMenu, modifier = Modifier.padding(top = DinoDimens.SpaceL))
             }
         }
     }

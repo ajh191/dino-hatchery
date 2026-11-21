@@ -97,6 +97,13 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 | `ic_control_slide.xml` | 아래 화살표 (tint) | 러너 [슬라이딩] 버튼, 시작 안내 |
 | `ic_check.xml` | 굵은 체크 (tint) | 캐릭터 선택 "골랐어요" 뱃지, [다 골랐어요] 버튼 |
 
+### 러닝 능력 (명세 12절)
+
+그림 파일이 필요 없다. 능력 아이콘(21종 + 보호막·부활 개수·나뭇잎·알)은 공룡처럼 12×12 코드 격자로 그린 도트다
+(`core/designsystem/ability/AbilityIcon.kt`, D-224). 능력 연출(보호막 테두리·돌진 속도선·포효 고리·땅굴 흙·활공 날개·물방울)과
+부서져 날아가는 장애물, 경고 느낌표도 Canvas 도트로 그린다(`RunnerAbilityDrawing.kt`). 그림을 바꾸려면 격자 문자열만 고치면 된다.
+공룡별 능력 배정은 `app/src/main/assets/abilities.json`(명세 12-5 표), 기본 수치는 `GameConfig.Ability` 에 있다.
+
 ## 가속 아이템 · 설정 · 알림
 
 직접 그린 벡터(24dp)다. 색 포함 아이콘은 tint 없이, "tint" 표시는 Compose 에서 글자색/포인트색으로 칠한다.
@@ -154,7 +161,11 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 | coin | `res/raw/coin.ogg` | 공룡 러닝 코인 먹기, 상점 구매(알·가속 아이템), 도감 보상·탐험 보상 받기 | 아주 짧게. 코인 줄을 먹으면 빠르게 이어서 난다 |
 | jump | `res/raw/jump.ogg` | 공룡 러닝 점프, 탐험 출발 | |
 | fail | `res/raw/fail.ogg` | 공룡 러닝 부딪힘(게임 끝), 운석 부수기 시간 끝 | 무섭지 않은 "뿅" 같은 소리 권장(아동 대상) |
-| smash | `res/raw/smash.ogg` | 운석 부수기에서 운석이 부서질 때 | 신나는 "쾅!" + 반짝 소리. 1초 이내 |
+| smash | `res/raw/smash.ogg` | 운석 부수기에서 운석이 부서질 때, 공룡 러닝에서 능력으로 장애물을 부술 때(돌진·꼬리 가시·포효·밟기 등) | 신나는 "쾅!" + 반짝 소리. 1초 이내 |
+| ability_ready | `res/raw/ability_ready.ogg` | 공룡 러닝 능력 버튼의 쿨타임이 다 찼을 때(버튼이 반짝) | 짧고 맑은 "띵!" (명세 12-2) |
+| ability_use | `res/raw/ability_use.ogg` | 공룡 러닝 능력 버튼으로 능력을 쓸 때 | 0.5초 안팎 "슝!" |
+| shield_break | `res/raw/shield_break.ogg` | 보호막(START_SHIELD·나뭇잎)이 충돌을 막고 깨질 때 | 유리가 아니라 비눗방울 터지는 듯한 부드러운 소리(아동 대상) |
+| revive | `res/raw/revive.ogg` | 부활(REVIVE, 물방울 거품)로 다시 달릴 때 | 보글보글 + 올라가는 음 |
 | roar_{id} | `res/raw/roar_{id}.ogg` | 도감 상세에서 보유한 공룡 그림 터치, 탐험 준비에서 함께 갈 공룡 고르기 | `{id}` 는 공룡 id. 공룡이 튀는 0.9초 동안은 다시 재생하지 않으므로 1초 안팎 권장 |
 | bgm_main | `res/raw/bgm_main.ogg` | 부화장·도감·로비·상점·설정 화면 | MediaPlayer 반복 재생. 처음과 끝이 자연스럽게 이어지게(루프) |
 | bgm_game | `res/raw/bgm_game.ogg` | 미니게임 플레이 화면(공룡 러닝·운석 부수기) | MediaPlayer 반복 재생 |

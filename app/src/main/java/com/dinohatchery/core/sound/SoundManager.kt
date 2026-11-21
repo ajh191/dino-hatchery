@@ -32,6 +32,18 @@ sealed class SoundEffect(val resourceName: String) {
     /** 운석 부수기에서 운석이 부서질 때 (FN-GAME-002). */
     data object Smash : SoundEffect("smash")
 
+    /** 러닝 능력 버튼의 쿨타임이 다 찼을 때 (명세 12-2). */
+    data object AbilityReady : SoundEffect("ability_ready")
+
+    /** 러닝 능력을 썼을 때(버튼). 능력으로 장애물을 부술 때도 쓴다. */
+    data object AbilityUse : SoundEffect("ability_use")
+
+    /** 보호막이 충돌을 막고 깨졌을 때. */
+    data object ShieldBreak : SoundEffect("shield_break")
+
+    /** 부활(REVIVE)로 다시 달릴 때. */
+    data object Revive : SoundEffect("revive")
+
     /** 공룡 울음소리. 파일 이름 = DinosaurSpecies.soundRes (roar_{id}). */
     data class Roar(val soundRes: String) : SoundEffect(soundRes)
 }

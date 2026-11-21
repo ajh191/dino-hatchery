@@ -6,6 +6,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import com.dinohatchery.debug.debugMenuScreen
+import com.dinohatchery.debug.navigateToDebugMenu
 import com.dinohatchery.feature.dex.dexDetailScreen
 import com.dinohatchery.feature.dex.dexScreen
 import com.dinohatchery.feature.dex.navigateToDexDetail
@@ -75,7 +77,7 @@ fun DinoNavHost(
         // 2.3 도감 보상: 받는 순간 저장되므로 뒤로 가기는 도감으로 돌아가기만 한다.
         collectionRewardScreen(onBackClick = { navController.navigateUp() })
         miniGameScreen(
-            onOpenRunner = navController::navigateToRunner,
+            onOpenRunner = { navController.navigateToRunner() },
             onOpenMeteor = navController::navigateToMeteor,
             onOpenCharacterSelect = navController::navigateToCharacterSelect,
         )
@@ -97,7 +99,15 @@ fun DinoNavHost(
         // 4.2.1 탐험 준비: 출발하거나 뒤로 가면 상점 탭의 [탐험] 세그먼트로 돌아간다.
         expeditionSetupScreen(onBackClick = { navController.navigateUp() })
         // navigateUp 은 시작 화면에서 더 뒤로 가지 않아 뒤로 가기 연타에도 안전하다.
-        settingsScreen(onBackClick = { navController.navigateUp() })
+        settingsScreen(
+            onBackClick = { navController.navigateUp() },
+            onOpenDebugMenu = navController::navigateToDebugMenu,
+        )
+        // 디버그 빌드에만 있는 디버그 메뉴(결정 D-223): 공룡을 골라 그 공룡으로 러닝 게임을 연다.
+        debugMenuScreen(
+            onBackClick = { navController.navigateUp() },
+            onPlayRunner = { speciesId -> navController.navigateToRunner(debugSpeciesId = speciesId) },
+        )
     }
 }
 

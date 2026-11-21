@@ -1,17 +1,21 @@
 package com.dinohatchery.feature.minigame.runner
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.config.GameConfig.Runner.Physics
 import com.dinohatchery.core.coroutine.ApplicationScope
+import com.dinohatchery.core.designsystem.dino.DinoFrameBoundsSource
 import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
 import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.sound.SoundManager
+import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.MiniGameRecordRepository
+import com.dinohatchery.domain.ability.DinoAbilities
+import com.dinohatchery.domain.ability.RunnerAbilityEngine
 import com.dinohatchery.domain.logic.FixedTimestep
-import com.dinohatchery.core.designsystem.dino.DinoFrameBoundsSource
 import com.dinohatchery.domain.logic.runner.RunnerCharacter
 import com.dinohatchery.domain.logic.runner.RunnerEngine
 import com.dinohatchery.domain.logic.runner.RunnerEvent
@@ -26,11 +30,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -39,7 +45,7 @@ import javax.inject.Inject
 import kotlin.random.Random
 
 /**
- * 3.2 공룡 러닝 (FN-GAME-001).
+ * 3.2 공룡 러닝 (FN-GAME-001) + 공룡별 러닝 능력 (명세 12절).
  *
  * 프레임 흐름: 화면의 withFrameNanos 루프 → [onFrame] → [FixedTimestep] 이 정한 횟수만큼 [RunnerEngine.step]
  * → 효과음·진동 → HUD 숫자 갱신. 그림은 화면이 [world] 를 직접 읽어 그린다.
@@ -48,21 +54,30 @@ import kotlin.random.Random
  * 결정: 엔진은 ViewModel 이 들고 있어 화면 구성이 바뀌어도(글자 크기 변경 등) 판이 이어진다.
  * 진행 중인 판은 저장하지 않는다(앱이 완전히 꺼지면 그 판은 보상 없이 사라진다).
  * 플레이 공룡이 정해지면 그 공룡의 도트 프레임(불투명 픽셀 영역)으로 엔진의 공룡 모양·히트박스를 정한다(결정 D-212).
+ * 능력은 abilities.json 의 그 공룡 능력으로 판마다 새 [RunnerAbilityEngine] 을 만든다. 능력 정보가 시작 전에 늦게 도착하면
+ * 그때 새 판으로 바꾼다(아직 아무 일도 없던 판이라 티가 나지 않는다).
+ *
+ * 디버그 메뉴는 경로 인자 [RunnerRoute.debugSpeciesId] 로 보유하지 않은 공룡도 플레이할 수 있다(결정 D-223).
  */
 @HiltViewModel
 class RunnerViewModel @Inject constructor(
     private val settleRunnerGame: SettleRunnerGameUseCase,
     observePlayCharacter: ObservePlayCharacterUseCase,
     miniGameRecordRepository: MiniGameRecordRepository,
+    private val abilityCatalog: AbilityCatalogRepository,
     private val soundManager: SoundManager,
     private val hapticManager: HapticManager,
     private val frameBounds: DinoFrameBoundsSource,
     private val random: Random,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
+    savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
     /** 플레이 공룡 모양. 그림을 불러오기 전에는 보통 크기 공룡. */
     private var character: RunnerCharacter = RunnerCharacter.Fallback
+
+    /** 플레이 공룡 능력. 불러오기 전에는 능력 없음. */
+    private var abilities: DinoAbilities? = null
 
     /** 화면에 보이는 땅 길이(m). 화면 폭을 알기 전에는 기본 10m. */
     private var viewWidth: Double = GameConfig.Runner.Size.VIEW_WIDTH
@@ -83,22 +98,37 @@ class RunnerViewModel @Inject constructor(
         val runId: Int = 0,
         val distanceMeters: Int = 0,
         val coins: Int = 0,
+        val ability: RunnerAbilityHud? = null,
+        val abilityReady: Boolean = false,
+        val abilityRunning: Boolean = false,
+        val shields: Int = 0,
+        val revives: Int = 0,
     )
 
     private val session = MutableStateFlow(Session())
 
+    /** 플레이 공룡 id: 디버그 메뉴에서 고른 공룡, 아니면 고른 플레이 캐릭터. */
+    private val speciesId: Flow<String?> =
+        savedStateHandle.get<String>(RunnerRoute.DEBUG_SPECIES_ID_KEY)?.let { flowOf(it) }
+            ?: observePlayCharacter().map { it?.id }
+
     val uiState: StateFlow<RunnerUiState> = combine(
         session,
-        observePlayCharacter(),
+        speciesId,
         miniGameRecordRepository.bestScore(MiniGameType.RUNNER),
-    ) { s, character, best ->
+    ) { s, characterId, best ->
         RunnerUiState(
             phase = s.phase,
             runId = s.runId,
             distanceMeters = s.distanceMeters,
             coins = s.coins,
             bestScore = best,
-            characterSpeciesId = character?.id,
+            characterSpeciesId = characterId,
+            ability = s.ability,
+            abilityReady = s.abilityReady,
+            abilityRunning = s.abilityRunning,
+            shields = s.shields,
+            revives = s.revives,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -109,11 +139,32 @@ class RunnerViewModel @Inject constructor(
     private val phase: RunnerPhase get() = session.value.phase
     private var countdownJob: Job? = null
 
+    /** 쿨타임 진행(0 → 1). 버튼 둘레를 그리기 단계에서 읽는다(프레임마다 화면을 다시 구성하지 않게). */
+    val abilityCooldownProgress: Float get() = engine.abilities.cooldownProgress.toFloat()
+
+    /** 켜져 있는 능력의 남은 시간 비율(1 → 0). */
+    val abilityRunningProgress: Float get() = engine.abilities.runningProgress.toFloat()
+
     init {
         viewModelScope.launch {
-            observePlayCharacter().map { it?.id }.distinctUntilChanged().collect { speciesId ->
-                character = speciesId?.let { frameBounds.runnerCharacter(it) } ?: RunnerCharacter.Fallback
+            speciesId.distinctUntilChanged().collect { id ->
+                character = id?.let { frameBounds.runnerCharacter(it) } ?: RunnerCharacter.Fallback
                 engine.character = character
+                abilities = id?.let { runCatching { abilityCatalog.get(it) }.getOrNull() }
+                val hud = abilities?.let {
+                    RunnerAbilityHud(
+                        name = it.name,
+                        activeType = it.activeAbility?.type,
+                        passiveTypes = it.passiveAbilities.map { a -> a.type },
+                        bonusItem = it.runnerAbilities.firstNotNullOfOrNull { a -> a.params.item },
+                    )
+                }
+                session.update { it.copy(ability = hud) }
+                // 아직 시작 전이면 새 능력으로 판을 다시 만든다.
+                if (phase == RunnerPhase.Ready) {
+                    engine = newEngine()
+                    updateHud()
+                }
             }
         }
     }
@@ -125,13 +176,16 @@ class RunnerViewModel @Inject constructor(
                 RunnerPhase.Playing -> engine.jump()
                 else -> Unit
             }
+            // 결정: 뗀 것은 단계와 상관없이 전한다 → 일시정지 중에 손을 떼도 "누르고 있음" 이 남지 않는다.
+            RunnerUiEvent.JumpReleased -> engine.releaseJump()
             RunnerUiEvent.SlidePressed -> when (phase) {
                 RunnerPhase.Ready -> startRun()
                 RunnerPhase.Playing -> engine.pressSlide()
                 else -> Unit
             }
-            // 결정: 뗀 것은 단계와 상관없이 전한다 → 일시정지 중에 손을 떼도 "누르고 있음" 이 남지 않는다.
             RunnerUiEvent.SlideReleased -> engine.releaseSlide()
+            // 능력 버튼은 달리는 중에만. 시작 버튼 역할은 하지 않는다(점프·슬라이딩 버튼으로 시작).
+            RunnerUiEvent.AbilityPressed -> if (phase == RunnerPhase.Playing) engine.activateAbility()
             RunnerUiEvent.PauseClicked, RunnerUiEvent.AppPaused -> pause()
             RunnerUiEvent.ResumeClicked -> resume()
             RunnerUiEvent.QuitClicked -> if (phase == RunnerPhase.Paused) finishRun(crashed = false)
@@ -158,12 +212,15 @@ class RunnerViewModel @Inject constructor(
 
     private fun startRun() {
         timestep.reset()
+        engine.resume()
         setPhase(RunnerPhase.Playing)
     }
 
     private fun pause() {
         if (phase != RunnerPhase.Playing && phase !is RunnerPhase.Countdown) return
         countdownJob?.cancel()
+        // 능력의 쿨타임·지속시간도 함께 멈춘다(명세 12-6).
+        engine.pause()
         setPhase(RunnerPhase.Paused)
     }
 
@@ -176,6 +233,7 @@ class RunnerViewModel @Inject constructor(
             }
             // 쉬는 동안 흐른 시간은 계산하지 않는다.
             timestep.reset()
+            engine.resume()
             setPhase(RunnerPhase.Playing)
         }
     }
@@ -190,7 +248,12 @@ class RunnerViewModel @Inject constructor(
         if (!crashed) engine.end()
         setPhase(RunnerPhase.Finishing)
 
-        val run = RunnerRunResult(distanceMeters = engine.distanceMeters, coins = engine.coinsCollected)
+        val run = RunnerRunResult(
+            distanceMeters = engine.distanceMeters,
+            coins = engine.coinsCollected,
+            distanceRewardScale = engine.distanceRewardScale,
+            bonusGold = engine.bonusGold,
+        )
         val settlement = applicationScope.async { runCatching { settleRunnerGame(run) }.getOrNull() }
         viewModelScope.launch {
             if (crashed) delay(GameConfig.Runner.CRASH_PAUSE_MILLIS)
@@ -198,37 +261,56 @@ class RunnerViewModel @Inject constructor(
         }
     }
 
-    private fun newEngine(): RunnerEngine =
-        RunnerEngine(random, character = character).also { it.setViewWidth(viewWidth) }
+    private fun newEngine(): RunnerEngine = RunnerEngine(
+        random,
+        character = character,
+        abilityEngine = RunnerAbilityEngine.forAbilities(abilities, random),
+    ).also { it.setViewWidth(viewWidth) }
 
     private fun retry() {
         engine = newEngine()
         timestep.reset()
         renderAlpha = 1f
-        session.update { Session(phase = RunnerPhase.Ready, runId = it.runId + 1) }
+        session.update { Session(phase = RunnerPhase.Ready, runId = it.runId + 1, ability = it.ability) }
+        updateHud()
     }
 
     private fun playEvents() {
         for (event in engine.drainEvents()) {
             when (event) {
                 RunnerEvent.JUMP -> soundManager.play(SoundEffect.Jump)
-                RunnerEvent.COIN -> soundManager.play(SoundEffect.Coin)
+                RunnerEvent.COIN, RunnerEvent.BONUS_ITEM -> soundManager.play(SoundEffect.Coin)
                 RunnerEvent.CRASH -> {
                     soundManager.play(SoundEffect.Fail)
                     hapticManager.perform(HapticType.BUMP)
                 }
+                RunnerEvent.ABILITY_USE -> soundManager.play(SoundEffect.AbilityUse)
+                RunnerEvent.ABILITY_READY -> soundManager.play(SoundEffect.AbilityReady)
+                RunnerEvent.SHIELD_BREAK -> {
+                    soundManager.play(SoundEffect.ShieldBreak)
+                    hapticManager.perform(HapticType.BUMP)
+                }
+                RunnerEvent.REVIVE -> {
+                    soundManager.play(SoundEffect.Revive)
+                    hapticManager.perform(HapticType.BUMP)
+                }
+                RunnerEvent.SMASH -> soundManager.play(SoundEffect.Smash)
             }
         }
     }
 
-    /** HUD 숫자는 바뀔 때만 내보낸다 → 프레임마다 화면을 다시 구성하지 않는다. */
+    /** HUD 값은 바뀔 때만 내보낸다 → 프레임마다 화면을 다시 구성하지 않는다. */
     private fun updateHud() {
-        val meters = engine.distanceMeters
-        val coins = engine.coinsCollected
-        val current = session.value
-        if (current.distanceMeters != meters || current.coins != coins) {
-            session.update { it.copy(distanceMeters = meters, coins = coins) }
-        }
+        val a = engine.abilities
+        val next = session.value.copy(
+            distanceMeters = engine.distanceMeters,
+            coins = engine.coinsCollected,
+            abilityReady = a.isReady,
+            abilityRunning = a.runningType != null,
+            shields = a.shields,
+            revives = a.revives,
+        )
+        if (next != session.value) session.value = next
     }
 
     private fun setPhase(phase: RunnerPhase) = session.update { it.copy(phase = phase) }

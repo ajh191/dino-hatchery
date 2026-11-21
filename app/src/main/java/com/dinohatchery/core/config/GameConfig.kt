@@ -288,7 +288,22 @@ object GameConfig {
 
             /** 결정: 코인은 반대로 그림보다 넓게 먹는다(공룡 그림 둘레로 이만큼 더). */
             const val COIN_PICKUP_MARGIN = 0.15
+
+            /** 결정(D-221): 특별 아이템(나뭇잎·알, BONUS_ITEM 능력)은 땅 코인 줄 높이 근처에 놓여 달리기만 해도 먹는다. */
+            const val BONUS_ITEM_SIZE = 0.6
+            const val BONUS_ITEM_Y = 0.55
+
+            /**
+             * 결정(D-222): 능력으로 부순·쳐 낸 장애물은 앞쪽 위로 날아가며 빙글빙글 돌다 화면 위로 사라진다(부딪히지 않음).
+             * 앞으로 = 지금 달리는 속도 + 이만큼(m/s) → 화면에서 오른쪽 위로 날아간다.
+             */
+            const val KNOCK_FORWARD_SPEED = 3.0
+            const val KNOCK_UP_SPEED = 7.0
+            const val KNOCK_REMOVE_HEIGHT = 8.0
         }
+
+        /** 결정(D-222): 능력 연출(포효 고리, 흙 튀김, 물방울, 보호막 깨짐, 부서짐 별)을 보여 주는 시간(초). */
+        const val EFFECT_SECONDS = 0.7
 
         /** [FN-GAME-001] 아동 배려: 장애물 히트박스는 그림보다 사방으로 이만큼(%) 작다 → 살짝 스쳐도 괜찮다. */
         const val HITBOX_INSET_PERCENT = 15
@@ -308,6 +323,147 @@ object GameConfig {
         /** 일시정지에서 [계속하기] 를 누르면 3, 2, 1 을 센 뒤 다시 달린다. */
         const val RESUME_COUNTDOWN = 3
         const val RESUME_COUNTDOWN_STEP_MILLIS = 600L
+    }
+
+    /**
+     * 명세 12절: 공룡별 미니게임 특수 능력의 기본 수치. 공룡별 배정은 assets/abilities.json 에 있고,
+     * json 의 params 에 값이 없으면 여기 기본값을 쓴다. 코드는 공룡 이름이 아니라 능력 종류 + 수치로만 동작한다.
+     */
+    object Ability {
+
+        /** 12-3 러닝 능력 (RunnerAbilityType). 시간 단위는 초. */
+        object Runner {
+            // ─── 패시브 ───
+
+            /** COIN_BONUS: 코인 가치 +N%. */
+            const val COIN_BONUS_PERCENT = 20
+
+            /** HIGH_JUMP: 점프 높이 +N%. */
+            const val HIGH_JUMP_PERCENT = 25
+
+            /** DOUBLE_JUMP: 공중에서 더 뛸 수 있는 횟수(착지하면 다시 채워진다). */
+            const val DOUBLE_JUMP_AIR_JUMPS = 1
+
+            /** GLIDE: 점프 중 누르고 있으면 천천히 내려오는 최대 시간(한 번 뛸 때마다). */
+            const val GLIDE_MAX_SECONDS = 1.5
+
+            /** 결정(D-221): 활공 중 내려오는 최대 속도(m/s). 보통 낙하는 착지 직전 약 9m/s. */
+            const val GLIDE_FALL_SPEED = 1.2
+
+            /** SMALL_BODY: 충돌 범위를 추가로 N% 줄인다(가로·세로 각각, 가운데 기준). */
+            const val SMALL_BODY_PERCENT = 25
+
+            /** START_SHIELD: 시작할 때 보호막 개수(보호막 1개 = 충돌 1번 막고 사라짐). */
+            const val START_SHIELD_COUNT = 1
+
+            /** 결정(D-221): 보호막을 가질 수 있는 최대 개수(나뭇잎으로 늘어날 때도). */
+            const val MAX_SHIELDS = 3
+
+            /** REVIVE: 게임 오버가 될 충돌을 무시하는 횟수. */
+            const val REVIVE_COUNT = 1
+
+            /** REVIVE: 되살아난 뒤 무적 시간. */
+            const val REVIVE_INVINCIBLE_SECONDS = 1.0
+
+            /** REACH: 공중 코인을 먹는 범위 N배(공룡 그림 높이의 N배까지 위로 닿는다). */
+            const val REACH_MULTIPLIER = 2.0
+
+            /** IGNORE_OBSTACLE: 부딪혀 부순 장애물 하나당 코인. */
+            const val IGNORE_OBSTACLE_COINS = 2
+
+            /** STOMP: 위에서 밟아 부순 장애물 하나당 코인. */
+            const val STOMP_COINS = 5
+
+            /** 결정(D-221): 밟은 뒤 튕겨 오르는 속도(m/s, 보통 점프 9.1 보다 낮다). */
+            const val STOMP_BOUNCE_VELOCITY = 7.0
+
+            /** 결정(D-221): "위에서 밟았다" 로 보는 여유(m). 공룡 히트박스 아래가 장애물 히트박스 위보다 이만큼 아래까지 봐준다. */
+            const val STOMP_TOLERANCE = 0.3
+
+            /** SLIDE_PLUS: 슬라이딩 최소 시간 배율. 슬라이딩 중에는 무적. */
+            const val SLIDE_PLUS_DURATION_MULTIPLIER = 2.0
+
+            /** DISTANCE_BONUS: 거리 보상 배율. */
+            const val DISTANCE_BONUS_MULTIPLIER = 1.5
+
+            /** BONUS_ITEM 나뭇잎: 보호막 +N. */
+            const val BONUS_LEAF_SHIELDS = 1
+
+            /** BONUS_ITEM 알: 골드 +N (코인이 아니라 정산 때 바로 골드). */
+            const val BONUS_EGG_GOLD = 20L
+
+            /** 결정(D-221): 장애물이 하나 나올 때마다 특별 아이템이 함께 나올 확률(%). 그 장애물 뒤 코인 줄 대신 놓인다. */
+            const val BONUS_ITEM_CHANCE_PERCENT = 20
+
+            /** WARNING: 다음 장애물이 화면에 나오기 이만큼 전에 화면 오른쪽에 느낌표. */
+            const val WARNING_LEAD_SECONDS = 1.0
+
+            // ─── 액티브 (버튼, 쿨타임은 누른 순간부터 센다) ───
+
+            /** SMASH_FRONT: 바로 앞(화면 안) 장애물 1개를 쳐서 날린다. */
+            const val SMASH_FRONT_COOLDOWN_SECONDS = 8.0
+
+            /** CHARGE: 무적 돌진. 공룡마다 json 에서 시간·쿨타임을 정한다(명세 12~20초). */
+            const val CHARGE_DURATION_SECONDS = 3.0
+            const val CHARGE_COOLDOWN_SECONDS = 15.0
+
+            /** CHARGE: 돌진하며 부순 장애물 하나당 코인. */
+            const val CHARGE_COINS = 3
+
+            /** CHARGE: 돌진 중 코인 배율(기본 1 = 그대로). 다른 배율과 더해서 계산한다. */
+            const val CHARGE_COIN_MULTIPLIER = 1.0
+
+            /** MAGNET: 코인을 끌어당기는 시간·쿨타임. */
+            const val MAGNET_DURATION_SECONDS = 5.0
+            const val MAGNET_COOLDOWN_SECONDS = 15.0
+
+            /** 결정(D-221): 자석이 끌어당기는 범위(공룡 중심에서 m)와 코인이 날아오는 속도(m/s). */
+            const val MAGNET_RADIUS = 5.0
+            const val MAGNET_PULL_SPEED = 14.0
+
+            /** SLOW_TIME: N초 동안 게임 속도를 N% 로 늦춘다(공룡의 점프·슬라이딩은 그대로). */
+            const val SLOW_TIME_DURATION_SECONDS = 5.0
+            const val SLOW_TIME_SPEED_PERCENT = 50
+            const val SLOW_TIME_COOLDOWN_SECONDS = 20.0
+
+            /** DIG: 땅속으로 숨어 모든 장애물 통과, 끝날 때 보물 코인. */
+            const val DIG_DURATION_SECONDS = 3.0
+            const val DIG_COOLDOWN_SECONDS = 15.0
+            const val DIG_TREASURE_COINS = 10
+
+            /** CLEAR_SCREEN: 화면 안의 장애물이 날아가고 코인으로 바뀐다(장애물 하나 = 코인 하나). */
+            const val CLEAR_SCREEN_COOLDOWN_SECONDS = 25.0
+
+            /** TIMED_SHIELD: N초 동안 보호막(부딪힌 장애물은 날아간다, 개수는 줄지 않는다). */
+            const val TIMED_SHIELD_DURATION_SECONDS = 5.0
+            const val TIMED_SHIELD_COOLDOWN_SECONDS = 20.0
+        }
+
+        /** 12-4 운석 부수기 보너스 (MeteorBonusType). [LEGENDARY_] 는 전설 5종의 강화 수치. */
+        object Meteor {
+            /** POWER: [POWER_EVERY_TAPS] 번째 탭마다 추가 피해. */
+            const val POWER_EVERY_TAPS = 5
+            const val POWER_EXTRA_DAMAGE = 10
+            const val LEGENDARY_POWER_EXTRA_DAMAGE = 20
+
+            /** BITE: 탭 1번 피해 배율(%). 소수점은 누적했다가 정수가 될 때 적용. */
+            const val BITE_DAMAGE_PERCENT = 150
+            const val LEGENDARY_BITE_DAMAGE_PERCENT = 200
+
+            /** TIME: 제한 시간 추가. */
+            const val TIME_EXTRA_MILLIS = 3_000L
+            const val LEGENDARY_TIME_EXTRA_MILLIS = 5_000L
+
+            /** REWARD: 성공 보상 골드 추가(%). 실패 보상은 그대로. */
+            const val REWARD_GOLD_BONUS_PERCENT = 50
+            const val LEGENDARY_REWARD_GOLD_BONUS_PERCENT = 100
+
+            /** HELPER: 이 간격마다 자동으로 1번 두드려 준다(10회/초 제한과 별개). */
+            const val HELPER_TAP_INTERVAL_MILLIS = 1_000L
+
+            /** 결정(D-221): 명세에 전설 HELPER 수치가 없어(지금 전설 중 HELPER 는 없다) 두 배 빠르게 정해 둔다. */
+            const val LEGENDARY_HELPER_TAP_INTERVAL_MILLIS = 500L
+        }
     }
 
     /** [FN-GAME-002] 운석 부수기. */
