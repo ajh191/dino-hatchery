@@ -7,21 +7,28 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.AutoMigrationSpec
 import com.dinohatchery.data.local.db.dao.CollectionRewardDao
+import com.dinohatchery.data.local.db.dao.DailyMissionDao
 import com.dinohatchery.data.local.db.dao.EggDao
 import com.dinohatchery.data.local.db.dao.ExpeditionDao
 import com.dinohatchery.data.local.db.dao.IncubatorDao
 import com.dinohatchery.data.local.db.dao.ItemInventoryDao
+import com.dinohatchery.data.local.db.dao.MilestoneDao
 import com.dinohatchery.data.local.db.dao.MiniGameRecordDao
 import com.dinohatchery.data.local.db.dao.OwnedDinosaurDao
+import com.dinohatchery.data.local.db.dao.QuizDayDao
 import com.dinohatchery.data.local.db.dao.SaveSnapshotDao
 import com.dinohatchery.data.local.db.dao.WalletDao
 import com.dinohatchery.data.local.db.entity.CollectionRewardEntity
+import com.dinohatchery.data.local.db.entity.DailyBonusEntity
+import com.dinohatchery.data.local.db.entity.DailyMissionEntity
 import com.dinohatchery.data.local.db.entity.EggEntity
 import com.dinohatchery.data.local.db.entity.ExpeditionEntity
 import com.dinohatchery.data.local.db.entity.IncubatorEntity
 import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
+import com.dinohatchery.data.local.db.entity.MilestoneEntity
 import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
+import com.dinohatchery.data.local.db.entity.QuizDayEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
 
 /**
@@ -31,6 +38,7 @@ import com.dinohatchery.data.local.db.entity.WalletEntity
  *
  * 버전 기록:
  * - 2: 광고 시청 횟수 표(ad_watch)를 지웠다(D-182, 명세 9절: 광고 코드 금지). 다른 표의 진행 데이터는 그대로다.
+ * - 3: 13절 다이아 수급 표 4개(quiz_day, daily_mission, daily_bonus, milestone)를 더했다(D-235). 표만 늘어서 자동 마이그레이션.
  */
 @Database(
     entities = [
@@ -42,11 +50,16 @@ import com.dinohatchery.data.local.db.entity.WalletEntity
         CollectionRewardEntity::class,
         ExpeditionEntity::class,
         MiniGameRecordEntity::class,
+        QuizDayEntity::class,
+        DailyMissionEntity::class,
+        DailyBonusEntity::class,
+        MilestoneEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = DinoDatabase.DropAdWatch::class),
+        AutoMigration(from = 2, to = 3),
     ],
 )
 @TypeConverters(Converters::class)
@@ -59,6 +72,9 @@ abstract class DinoDatabase : RoomDatabase() {
     abstract fun collectionRewardDao(): CollectionRewardDao
     abstract fun expeditionDao(): ExpeditionDao
     abstract fun miniGameRecordDao(): MiniGameRecordDao
+    abstract fun quizDayDao(): QuizDayDao
+    abstract fun dailyMissionDao(): DailyMissionDao
+    abstract fun milestoneDao(): MilestoneDao
 
     /** 클라우드 저장용 전체 읽기·바꾸기 (FN-SYS-004). */
     abstract fun saveSnapshotDao(): SaveSnapshotDao

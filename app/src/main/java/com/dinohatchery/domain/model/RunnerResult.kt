@@ -35,10 +35,16 @@ data class RunnerReward(
         }
 }
 
-/** 정산 결과: 지급한 보상 + 최고 기록. [isNewBest] 면 이번 판이 최고 기록을 새로 세웠다. */
+/**
+ * 정산 결과: 지급한 보상 + 최고 기록. [isNewBest] 면 이번 판이 최고 기록을 새로 세웠다.
+ * @param milestones 이번 판에 처음 달성해서 다이아를 받은 기록 단계(FN-ECON-003). 거리 순.
+ */
 data class RunnerSettlement(
     val run: RunnerRunResult,
     val reward: RunnerReward,
     val bestScore: Long,
     val isNewBest: Boolean,
-)
+    val milestones: List<RunMilestone> = emptyList(),
+) {
+    val milestoneDiamonds: Long get() = milestones.sumOf { it.diamonds }
+}

@@ -41,10 +41,12 @@ class SaveSnapshotFirestoreCodecTest {
             setOf(
                 "schemaVersion", "updatedAt", "wallet", "items", "eggs", "incubator",
                 "dinosaurs", "collectionRewards", "expeditions", "miniGameRecords",
+                // 13절(D-235): 퀴즈 답·일일 미션·보너스·러닝 기록 달성.
+                "quizDays", "dailyMissions", "dailyBonuses", "milestones",
             ),
             fields.keys,
         )
-        assertEquals(1L, fields["schemaVersion"])
+        assertEquals(SaveSnapshot.CURRENT_SCHEMA_VERSION.toLong(), fields["schemaVersion"])
         assertEquals(snapshot.updatedAt, fields["updatedAt"])
         assertEquals(mapOf("gold" to 1_000L, "diamond" to 50L), fields["wallet"])
         // 비어 있는 값은 null 로 남는다(Firestore null).
@@ -58,7 +60,7 @@ class SaveSnapshotFirestoreCodecTest {
         val fromServer = SaveSnapshotFirestoreCodec.encode(snapshot).toMutableMap()
         // Firestore 는 정수를 Long 으로 준다. 다른 버전 앱이 더한 필드(서버 시각 등)는 무시한다.
         fromServer["serverNote"] = mapOf("by" to "future-app", "ratio" to 0.5)
-        fromServer["schemaVersion"] = 1
+        fromServer["schemaVersion"] = SaveSnapshot.CURRENT_SCHEMA_VERSION // Int 로 와도 읽는다
 
         assertEquals(snapshot, SaveSnapshotFirestoreCodec.decode(fromServer))
     }

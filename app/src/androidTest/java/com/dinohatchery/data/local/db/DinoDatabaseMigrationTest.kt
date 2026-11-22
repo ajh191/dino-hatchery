@@ -11,6 +11,7 @@ import org.junit.runner.RunWith
 /**
  * DB 마이그레이션 (app/schemas 의 스키마 JSON 으로 검증).
  * 1 → 2 (D-182): 광고 시청 횟수 표만 지우고, 아이의 진행 데이터는 그대로 남는다.
+ * 2 → 3 (D-235): 13절 표 4개(quiz_day, daily_mission, daily_bonus, milestone)만 생기고, 진행 데이터는 그대로 남는다.
  */
 @RunWith(AndroidJUnit4::class)
 class DinoDatabaseMigrationTest {
@@ -47,6 +48,42 @@ class DinoDatabaseMigrationTest {
         }
         db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'ad_watch'").use {
             assertEquals(0, it.count)
+        }
+        db.close()
+    }
+
+    @Test
+    fun 버전_2에서_3으로_올리면_13절_표가_생기고_진행_데이터는_남는다() {
+        helper.createDatabase(TEST_DB, 2).apply {
+            execSQL("INSERT INTO wallet (id, gold, diamond) VALUES (0, 2500, 80)")
+            execSQL("INSERT INTO mini_game_record (gameType, bestScore) VALUES (RUNNER, 812)")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 3, true)
+
+        db.query("SELECT gold, diamond FROM wallet WHERE id = 0").use {
+            it.moveToFirst()
+            assertEquals(2500L, it.getLong(0))
+            assertEquals(80L, it.getLong(1))
+        }
+        db.query("SELECT bestScore FROM mini_game_record WHERE gameType = RUNNER").use {
+            it.moveToFirst()
+            assertEquals(812L, it.getLong(0))
+        }
+        listOf("quiz_day", "daily_mission", "daily_bonus", "milestone").forEach { table ->
+            db.query("SELECT COUNT(*) FROM $table").use {
+                it.moveToFirst()
+                assertEquals(table, 0, it.getInt(0))
+            }
+        }
+        // 같은 문제·같은 단계는 한 번만(기본 키).
+        db.execSQL("INSERT INTO quiz_day (dateKey, questionIndex, answered, correct) VALUES (2026-11-22, 0, 1, 1)")
+        db.execSQL("INSERT OR IGNORE INTO quiz_day (dateKey, questionIndex, answered, correct) VALUES (2026-11-22, 0, 1, 0)")
+        db.query("SELECT COUNT(*), MAX(correct) FROM quiz_day").use {
+            it.moveToFirst()
+            assertEquals(1, it.getInt(0))
+            assertEquals(1, it.getInt(1))
         }
         db.close()
     }

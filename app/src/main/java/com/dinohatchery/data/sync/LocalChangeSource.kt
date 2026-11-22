@@ -27,7 +27,7 @@ class RoomLocalChangeSource @Inject constructor(
         .map { }
 
     private companion object {
-        /** 각 Entity 의 tableName. 부화대(incubator)는 뺀다. */
+        /** 각 Entity 의 tableName. 부화대(incubator)·일일 미션 진행(daily_mission)은 뺀다. */
         val MAJOR_TABLES = arrayOf(
             "wallet",
             "item_inventory",
@@ -36,6 +36,11 @@ class RoomLocalChangeSource @Inject constructor(
             "collection_reward",
             "expedition",
             "mini_game_record",
+            // 13절(D-235): 퀴즈 답·보너스·기록 달성. 미션 진행(daily_mission)은 탭할 때마다 바뀔 수 있어 빼고,
+            // 미션을 받으면 지갑이 바뀌므로 그때 함께 올라간다(진행만 바뀐 것은 ON_STOP 에 올라간다).
+            "quiz_day",
+            "daily_bonus",
+            "milestone",
         )
     }
 }

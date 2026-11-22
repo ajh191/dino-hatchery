@@ -8,6 +8,9 @@ import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.asset.DinosaurCatalogParser
 import com.dinohatchery.data.repository.CollectionRewardRepository
+import com.dinohatchery.data.repository.DailyMissionRepository
+import com.dinohatchery.data.repository.MilestoneRepository
+import com.dinohatchery.data.repository.QuizRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.data.repository.EggRepository
 import com.dinohatchery.data.repository.ExpeditionRepository
@@ -20,6 +23,7 @@ import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.domain.model.AddDinosaurResult
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
+import com.dinohatchery.domain.model.DailyMission
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
@@ -66,6 +70,18 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
 
     /** 컬렉션 보상 수령 기록: 보상 id → 받은 시각. 키가 없으면 아직 받지 않은 것. */
     val collectionClaimsState = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+    /** 13절: 퀴즈 푼 기록 (날짜, 문제 번호) → 맞혔는지. */
+    val quizAnswersState = MutableStateFlow<Map<Pair<String, Int>, Boolean>>(emptyMap())
+
+    /** 13절: 일일 미션(모든 날짜). */
+    val missionsState = MutableStateFlow<List<DailyMission>>(emptyList())
+
+    /** 13절: 날짜 → 보너스 받았는지. */
+    val bonusState = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+    /** 13절: 달성한 러닝 기록 단계 id → 달성 시각. */
+    val milestonesState = MutableStateFlow<Map<String, Long>>(emptyMap())
 
     /** 부화대 저장 횟수 (디바운스 검증용). */
     var incubatorSaveCount = 0
@@ -264,6 +280,76 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         }
     }
 
+    /** Room(QuizDayDao.insertIgnore)과 같은 규칙: 같은 문제는 한 번만 기록. */
+    val quizRepository = object : QuizRepository {
+        override fun answers(dateKey: String): Flow<Map<Int, Boolean>> =
+            quizAnswersState.map { all -> all.filterKeys { it.first == dateKey }.mapKeys { it.key.second } }
+
+        override suspend fun recordAnswer(dateKey: String, questionIndex: Int, correct: Boolean): Boolean {
+            val key = dateKey to questionIndex
+            if (key in quizAnswersState.value) return false
+            quizAnswersState.value = quizAnswersState.value + (key to correct)
+            return true
+        }
+
+        override suspend fun deleteOtherDays(dateKey: String) {
+            quizAnswersState.value = quizAnswersState.value.filterKeys { it.first == dateKey }
+        }
+    }
+
+    /** Room(DailyMissionDao)과 같은 규칙: 진행은 늘기만, 수령은 다 했고 안 받았을 때만. */
+    val dailyMissionRepository = object : DailyMissionRepository {
+        override fun missions(dateKey: String): Flow<List<DailyMission>> =
+            missionsState.map { all -> all.filter { it.dateKey == dateKey }.sortedBy { it.slot } }
+
+        override fun bonusClaimed(dateKey: String): Flow<Boolean> = bonusState.map { it[dateKey] == true }
+
+        override suspend fun getMissions(dateKey: String): List<DailyMission> =
+            missionsState.value.filter { it.dateKey == dateKey }.sortedBy { it.slot }
+
+        override suspend fun insertMissions(missions: List<DailyMission>) {
+            val existing = missionsState.value.map { it.dateKey to it.slot }.toSet()
+            missionsState.value = missionsState.value + missions.filterNot { (it.dateKey to it.slot) in existing }
+        }
+
+        override suspend fun raiseProgress(dateKey: String, slot: Int, progress: Int) {
+            missionsState.value = missionsState.value.map {
+                if (it.dateKey == dateKey && it.slot == slot && !it.claimed && it.progress < progress) it.copy(progress = progress) else it
+            }
+        }
+
+        override suspend fun claimMission(dateKey: String, slot: Int): Boolean {
+            val target = missionsState.value.firstOrNull { it.dateKey == dateKey && it.slot == slot }
+            if (target == null || target.claimed || !target.isComplete) return false
+            missionsState.value = missionsState.value.map { if (it == target) it.copy(claimed = true) else it }
+            return true
+        }
+
+        override suspend fun claimBonus(dateKey: String): Boolean {
+            if (bonusState.value[dateKey] == true) return false
+            bonusState.value = bonusState.value + (dateKey to true)
+            return true
+        }
+
+        override suspend fun deleteOtherDays(dateKey: String) {
+            missionsState.value = missionsState.value.filter { it.dateKey == dateKey }
+            bonusState.value = bonusState.value.filterKeys { it == dateKey }
+        }
+    }
+
+    /** Room(MilestoneDao.insertIgnore)과 같은 규칙: 단계마다 한 번만. */
+    val milestoneRepository = object : MilestoneRepository {
+        override val achievedIds: Flow<Set<String>> = milestonesState.map { it.keys }
+
+        override suspend fun getAchievedIds(): Set<String> = milestonesState.value.keys
+
+        override suspend fun achieve(milestoneId: String, now: Long): Boolean {
+            if (milestoneId in milestonesState.value) return false
+            milestonesState.value = milestonesState.value + (milestoneId to now)
+            return true
+        }
+    }
+
     val transactionRunner = object : TransactionRunner {
         private val lock = Mutex()
 
@@ -277,6 +363,10 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 recordsState.value,
                 expeditionsState.value,
                 collectionClaimsState.value,
+                quizAnswersState.value,
+                missionsState.value,
+                bonusState.value,
+                milestonesState.value,
             )
             try {
                 block()
@@ -289,6 +379,10 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 recordsState.value = snapshot.records
                 expeditionsState.value = snapshot.expeditions
                 collectionClaimsState.value = snapshot.collectionClaims
+                quizAnswersState.value = snapshot.quizAnswers
+                missionsState.value = snapshot.missions
+                bonusState.value = snapshot.bonus
+                milestonesState.value = snapshot.milestones
                 throw e
             }
         }
@@ -303,6 +397,10 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         val records: Map<MiniGameType, Long>,
         val expeditions: List<Expedition>,
         val collectionClaims: Map<String, Long>,
+        val quizAnswers: Map<Pair<String, Int>, Boolean>,
+        val missions: List<DailyMission>,
+        val bonus: Map<String, Boolean>,
+        val milestones: Map<String, Long>,
     )
 }
 

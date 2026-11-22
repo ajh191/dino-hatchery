@@ -49,6 +49,9 @@ class RunnerAbilityViewModelTest {
             transactionRunner = data.transactionRunner,
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, Random(0)),
             miniGameRecordRepository = data.miniGameRecordRepository,
+            milestoneRepository = data.milestoneRepository,
+            gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
+            clock = data.clock,
         ),
         observePlayCharacter = newObservePlayCharacter(data, FakePlayCharacterRepository()),
         miniGameRecordRepository = data.miniGameRecordRepository,
@@ -59,6 +62,7 @@ class RunnerAbilityViewModelTest {
         frameBounds = GridDinoFrameBounds,
         random = Random(SEED),
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
+        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
         savedStateHandle = SavedStateHandle(
             debugSpeciesId?.let { mapOf(RunnerRoute.DEBUG_SPECIES_ID_KEY to it) } ?: emptyMap(),
         ),

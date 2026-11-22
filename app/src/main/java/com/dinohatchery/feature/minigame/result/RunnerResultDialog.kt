@@ -1,6 +1,9 @@
 package com.dinohatchery.feature.minigame.result
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,10 +18,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -36,6 +42,7 @@ import com.dinohatchery.core.designsystem.component.CountUpText
 import com.dinohatchery.core.designsystem.component.DinoPopupContent
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.domain.logic.RunnerRewardCalculator
+import com.dinohatchery.domain.model.RunMilestone
 import com.dinohatchery.domain.model.RunnerReward
 import com.dinohatchery.domain.model.RunnerRunResult
 import com.dinohatchery.domain.model.RunnerSettlement
@@ -81,6 +88,9 @@ fun RunnerResultCard(
         modifier = modifier,
     ) {
         ScoreBlock(meters = run.distanceMeters, bestScore = settlement?.bestScore, isNewBest = isNewBest)
+        if (settlement != null && settlement.milestones.isNotEmpty()) {
+            MilestoneBlock(settlement.milestones)
+        }
         if (settlement != null) {
             RewardSummary(run = run, reward = settlement.reward)
         } else {
@@ -127,6 +137,57 @@ private fun ScoreBlock(meters: Int, bestScore: Long?, isNewBest: Boolean) {
         }
     }
 }
+
+/** 테스트에서 기록 달성 칸을 찾을 때 쓰는 태그. */
+const val RUNNER_MILESTONE_TAG = "runner_milestone"
+
+/**
+ * FN-ECON-003 "기록 달성!": 이번 판에 처음 넘은 단계와 받은 다이아(이미 지갑에 들어가 있다). 여러 단계를 넘으면 모두 보여 준다.
+ * 들어올 때 살짝 커졌다 돌아오는 축하 연출.
+ */
+@Composable
+private fun MilestoneBlock(milestones: List<RunMilestone>) {
+    val pop = remember { Animatable(MILESTONE_POP_START) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+            }
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(DinoDimens.SpaceL)
+            .testTag(RUNNER_MILESTONE_TAG),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
+    ) {
+        Text(
+            text = stringResource(R.string.runner_milestone_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        milestones.forEach { milestone ->
+            val diamonds = stringResource(R.string.currency_diamond_amount, formatAmount(milestone.diamonds))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
+            ) {
+                Text(
+                    text = stringResource(R.string.runner_milestone_line, formatAmount(milestone.distanceMeters.toLong())),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                RewardIcon(R.drawable.ic_diamond)
+                Text(text = diamonds, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+private const val MILESTONE_POP_START = 0.85f
 
 /** 받은 선물: 거리 골드 + 코인 골드 = 합계(카운트업), 부화 망치 보너스 또는 다음 목표 안내. */
 @Composable
@@ -237,13 +298,19 @@ private fun RewardIcon(@DrawableRes iconRes: Int) {
 
 private fun previewSettlement(meters: Int, coins: Int, best: Long, isNewBest: Boolean): RunnerSettlement {
     val run = RunnerRunResult(distanceMeters = meters, coins = coins)
-    return RunnerSettlement(run, RunnerRewardCalculator.calculate(run), bestScore = best, isNewBest = isNewBest)
+    return RunnerSettlement(
+        run,
+        RunnerRewardCalculator.calculate(run),
+        bestScore = best,
+        isNewBest = isNewBest,
+        milestones = GameConfig.RunMilestones.ALL.filter { it.distanceMeters <= meters },
+    )
 }
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun RunnerResultNewBestPreview() {
-    val settlement = previewSettlement(meters = 523, coins = 14, best = 523, isNewBest = true)
+    val settlement = previewSettlement(meters = 1_023, coins = 14, best = 1_023, isNewBest = true)
     DinoTheme {
         RunnerResultCard(settlement.run, settlement, onRetry = {}, onLobby = {}, modifier = Modifier.padding(DinoDimens.SpaceL))
     }

@@ -20,6 +20,9 @@ class SettleRunnerGameUseCaseTest {
         transactionRunner = data.transactionRunner,
         grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, Random(0)),
         miniGameRecordRepository = data.miniGameRecordRepository,
+        milestoneRepository = data.milestoneRepository,
+        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
+        clock = data.clock,
     )
 
     private val gold get() = data.walletState.value.gold

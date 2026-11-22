@@ -6,6 +6,8 @@ import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.designsystem.ability.toSummaryUi
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.AbilityCatalogRepository
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.usecase.ObserveDexUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -28,7 +30,13 @@ class DexDetailViewModel @AssistedInject constructor(
     observeDex: ObserveDexUseCase,
     abilityCatalog: AbilityCatalogRepository,
     private val soundManager: SoundManager,
+    gameEventBus: GameEventBus,
 ) : ViewModel() {
+
+    init {
+        // FN-ECON-002 "도감에서 공룡 상세 3번 보기": 상세를 열 때마다 한 번(이 화면의 ViewModel 이 만들어질 때).
+        gameEventBus.send(GameEvent.DexDetailViewed)
+    }
 
     // 상세를 보는 중에 부화해도(예: 자동 망치) 실루엣 → 컬러로 바로 바뀐다.
     // 명세 12-2 "미니게임 능력" 칸: 정적 json 이라 한 번만 읽는다. 못 읽으면 칸 없이 보여 준다.

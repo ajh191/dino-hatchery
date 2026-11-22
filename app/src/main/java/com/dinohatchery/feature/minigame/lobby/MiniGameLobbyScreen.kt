@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,6 +53,7 @@ import com.dinohatchery.core.designsystem.dino.DinoImage
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.formatSeconds
 import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.model.RunGoal
 import kotlinx.serialization.Serializable
 
 /** 3.0 미니게임 센터 로비 (하단 탭 3). */
@@ -122,6 +125,7 @@ fun MiniGameLobbyContent(
             // 결정: 불러오기 전에도 누를 수 있다. 기록·캐릭터 표시와 상관없이 게임은 시작된다.
             onPlay = onOpenRunner,
             playTag = RUNNER_PLAY_TAG,
+            extra = uiState.runGoal?.let { goal -> { RunGoalBar(goal) } },
         )
         val meteorBest = uiState.meteorBestClearMillis
         GameModeCard(
@@ -224,6 +228,7 @@ private fun GameModeCard(
     buttonText: String,
     onPlay: (() -> Unit)?,
     playTag: String,
+    extra: (@Composable () -> Unit)? = null,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -269,6 +274,7 @@ private fun GameModeCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            extra?.invoke()
             DinoPrimaryButton(
                 text = buttonText,
                 onClick = { onPlay?.invoke() },
@@ -282,6 +288,74 @@ private fun GameModeCard(
     }
 }
 
+/** 테스트에서 러닝 다음 기록 목표 막대를 찾을 때 쓰는 태그. */
+const val RUN_GOAL_TAG = "run_goal"
+
+/**
+ * 3.1 러닝 "다음 목표: 1,000m (다이아 20)" 진행 막대 (FN-ECON-003). 막대 = 최고 기록 ÷ 목표 거리.
+ * 모든 단계를 달성하면 "모든 기록을 달성했어요!".
+ */
+@Composable
+private fun RunGoalBar(goal: RunGoal) {
+    val next = goal.next
+    val description = if (next != null) {
+        stringResource(
+            R.string.cd_runner_goal,
+            formatAmount(next.distanceMeters.toLong()),
+            formatAmount(next.diamonds),
+            formatAmount(goal.bestMeters),
+        )
+    } else {
+        stringResource(R.string.runner_goal_all_done)
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(DinoDimens.SpaceM)
+            .testTag(RUN_GOAL_TAG)
+            .clearAndSetSemantics { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_diamond),
+                contentDescription = null,
+                tint = Color.Unspecified,
+                modifier = Modifier.size(DinoDimens.IconSmall),
+            )
+            Text(
+                text = if (next != null) {
+                    stringResource(R.string.runner_goal_next, formatAmount(next.distanceMeters.toLong()), formatAmount(next.diamonds))
+                } else {
+                    stringResource(R.string.runner_goal_all_done)
+                },
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
+        LinearProgressIndicator(
+            progress = { goal.progress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(GoalBarHeight)
+                .clip(CircleShape),
+        )
+        if (next != null) {
+            Text(
+                text = stringResource(
+                    R.string.runner_goal_best,
+                    formatAmount(goal.bestMeters.coerceAtMost(next.distanceMeters.toLong())),
+                    formatAmount(next.distanceMeters.toLong()),
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private val GoalBarHeight = 10.dp
 private val CharacterImageSize = 88.dp
 private val ModeIconBox = 56.dp
 private val ModeIconSize = 36.dp
@@ -299,6 +373,7 @@ private fun MiniGameLobbyPreview() {
                 character = PlayCharacterUi(name = "벨로키랍토르", speciesId = "velociraptor", grade = EggGrade.COMMON),
                 runnerBestScore = 1_234,
                 meteorBestClearMillis = 12_345,
+                runGoal = RunGoal(next = GameConfig.RunMilestones.ALL[2], bestMeters = 1_234),
             ),
             onOpenRunner = {},
             onOpenMeteor = {},

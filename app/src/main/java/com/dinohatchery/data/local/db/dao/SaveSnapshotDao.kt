@@ -5,12 +5,16 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import com.dinohatchery.data.local.db.entity.CollectionRewardEntity
+import com.dinohatchery.data.local.db.entity.DailyBonusEntity
+import com.dinohatchery.data.local.db.entity.DailyMissionEntity
 import com.dinohatchery.data.local.db.entity.EggEntity
 import com.dinohatchery.data.local.db.entity.ExpeditionEntity
 import com.dinohatchery.data.local.db.entity.IncubatorEntity
 import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
+import com.dinohatchery.data.local.db.entity.MilestoneEntity
 import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
+import com.dinohatchery.data.local.db.entity.QuizDayEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
 
 /** 클라우드 저장(SaveSnapshot)에 담는 진행 데이터 행 전부. */
@@ -23,6 +27,11 @@ data class SaveSnapshotRows(
     val collectionRewards: List<CollectionRewardEntity>,
     val expeditions: List<ExpeditionEntity>,
     val miniGameRecords: List<MiniGameRecordEntity>,
+    /** 13절(D-235): 오늘의 퀴즈 푼 기록·일일 미션·보너스·러닝 기록 달성. */
+    val quizDays: List<QuizDayEntity> = emptyList(),
+    val dailyMissions: List<DailyMissionEntity> = emptyList(),
+    val dailyBonuses: List<DailyBonusEntity> = emptyList(),
+    val milestones: List<MilestoneEntity> = emptyList(),
 )
 
 /**
@@ -43,6 +52,10 @@ abstract class SaveSnapshotDao {
         collectionRewards = collectionRewards(),
         expeditions = expeditions(),
         miniGameRecords = miniGameRecords(),
+        quizDays = quizDays(),
+        dailyMissions = dailyMissions(),
+        dailyBonuses = dailyBonuses(),
+        milestones = milestones(),
     )
 
     /**
@@ -81,6 +94,10 @@ abstract class SaveSnapshotDao {
         insertCollectionRewards(rows.collectionRewards)
         rows.expeditions.sortedBy { it.expeditionId }.forEach { insertExpedition(it.copy(expeditionId = 0)) }
         insertMiniGameRecords(rows.miniGameRecords)
+        insertQuizDays(rows.quizDays)
+        insertDailyMissions(rows.dailyMissions)
+        insertDailyBonuses(rows.dailyBonuses)
+        insertMilestones(rows.milestones)
     }
 
     /** 진행 데이터를 모두 지운다(로그아웃 초기화·기록 바꾸기). */
@@ -94,6 +111,10 @@ abstract class SaveSnapshotDao {
         deleteCollectionRewards()
         deleteExpeditions()
         deleteMiniGameRecords()
+        deleteQuizDays()
+        deleteDailyMissions()
+        deleteDailyBonuses()
+        deleteMilestones()
     }
 
     @Query("SELECT * FROM wallet WHERE id = 0")
@@ -119,6 +140,42 @@ abstract class SaveSnapshotDao {
 
     @Query("SELECT * FROM mini_game_record ORDER BY gameType")
     protected abstract suspend fun miniGameRecords(): List<MiniGameRecordEntity>
+
+    @Query("SELECT * FROM quiz_day ORDER BY dateKey, questionIndex")
+    protected abstract suspend fun quizDays(): List<QuizDayEntity>
+
+    @Query("SELECT * FROM daily_mission ORDER BY dateKey, slot")
+    protected abstract suspend fun dailyMissions(): List<DailyMissionEntity>
+
+    @Query("SELECT * FROM daily_bonus ORDER BY dateKey")
+    protected abstract suspend fun dailyBonuses(): List<DailyBonusEntity>
+
+    @Query("SELECT * FROM milestone ORDER BY milestoneId")
+    protected abstract suspend fun milestones(): List<MilestoneEntity>
+
+    @Query("DELETE FROM quiz_day")
+    protected abstract suspend fun deleteQuizDays()
+
+    @Query("DELETE FROM daily_mission")
+    protected abstract suspend fun deleteDailyMissions()
+
+    @Query("DELETE FROM daily_bonus")
+    protected abstract suspend fun deleteDailyBonuses()
+
+    @Query("DELETE FROM milestone")
+    protected abstract suspend fun deleteMilestones()
+
+    @Insert
+    protected abstract suspend fun insertQuizDays(entities: List<QuizDayEntity>)
+
+    @Insert
+    protected abstract suspend fun insertDailyMissions(entities: List<DailyMissionEntity>)
+
+    @Insert
+    protected abstract suspend fun insertDailyBonuses(entities: List<DailyBonusEntity>)
+
+    @Insert
+    protected abstract suspend fun insertMilestones(entities: List<MilestoneEntity>)
 
     @Query("DELETE FROM wallet")
     protected abstract suspend fun deleteWallet()

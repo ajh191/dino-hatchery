@@ -41,6 +41,7 @@ import com.dinohatchery.feature.dex.component.DexCard
 import com.dinohatchery.feature.dex.component.DexFilterBar
 import com.dinohatchery.feature.dex.component.DexFilterEmpty
 import com.dinohatchery.feature.dex.component.DexFilterResultLine
+import com.dinohatchery.feature.dex.component.DexQuizButton
 import com.dinohatchery.feature.dex.component.DexRewardsButton
 import kotlinx.serialization.Serializable
 
@@ -61,9 +62,12 @@ fun NavController.navigateToDexDetail(speciesId: String) {
     navigate(DexDetailRoute(speciesId)) { popUpTo<DexRoute>() }
 }
 
-/** @param onOpenRewards [도감 보상] 버튼 → 2.3 도감 보상 화면. */
-fun NavGraphBuilder.dexScreen(onOpenDetail: (speciesId: String) -> Unit, onOpenRewards: () -> Unit) {
-    composable<DexRoute> { DexScreen(onOpenDetail = onOpenDetail, onOpenRewards = onOpenRewards) }
+/**
+ * @param onOpenRewards [도감 보상] 버튼 → 2.3 도감 보상 화면.
+ * @param onOpenQuiz [오늘의 퀴즈] 버튼 → 2.1.4 오늘의 퀴즈(FN-ECON-001).
+ */
+fun NavGraphBuilder.dexScreen(onOpenDetail: (speciesId: String) -> Unit, onOpenRewards: () -> Unit, onOpenQuiz: () -> Unit) {
+    composable<DexRoute> { DexScreen(onOpenDetail = onOpenDetail, onOpenRewards = onOpenRewards, onOpenQuiz = onOpenQuiz) }
 }
 
 fun NavGraphBuilder.dexDetailScreen(onBackClick: () -> Unit) {
@@ -83,6 +87,7 @@ fun DexScreen(
     onOpenDetail: (speciesId: String) -> Unit,
     modifier: Modifier = Modifier,
     onOpenRewards: () -> Unit = {},
+    onOpenQuiz: () -> Unit = {},
     viewModel: DexViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -91,6 +96,7 @@ fun DexScreen(
         onCardClick = onOpenDetail,
         onEvent = viewModel::onEvent,
         onOpenRewards = onOpenRewards,
+        onOpenQuiz = onOpenQuiz,
         modifier = modifier,
     )
 }
@@ -100,6 +106,7 @@ fun DexScreen(
  * 결정(D-155): [도감 보상] 버튼은 제목 줄 오른쪽에 둔다(세로 공간을 더 쓰지 않게). 받을 수 있는 보상이 있으면 주황 + 숫자 뱃지.
  * 결정: 칩 세 줄(약 180dp)을 고정하면 작은 폰에서 카드가 한 줄밖에 안 보여서, 칩은 그리드 맨 위 칸으로 넣어 함께 스크롤한다.
  * 수집 현황은 그대로 고정이다(D-069). 결과가 0건이면 카드 자리에 빈 결과 안내 + [모두 보기].
+ * 결정(D-237): 제목 줄 아래에 [오늘의 퀴즈] 버튼(남은 문제 수 뱃지, 2.1.4). 매일 들르는 곳이라 넓게 둔다.
  */
 @Composable
 fun DexContent(
@@ -108,6 +115,7 @@ fun DexContent(
     onEvent: (DexUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     onOpenRewards: () -> Unit = {},
+    onOpenQuiz: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -134,6 +142,7 @@ fun DexContent(
                 onClick = onOpenRewards,
             )
         }
+        DexQuizButton(remainingCount = uiState.quizRemainingCount, onClick = onOpenQuiz)
         if (uiState.isLoading) {
             // 결정: 불러오기 전에는 "0 / 0마리" 가 깜빡이지 않게 비워 둔다 (D-014 와 같은 이유).
             Box(Modifier.weight(1f))

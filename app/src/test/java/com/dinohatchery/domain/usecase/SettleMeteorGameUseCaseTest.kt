@@ -28,6 +28,7 @@ class SettleMeteorGameUseCaseTest {
         grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, Random(0)),
         miniGameRecordRepository = data.miniGameRecordRepository,
         random = FixedRandom(bonusRoll),
+        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
     )
 
     private val gold get() = data.walletState.value.gold

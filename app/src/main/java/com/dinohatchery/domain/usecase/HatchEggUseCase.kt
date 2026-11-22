@@ -8,6 +8,8 @@ import com.dinohatchery.data.repository.IncubatorRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
 import com.dinohatchery.data.repository.TransactionRunner
 import com.dinohatchery.domain.logic.HatchingEngine
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.HatchResult
@@ -22,6 +24,7 @@ import kotlin.random.Random
  * - 공룡 결정 시점은 이 함수가 불린 "부화 완료 순간" 이다. 미리 정해 두지 않는다.
  * - DB 의 남은 탭이 0 이어야 부화한다. 화면은 메모리 진행을 먼저 저장한 뒤 부른다.
  * - [eggId] 로 어떤 알을 부화시키는지 확인하므로, 두 번 불려도 두 번째는 [HatchResult.NoEgg] 다.
+ * - 부화하면 미션 이벤트(EggHatched)를 보낸다(FN-ECON-002).
  */
 class HatchEggUseCase @Inject constructor(
     private val transactionRunner: TransactionRunner,
@@ -32,11 +35,14 @@ class HatchEggUseCase @Inject constructor(
     private val grantReward: GrantRewardUseCase,
     private val clock: Clock,
     private val random: Random,
+    private val gameEventBus: GameEventBus,
 ) {
     suspend operator fun invoke(eggId: Long): HatchResult {
         // 결정: 에셋 파일 읽기(IO)가 DB 트랜잭션을 붙잡지 않도록 카탈로그는 트랜잭션 밖에서 먼저 읽는다(캐시됨).
         val catalog = catalogRepository.getAll()
-        return transactionRunner { hatchInTransaction(eggId, catalog) }
+        val result = transactionRunner { hatchInTransaction(eggId, catalog) }
+        if (result is HatchResult.Hatched) gameEventBus.send(GameEvent.EggHatched)
+        return result
     }
 
     private suspend fun hatchInTransaction(eggId: Long, catalog: List<DinosaurSpecies>): HatchResult {

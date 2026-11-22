@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 오늘의 미션: 체크리스트 (tint: Compose 에서 색을 칠한다) -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M3.5,5.2L4.9,3.8L6.3,5.2L9,2.5L10.4,3.9L6.3,8L3.5,5.2Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M3.5,12.2L4.9,10.8L6.3,12.2L9,9.5L10.4,10.9L6.3,15L3.5,12.2Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M4,18.5a2,2 0,1 0,4 0a2,2 0,1 0,-4 0Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M12,4.25h9v2.5h-9zM12,11.25h9v2.5h-9zM12,17.25h9v2.5h-9z" />
+</vector>

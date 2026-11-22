@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.room.Room
 import com.dinohatchery.data.local.db.DinoDatabase
 import com.dinohatchery.data.local.db.dao.CollectionRewardDao
+import com.dinohatchery.data.local.db.dao.DailyMissionDao
+import com.dinohatchery.data.local.db.dao.MilestoneDao
+import com.dinohatchery.data.local.db.dao.QuizDayDao
 import com.dinohatchery.data.local.db.dao.EggDao
 import com.dinohatchery.data.local.db.dao.ExpeditionDao
 import com.dinohatchery.data.local.db.dao.IncubatorDao
@@ -50,6 +53,15 @@ object DatabaseModule {
 
     @Provides
     fun provideMiniGameRecordDao(db: DinoDatabase): MiniGameRecordDao = db.miniGameRecordDao()
+
+    @Provides
+    fun provideQuizDayDao(db: DinoDatabase): QuizDayDao = db.quizDayDao()
+
+    @Provides
+    fun provideDailyMissionDao(db: DinoDatabase): DailyMissionDao = db.dailyMissionDao()
+
+    @Provides
+    fun provideMilestoneDao(db: DinoDatabase): MilestoneDao = db.milestoneDao()
 
     @Provides
     fun provideSaveSnapshotDao(db: DinoDatabase): SaveSnapshotDao = db.saveSnapshotDao()

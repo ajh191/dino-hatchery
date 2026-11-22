@@ -58,6 +58,7 @@ class MeteorViewModelTest {
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, clock, Random(0)),
             miniGameRecordRepository = data.miniGameRecordRepository,
             random = FixedRandom(bonusRoll),
+            gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
         ),
         miniGameRecordRepository = data.miniGameRecordRepository,
         observePlayCharacter = newObservePlayCharacter(data, FakePlayCharacterRepository()),

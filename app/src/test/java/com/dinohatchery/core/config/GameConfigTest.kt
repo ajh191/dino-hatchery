@@ -122,4 +122,28 @@ class GameConfigTest {
         assertEquals(1_000L, GameConfig.NewUser.GOLD)
         assertEquals(50L, GameConfig.NewUser.DIAMOND)
     }
+
+    @Test
+    fun `13절 무료 다이아는 하루 최대 20 (퀴즈 6 + 미션 14)`() {
+        assertEquals(6L, GameConfig.Quiz.QUESTIONS_PER_DAY * GameConfig.Quiz.DIAMONDS_PER_CORRECT)
+        assertEquals(
+            14L,
+            GameConfig.Mission.MISSIONS_PER_DAY * GameConfig.Mission.DIAMONDS_PER_MISSION + GameConfig.Mission.ALL_CLEAR_BONUS_DIAMONDS,
+        )
+        assertEquals(20L, GameConfig.Mission.DAILY_FREE_DIAMOND_MAX)
+    }
+
+    @Test
+    fun `미션 풀의 모든 종류에 1 이상의 목표가 있다`() {
+        com.dinohatchery.domain.model.MissionType.entries.forEach { assertTrue(it.name, GameConfig.Mission.target(it) > 0) }
+        assertTrue(com.dinohatchery.domain.model.MissionType.entries.size >= GameConfig.Mission.MISSIONS_PER_DAY)
+    }
+
+    @Test
+    fun `러닝 기록 단계는 거리 순이고 id 가 겹치지 않으며 합계 60다이아`() {
+        val all = GameConfig.RunMilestones.ALL
+        assertEquals(all.sortedBy { it.distanceMeters }, all)
+        assertEquals(all.size, all.map { it.id }.distinct().size)
+        assertEquals(60L, all.sumOf { it.diamonds })
+    }
 }

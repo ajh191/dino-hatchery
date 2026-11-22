@@ -4,6 +4,7 @@ import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.MiniGameType
+import com.dinohatchery.domain.model.MissionType
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -23,6 +24,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * - 알·탐험 id 를 그대로 담는다 → 부화대가 가리키는 알(D-028)이 복원 뒤에도 같은 알이다.
  *   (D-168: 기기에 넣을 때는 id 를 새로 매기고 부화대가 새 id 를 가리키게 고친다.)
  * - 모르는 키는 무시하고 읽는다(새 버전이 필드를 더해도 이전 앱이 깨지지 않음). 더 새 [schemaVersion] 은 읽지 않는다.
+ * - 버전 2(D-235): 13절 다이아 수급 기록(퀴즈 답·일일 미션·보너스·러닝 기록 달성)을 더했다. 버전 1 은 빈 목록으로 읽는다.
+ *   이전 앱이 2 를 읽고 다시 올려 새 기록을 지우지 않도록 버전을 올렸다(이전 앱은 2 를 "새 형식" 으로 거절한다).
  */
 @Serializable
 data class SaveSnapshot(
@@ -37,6 +40,10 @@ data class SaveSnapshot(
     val collectionRewards: List<CollectionRewardSnapshot> = emptyList(),
     val expeditions: List<ExpeditionSnapshot> = emptyList(),
     val miniGameRecords: List<MiniGameRecordSnapshot> = emptyList(),
+    val quizDays: List<QuizDaySnapshot> = emptyList(),
+    val dailyMissions: List<DailyMissionSnapshot> = emptyList(),
+    val dailyBonuses: List<DailyBonusSnapshot> = emptyList(),
+    val milestones: List<MilestoneSnapshot> = emptyList(),
 ) {
     fun toJson(): String = json.encodeToString(serializer(), this)
 
@@ -44,7 +51,7 @@ data class SaveSnapshot(
     fun toJsonElement(): JsonElement = json.encodeToJsonElement(serializer(), this)
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 1
+        const val CURRENT_SCHEMA_VERSION = 2
 
         private val json = Json {
             ignoreUnknownKeys = true
@@ -116,3 +123,26 @@ data class ExpeditionSnapshot(
 
 @Serializable
 data class MiniGameRecordSnapshot(val gameType: MiniGameType, val bestScore: Long)
+
+/** FN-ECON-001 오늘의 퀴즈 푼 기록(그날 것만 남아 있다). */
+@Serializable
+data class QuizDaySnapshot(val dateKey: String, val questionIndex: Int, val answered: Boolean, val correct: Boolean)
+
+/** FN-ECON-002 일일 미션 한 칸(그날 것만 남아 있다). */
+@Serializable
+data class DailyMissionSnapshot(
+    val dateKey: String,
+    val slot: Int,
+    val missionType: MissionType,
+    val target: Int,
+    val progress: Int,
+    val claimed: Boolean,
+)
+
+/** FN-ECON-002 미션 모두 받기 보너스 수령 기록. */
+@Serializable
+data class DailyBonusSnapshot(val dateKey: String, val claimed: Boolean)
+
+/** FN-ECON-003 러닝 기록 달성 단계. */
+@Serializable
+data class MilestoneSnapshot(val milestoneId: String, val achievedAt: Long, val claimed: Boolean)

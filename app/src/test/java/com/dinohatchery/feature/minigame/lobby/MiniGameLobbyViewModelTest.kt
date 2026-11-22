@@ -29,6 +29,7 @@ class MiniGameLobbyViewModelTest {
     private fun newViewModel() = MiniGameLobbyViewModel(
         observePlayCharacter = newObservePlayCharacter(data, playCharacter),
         miniGameRecordRepository = data.miniGameRecordRepository,
+        observeRunGoal = com.dinohatchery.testutil.newObserveRunGoal(data),
     )
 
     private fun TestScope.subscribe(vm: MiniGameLobbyViewModel) {

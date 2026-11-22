@@ -57,6 +57,9 @@ class RunnerViewModelTest {
             transactionRunner = data.transactionRunner,
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, Random(0)),
             miniGameRecordRepository = data.miniGameRecordRepository,
+            milestoneRepository = data.milestoneRepository,
+            gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
+            clock = data.clock,
         ),
         observePlayCharacter = newObservePlayCharacter(data, playCharacter),
         miniGameRecordRepository = data.miniGameRecordRepository,
@@ -67,6 +70,7 @@ class RunnerViewModelTest {
         frameBounds = GridDinoFrameBounds,
         random = Random(SEED),
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
+        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
     )
 
     private fun TestScope.subscribe(vm: RunnerViewModel) {

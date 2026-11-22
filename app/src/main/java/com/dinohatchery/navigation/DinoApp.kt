@@ -35,6 +35,7 @@ import com.dinohatchery.core.designsystem.component.DinoMainTopBar
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.feature.minigame.meteor.MeteorRoute
 import com.dinohatchery.feature.minigame.runner.RunnerRoute
+import com.dinohatchery.feature.mission.navigateToMissions
 import com.dinohatchery.feature.settings.navigateToSettings
 import com.dinohatchery.feature.start.StartRoute
 
@@ -55,7 +56,7 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
 }
 
 /**
- * 공통 Scaffold: 상단 재화바 + 설정 아이콘, 하단 탭 4개 (명세 4절).
+ * 공통 Scaffold: 상단 재화바 + 미션·설정 아이콘, 하단 탭 4개 (명세 4절).
  * 결정: 상단/하단 바는 하단 탭 화면에서만 보이고, 설정처럼 탭 밖 화면은 자체 상단 바를 가진다.
  */
 @Composable
@@ -89,6 +90,8 @@ fun DinoAppContent(
                     gold = uiState.wallet?.gold,
                     diamond = uiState.wallet?.diamond,
                     onSettingsClick = navController::navigateToSettings,
+                    hasMissionReward = uiState.hasMissionReward,
+                    onMissionClick = navController::navigateToMissions,
                 )
             }
         },

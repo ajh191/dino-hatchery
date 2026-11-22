@@ -2,17 +2,22 @@ package com.dinohatchery.data.sync
 
 import com.dinohatchery.data.local.db.dao.SaveSnapshotRows
 import com.dinohatchery.data.local.db.entity.CollectionRewardEntity
+import com.dinohatchery.data.local.db.entity.DailyBonusEntity
+import com.dinohatchery.data.local.db.entity.DailyMissionEntity
 import com.dinohatchery.data.local.db.entity.EggEntity
 import com.dinohatchery.data.local.db.entity.ExpeditionEntity
 import com.dinohatchery.data.local.db.entity.IncubatorEntity
 import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
+import com.dinohatchery.data.local.db.entity.MilestoneEntity
 import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
+import com.dinohatchery.data.local.db.entity.QuizDayEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.MiniGameType
+import com.dinohatchery.domain.model.MissionType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -56,6 +61,17 @@ class SaveSnapshotTest {
             MiniGameRecordEntity(MiniGameType.RUNNER, 812),
             MiniGameRecordEntity(MiniGameType.METEOR, 11_900),
         ),
+        quizDays = listOf(
+            QuizDayEntity("2026-11-22", 0, answered = true, correct = true),
+            QuizDayEntity("2026-11-22", 2, answered = true, correct = false),
+        ),
+        dailyMissions = listOf(
+            DailyMissionEntity("2026-11-22", 0, MissionType.TAP_EGG, target = 200, progress = 200, claimed = true),
+            DailyMissionEntity("2026-11-22", 1, MissionType.RUN_DISTANCE, target = 300, progress = 120, claimed = false),
+            DailyMissionEntity("2026-11-22", 2, MissionType.DEX_DETAIL, target = 3, progress = 3, claimed = false),
+        ),
+        dailyBonuses = listOf(DailyBonusEntity("2026-11-21", claimed = true)),
+        milestones = listOf(MilestoneEntity("run_500", achievedAt = 9_000, claimed = true)),
     )
 
     @Test
@@ -100,7 +116,29 @@ class SaveSnapshotTest {
         val withExtra = json.replaceFirst("{", "{\"futureField\":123,")
         assertEquals(rows, SaveSnapshot.fromJson(withExtra).toRows())
 
-        val newer = json.replace("\"schemaVersion\":1", "\"schemaVersion\":2")
+        val newer = json.replace("\"schemaVersion\":2", "\"schemaVersion\":3")
         assertThrows(IllegalArgumentException::class.java) { SaveSnapshot.fromJson(newer) }
+    }
+
+    @Test
+    fun `13절 다이아 수급 기록(퀴즈·미션·보너스·기록 달성)도 담긴다`() {
+        val restored = SaveSnapshot.fromJson(rows.toSnapshot(updatedAt = 1).toJson())
+        assertEquals(2, restored.quizDays.size)
+        assertEquals(3, restored.dailyMissions.size)
+        assertEquals(listOf("2026-11-21"), restored.dailyBonuses.map { it.dateKey })
+        assertEquals(listOf("run_500"), restored.milestones.map { it.milestoneId })
+        assertEquals(rows, restored.toRows())
+    }
+
+    @Test
+    fun `이전 형식(버전 1) 기록은 13절 기록 없이 읽는다`() {
+        val v1 = rows.copy(quizDays = emptyList(), dailyMissions = emptyList(), dailyBonuses = emptyList(), milestones = emptyList())
+            .toSnapshot(updatedAt = 1)
+            .toJson()
+            .replace("\"schemaVersion\":2", "\"schemaVersion\":1")
+            .replace(Regex(""","\"(quizDays|dailyMissions|dailyBonuses|milestones)\":\[\]"""), "")
+        val restored = SaveSnapshot.fromJson(v1)
+        assertEquals(1, restored.schemaVersion)
+        assertTrue(restored.quizDays.isEmpty() && restored.dailyMissions.isEmpty() && restored.milestones.isEmpty())
     }
 }

@@ -86,6 +86,7 @@ class RoomSettleMeteorTest {
         ),
         miniGameRecordRepository = RoomMiniGameRecordRepository(db.miniGameRecordDao()),
         random = FixedRoll(roll),
+        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
     )
 
     private fun broken(clearMillis: Long) =

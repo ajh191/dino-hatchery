@@ -44,6 +44,18 @@ sealed class SoundEffect(val resourceName: String) {
     /** 부활(REVIVE)로 다시 달릴 때. */
     data object Revive : SoundEffect("revive")
 
+    /** 오늘의 퀴즈 정답 (FN-ECON-001). */
+    data object QuizCorrect : SoundEffect("quiz_correct")
+
+    /** 오늘의 퀴즈 오답: 짧고 부드럽게(실망스럽지 않게). */
+    data object QuizWrong : SoundEffect("quiz_wrong")
+
+    /** [받기] 로 미션·보너스 보상 받기 (FN-ECON-002). */
+    data object RewardClaim : SoundEffect("reward_claim")
+
+    /** 러닝 기록 달성 (FN-ECON-003). */
+    data object Milestone : SoundEffect("jingle_milestone")
+
     /** 공룡 울음소리. 파일 이름 = DinosaurSpecies.soundRes (roar_{id}). */
     data class Roar(val soundRes: String) : SoundEffect(soundRes)
 }

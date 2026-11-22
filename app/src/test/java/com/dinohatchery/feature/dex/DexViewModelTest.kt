@@ -42,6 +42,7 @@ class DexViewModelTest {
     private fun newViewModel() = DexViewModel(
         ObserveDexUseCase(catalog, data.ownedDinosaurRepository),
         newObserveCollectionRewards(data, catalog),
+        com.dinohatchery.testutil.newObserveTodayQuiz(data, catalog),
     )
 
     /** uiState 는 구독자가 있어야 흐른다. */
@@ -110,6 +111,7 @@ class DexViewModelTest {
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, random),
             clock = data.clock,
             random = random,
+            gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
         )
         data.putOnIncubator(data.eggsState.value.first { it.eggId == 1L }, remainingTaps = 0)
         val result = hatchEgg(eggId = 1L) as HatchResult.Hatched

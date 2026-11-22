@@ -8,9 +8,11 @@ import com.dinohatchery.data.auth.AuthRepository
 import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.domain.model.AccountState
 import com.dinohatchery.domain.model.Wallet
+import com.dinohatchery.domain.usecase.ObserveDailyMissionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -32,10 +34,12 @@ enum class AppStart {
  * 공통 Scaffold(상단 재화바)와 시작 화면 여부의 상태.
  * @param wallet null 이면 아직 불러오는 중.
  * @param startScreenDone null 이면 계정 상태를 불러오는 중. false 면 시작 화면(0.0)을 보여야 한다(첫 실행·로그아웃 뒤).
+ * @param hasMissionReward 오늘의 미션에 받을 보상이 있다 → 상단 바 미션 아이콘에 빨간 점(FN-ECON-002).
  */
 data class DinoAppUiState(
     val wallet: Wallet? = null,
     val startScreenDone: Boolean? = null,
+    val hasMissionReward: Boolean = false,
 )
 
 /**
@@ -46,14 +50,17 @@ data class DinoAppUiState(
 class DinoAppViewModel @Inject constructor(
     walletRepository: WalletRepository,
     authRepository: AuthRepository,
+    observeDailyMissions: ObserveDailyMissionsUseCase,
     private val soundManager: SoundManager,
 ) : ViewModel() {
 
     val uiState: StateFlow<DinoAppUiState> = combine(
         walletRepository.wallet.map<Wallet, Wallet?> { it }.onStart { emit(null) },
         authRepository.account.map<AccountState, Boolean?> { it.startScreenDone }.onStart { emit(null) },
-    ) { wallet, startScreenDone ->
-        DinoAppUiState(wallet = wallet, startScreenDone = startScreenDone)
+        // 미션을 못 읽어도 상단 바는 그대로(빨간 점만 없음). 자정이 지나면 새 미션 기준으로 바뀐다.
+        observeDailyMissions().map { it.hasClaimable }.onStart { emit(false) }.catch { emit(false) },
+    ) { wallet, startScreenDone, hasMissionReward ->
+        DinoAppUiState(wallet = wallet, startScreenDone = startScreenDone, hasMissionReward = hasMissionReward)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

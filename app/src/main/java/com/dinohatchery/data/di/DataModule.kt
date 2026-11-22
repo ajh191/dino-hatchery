@@ -13,6 +13,12 @@ import com.dinohatchery.data.repository.DataStoreAbilityTipRepository
 import com.dinohatchery.data.repository.AssetAbilityCatalogRepository
 import com.dinohatchery.data.repository.AssetDinosaurCatalogRepository
 import com.dinohatchery.data.repository.CollectionRewardRepository
+import com.dinohatchery.data.repository.DailyMissionRepository
+import com.dinohatchery.data.repository.MilestoneRepository
+import com.dinohatchery.data.repository.QuizRepository
+import com.dinohatchery.data.repository.RoomDailyMissionRepository
+import com.dinohatchery.data.repository.RoomMilestoneRepository
+import com.dinohatchery.data.repository.RoomQuizRepository
 import com.dinohatchery.data.repository.DataStorePlayCharacterRepository
 import com.dinohatchery.data.repository.DataStoreSettingsRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
@@ -79,6 +85,15 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindMiniGameRecordRepository(impl: RoomMiniGameRecordRepository): MiniGameRecordRepository
+
+    @Binds
+    abstract fun bindQuizRepository(impl: RoomQuizRepository): QuizRepository
+
+    @Binds
+    abstract fun bindDailyMissionRepository(impl: RoomDailyMissionRepository): DailyMissionRepository
+
+    @Binds
+    abstract fun bindMilestoneRepository(impl: RoomMilestoneRepository): MilestoneRepository
 
     @Binds
     abstract fun bindDinosaurCatalogRepository(impl: AssetDinosaurCatalogRepository): DinosaurCatalogRepository

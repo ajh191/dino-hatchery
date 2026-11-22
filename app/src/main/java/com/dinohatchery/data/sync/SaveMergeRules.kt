@@ -52,6 +52,7 @@ object SaveMergeRules {
      * - 처음 받은 공룡(벨로키랍토르 1마리) 말고 다른 공룡을 깨웠다(새 종이거나 같은 종이 늘었다)
      * - 골드·다이아를 처음보다 많이 가지고 있다(미니게임·탐험·보상·중복 환급으로만 늘어난다)
      * - 컬렉션 보상을 받았다 / 탐험을 보냈다 / 미니게임 기록이 있다
+     * - 퀴즈를 풀었다 / 미션 보상을 받았다 / 러닝 기록 달성을 했다(13절, D-235). 오늘의 미션이 만들어지기만 한 것은 진행이 아니다.
      * 처음 받은 재화로 알·아이템을 사기만 했거나 튜토리얼 알을 조금 두드린 것은 "거의 안 함" 으로 본다.
      */
     fun hasProgress(snapshot: SaveSnapshot): Boolean {
@@ -62,7 +63,10 @@ object SaveMergeRules {
             earned ||
             snapshot.collectionRewards.any { it.claimed } ||
             snapshot.expeditions.isNotEmpty() ||
-            snapshot.miniGameRecords.any { it.bestScore > 0 }
+            snapshot.miniGameRecords.any { it.bestScore > 0 } ||
+            snapshot.quizDays.isNotEmpty() ||
+            snapshot.dailyMissions.any { it.claimed } ||
+            snapshot.milestones.isNotEmpty()
     }
 
     fun summarize(snapshot: SaveSnapshot, lastPlayedAt: Long): SaveSummary = SaveSummary(

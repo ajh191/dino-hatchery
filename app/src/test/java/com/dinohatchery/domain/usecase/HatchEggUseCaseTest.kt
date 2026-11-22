@@ -37,6 +37,7 @@ class HatchEggUseCaseTest {
         ),
         clock = data.clock,
         random = random,
+        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
     )
 
     /** [grade] 알을 새로 만들어 부화대에 올리고 남은 탭 0 으로 만든다. */

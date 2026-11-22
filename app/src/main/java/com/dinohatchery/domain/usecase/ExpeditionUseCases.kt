@@ -5,6 +5,8 @@ import com.dinohatchery.core.time.Clock
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.data.repository.ExpeditionRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.data.repository.SettingsRepository
 import com.dinohatchery.data.repository.TransactionRunner
 import com.dinohatchery.domain.logic.ExpeditionRules
@@ -48,6 +50,7 @@ class ObserveExpeditionBoardUseCase @Inject constructor(
  *
  * 결정(D-153): 알림 설정과 상관없이 예약하고, 띄우기 직전에 설정을 본다 → 나중에 알림을 켜도 이미 보낸 탐험 알림이 온다.
  * 알림 예약이 실패해도 탐험은 그대로 떠난다(알림 때문에 게임을 막지 않는다).
+ * 떠나면 미션 이벤트(ExpeditionStarted)를 보낸다(FN-ECON-002).
  */
 class StartExpeditionUseCase @Inject constructor(
     private val transactionRunner: TransactionRunner,
@@ -56,6 +59,7 @@ class StartExpeditionUseCase @Inject constructor(
     private val expeditionRepository: ExpeditionRepository,
     private val scheduler: ExpeditionNotificationScheduler,
     private val clock: Clock,
+    private val gameEventBus: GameEventBus,
 ) {
     suspend operator fun invoke(destinationId: String, dinoIds: List<String>, durationHours: Int): StartExpeditionResult {
         val catalog = catalogRepository.getAll()
@@ -76,6 +80,7 @@ class StartExpeditionUseCase @Inject constructor(
             )
         }
         if (result is StartExpeditionResult.Started) {
+            gameEventBus.send(GameEvent.ExpeditionStarted)
             val expedition = result.expedition
             runCatchingNotCancel {
                 scheduler.schedule(expedition.expeditionId, ExpeditionRules.endAt(expedition) - clock.nowMillis())

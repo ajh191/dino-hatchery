@@ -24,6 +24,9 @@ import com.dinohatchery.feature.minigame.meteor.meteorScreen
 import com.dinohatchery.feature.minigame.meteor.navigateToMeteor
 import com.dinohatchery.feature.minigame.runner.navigateToRunner
 import com.dinohatchery.feature.minigame.runner.runnerScreen
+import com.dinohatchery.feature.mission.missionScreen
+import com.dinohatchery.feature.quiz.navigateToQuiz
+import com.dinohatchery.feature.quiz.quizScreen
 import com.dinohatchery.feature.settings.settingsScreen
 import com.dinohatchery.feature.shop.ShopFocus
 import com.dinohatchery.feature.shop.ShopRoute
@@ -72,6 +75,14 @@ fun DinoNavHost(
         dexScreen(
             onOpenDetail = navController::navigateToDexDetail,
             onOpenRewards = navController::navigateToCollectionRewards,
+            onOpenQuiz = navController::navigateToQuiz,
+        )
+        // 2.1.4 오늘의 퀴즈(FN-ECON-001): 답하는 순간 저장되므로 뒤로 가기는 돌아가기만 한다.
+        quizScreen(onBackClick = { navController.navigateUp() })
+        // 6.0 일일 미션(FN-ECON-002): 상단 바 미션 아이콘. [오늘의 퀴즈 풀러 가기] → 퀴즈(뒤로 가면 미션으로).
+        missionScreen(
+            onBackClick = { navController.navigateUp() },
+            onOpenQuiz = navController::navigateToQuiz,
         )
         dexDetailScreen(onBackClick = { navController.navigateUp() })
         // 2.3 도감 보상: 받는 순간 저장되므로 뒤로 가기는 도감으로 돌아가기만 한다.

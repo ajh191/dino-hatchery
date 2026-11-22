@@ -189,6 +189,7 @@ class ExpeditionSetupViewModelTest {
                 expeditionRepository = data.expeditionRepository,
                 scheduler = scheduler,
                 clock = data.clock,
+                gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
             ),
             shouldAskNotificationPermission = ShouldAskNotificationPermissionUseCase(permission, settings),
             soundManager = FakeSoundManager(),

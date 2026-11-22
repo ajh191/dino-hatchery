@@ -22,6 +22,8 @@ import com.dinohatchery.domain.model.TapOutcome
 import com.dinohatchery.domain.usecase.HatchEggUseCase
 import com.dinohatchery.domain.usecase.PlaceEggUseCase
 import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.usecase.ScheduleHatchReadyNotificationUseCase
 import com.dinohatchery.domain.usecase.ShouldAskNotificationPermissionUseCase
 import com.dinohatchery.domain.usecase.TapEggUseCase
@@ -81,7 +83,14 @@ class HatcheryViewModel @Inject constructor(
     private val soundManager: SoundManager,
     private val hapticManager: HapticManager,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
+    private val gameEventBus: GameEventBus,
 ) : ViewModel() {
+
+    /**
+     * FN-ECON-002 "알 200번 두드리기": 아이가 직접 두드려 줄어든 탭 수. 탭마다 보내지 않고 디바운스 저장·화면 멈춤·부화 때
+     * 모아서 한 번에 보낸다(탭마다 DB 쓰기 금지). 자동 망치·물약·부화 망치는 세지 않는다.
+     */
+    private var unreportedTaps = 0
 
     /** 부화대 알 + 메모리 진행(사용자 탭·자동 망치). 디바운스 저장 전이라 DB 보다 앞서 있을 수 있다. */
     private data class EggMemory(
@@ -226,6 +235,7 @@ class HatcheryViewModel @Inject constructor(
             is TapResult.Applied -> {
                 val outcome = result.outcome
                 egg.value = current.copy(state = current.state.copy(progress = outcome.after))
+                unreportedTaps += outcome.appliedTaps
                 playTapFeedback(outcome, x, y)
                 if (outcome.hatched) startHatch(current.eggId) else scheduleSave()
             }
@@ -378,6 +388,7 @@ class HatcheryViewModel @Inject constructor(
         saveJob = viewModelScope.launch {
             delay(GameConfig.Save.TAP_DEBOUNCE_MILLIS)
             persistProgress()
+            reportTaps()
         }
     }
 
@@ -385,6 +396,14 @@ class HatcheryViewModel @Inject constructor(
         saveJob?.cancel()
         saveJob = null
         persistProgress()
+        reportTaps()
+    }
+
+    private fun reportTaps() {
+        val count = unreportedTaps
+        if (count <= 0) return
+        unreportedTaps = 0
+        gameEventBus.send(GameEvent.EggTapped(count))
     }
 
     /**
@@ -409,6 +428,7 @@ class HatcheryViewModel @Inject constructor(
     private fun startHatch(eggId: Long) {
         if (screen.value.isHatching) return
         saveJob?.cancel()
+        reportTaps()
         screen.update { it.copy(isHatching = true, isEggSheetOpen = false, hatchFailedEggId = null, dialog = null) }
         viewModelScope.launch {
             val result = runCatching {

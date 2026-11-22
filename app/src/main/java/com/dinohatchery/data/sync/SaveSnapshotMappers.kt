@@ -2,12 +2,16 @@ package com.dinohatchery.data.sync
 
 import com.dinohatchery.data.local.db.dao.SaveSnapshotRows
 import com.dinohatchery.data.local.db.entity.CollectionRewardEntity
+import com.dinohatchery.data.local.db.entity.DailyBonusEntity
+import com.dinohatchery.data.local.db.entity.DailyMissionEntity
 import com.dinohatchery.data.local.db.entity.EggEntity
 import com.dinohatchery.data.local.db.entity.ExpeditionEntity
 import com.dinohatchery.data.local.db.entity.IncubatorEntity
 import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
+import com.dinohatchery.data.local.db.entity.MilestoneEntity
 import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
+import com.dinohatchery.data.local.db.entity.QuizDayEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
 
 /** Room 행 ↔ [SaveSnapshot] 변환. 순수 Kotlin 이라 단위 테스트로 왕복을 확인한다. */
@@ -54,6 +58,10 @@ fun SaveSnapshotRows.toSnapshot(updatedAt: Long): SaveSnapshot = SaveSnapshot(
         )
     },
     miniGameRecords = miniGameRecords.map { MiniGameRecordSnapshot(gameType = it.gameType, bestScore = it.bestScore) },
+    quizDays = quizDays.map { QuizDaySnapshot(it.dateKey, it.questionIndex, it.answered, it.correct) },
+    dailyMissions = dailyMissions.map { DailyMissionSnapshot(it.dateKey, it.slot, it.missionType, it.target, it.progress, it.claimed) },
+    dailyBonuses = dailyBonuses.map { DailyBonusSnapshot(it.dateKey, it.claimed) },
+    milestones = milestones.map { MilestoneSnapshot(it.milestoneId, it.achievedAt, it.claimed) },
 )
 
 /** 결정(D-157): 복원하면 지갑·부화대 행이 늘 생긴다 → 시드 완료로 보여(RoomInitialSeedStore) 다시 시드되지 않는다. */
@@ -95,4 +103,8 @@ fun SaveSnapshot.toRows(): SaveSnapshotRows = SaveSnapshotRows(
         )
     },
     miniGameRecords = miniGameRecords.map { MiniGameRecordEntity(gameType = it.gameType, bestScore = it.bestScore) },
+    quizDays = quizDays.map { QuizDayEntity(it.dateKey, it.questionIndex, it.answered, it.correct) },
+    dailyMissions = dailyMissions.map { DailyMissionEntity(it.dateKey, it.slot, it.missionType, it.target, it.progress, it.claimed) },
+    dailyBonuses = dailyBonuses.map { DailyBonusEntity(it.dateKey, it.claimed) },
+    milestones = milestones.map { MilestoneEntity(it.milestoneId, it.achievedAt, it.claimed) },
 )

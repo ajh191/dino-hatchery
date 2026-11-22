@@ -30,6 +30,7 @@ class DexDetailViewModelTest {
         observeDex = ObserveDexUseCase(FakeCatalogRepository(), data.ownedDinosaurRepository),
         abilityCatalog = com.dinohatchery.testutil.FakeAbilityCatalogRepository(),
         soundManager = sound,
+        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
     )
 
     private fun TestScope.subscribe(vm: DexDetailViewModel) {

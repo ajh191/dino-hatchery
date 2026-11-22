@@ -3,8 +3,10 @@ package com.dinohatchery.feature.dex
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dinohatchery.domain.model.DexFilter
+import com.dinohatchery.domain.quiz.QuizDay
 import com.dinohatchery.domain.usecase.ObserveCollectionRewardsUseCase
 import com.dinohatchery.domain.usecase.ObserveDexUseCase
+import com.dinohatchery.domain.usecase.ObserveTodayQuizUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +25,7 @@ import javax.inject.Inject
  * 칩 필터는 [DexFilter] 규칙(AND 결합, 다시 누르면 전체)을 그대로 따른다.
  *
  * 도감 보상(FN-DOCK-004)은 받을 수 있는 수만 세어 [도감 보상] 버튼 뱃지로 보여 준다.
+ * 오늘의 퀴즈(FN-ECON-001)는 남은 문제 수만 [오늘의 퀴즈] 버튼 뱃지로 보여 준다(자정이 지나면 다시 3).
  *
  * 결정: 고른 칩은 ViewModel 메모리에 둔다 → 다른 탭에 다녀와도 그대로이고, 앱을 새로 켜면 기본값(전체)이다.
  */
@@ -30,6 +33,7 @@ import javax.inject.Inject
 class DexViewModel @Inject constructor(
     observeDex: ObserveDexUseCase,
     observeCollectionRewards: ObserveCollectionRewardsUseCase,
+    observeTodayQuiz: ObserveTodayQuizUseCase,
 ) : ViewModel() {
 
     private val filter = MutableStateFlow(DexFilter())
@@ -40,8 +44,14 @@ class DexViewModel @Inject constructor(
         .onStart { emit(0) }
         .catch { emit(0) }
 
-    val uiState: StateFlow<DexUiState> = combine(observeDex(), filter, claimableCount) { dex, f, claimable ->
-        dex.toUiState(f).copy(claimableRewardCount = claimable)
+    /** 퀴즈를 못 만들어도 도감은 그대로 보인다(뱃지만 없음). */
+    private val quizRemaining = observeTodayQuiz()
+        .map<QuizDay, Int?> { it.remainingCount }
+        .onStart { emit(null) }
+        .catch { emit(null) }
+
+    val uiState: StateFlow<DexUiState> = combine(observeDex(), filter, claimableCount, quizRemaining) { dex, f, claimable, quiz ->
+        dex.toUiState(f).copy(claimableRewardCount = claimable, quizRemainingCount = quiz)
     }
         .stateIn(
             scope = viewModelScope,

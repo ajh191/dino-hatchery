@@ -8,8 +8,10 @@ import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.Diet
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.ItemType
+import com.dinohatchery.domain.model.MissionType
 import com.dinohatchery.domain.model.Period
 import com.dinohatchery.domain.model.Reward
+import com.dinohatchery.domain.model.RunMilestone
 
 /**
  * 게임 밸런스 수치의 단일 출처 (명세 5절·6절, 코딩 규칙: 매직 넘버 금지).
@@ -631,6 +633,93 @@ object GameConfig {
         val DEFAULT_DURATION_HOURS: Int = DURATION_HOURS.first()
 
         fun rewardTable(durationHours: Int): RewardTable? = REWARD_TABLES.firstOrNull { it.durationHours == durationHours }
+    }
+
+    /**
+     * 명세 13절: 하루 단위 콘텐츠(퀴즈·미션)의 날짜 기준. 하루 = 기기 로컬 시간대의 자정 ~ 다음 자정(Clock.zoneId).
+     */
+    object Daily {
+        /**
+         * 결정(D-232): 화면이 켜져 있는 동안 날짜가 바뀌었는지 이 간격(ms)마다 다시 본다. 자정까지 남은 시간이 더 짧으면 그때 본다.
+         * 기기 시계를 손으로 바꿔도(하루 넘기기) 이 시간 안에 퀴즈·미션이 새로 바뀐다(자정 대기는 기기가 켜진 시간 기준이라 따로 본다).
+         */
+        const val DATE_CHECK_INTERVAL_MILLIS = 30_000L
+    }
+
+    /** [FN-ECON-001] 오늘의 공룡 퀴즈. */
+    object Quiz {
+        /** 하루 문제 수. */
+        const val QUESTIONS_PER_DAY = 3
+
+        /** 정답 1개당 다이아. 하루 최대 = [QUESTIONS_PER_DAY] × 이 값 = 6. */
+        const val DIAMONDS_PER_CORRECT = 2L
+
+        /** 보유한 공룡을 대상으로 낼 확률(%). 나머지는 미획득 공룡의 "시대 맞히기". */
+        const val OWNED_SUBJECT_PERCENT = 70
+
+        /** 보기 수 범위(명세: 2~4개). */
+        const val MIN_CHOICES = 2
+        const val MAX_CHOICES = 4
+
+        /**
+         * 결정(D-233): 공룡 이름 보기(실루엣·능력)와 발견 지역 보기는 3개까지 → 어린아이가 고르기 쉽다.
+         * 시대·식성은 늘 3개 전부, 크기 비교는 늘 2개.
+         */
+        const val SPECIES_CHOICES = 3
+        const val REGION_CHOICES = 3
+
+        /** 크기 비교: 두 공룡 몸길이(범위값은 중간값) 차이가 이보다 작으면 내지 않는다. */
+        const val SIZE_MIN_DIFFERENCE_METERS = 2.0
+    }
+
+    /** [FN-ECON-002] 일일 미션. 미션 종류(MissionType)마다 목표 수치. */
+    object Mission {
+        /** 하루 미션 수(서로 다른 종류). */
+        const val MISSIONS_PER_DAY = 3
+
+        /** 미션 1개당 다이아. */
+        const val DIAMONDS_PER_MISSION = 3L
+
+        /** 3개를 모두 받으면 주는 보너스 다이아. 하루 최대 = 3 × 3 + 5 = 14. */
+        const val ALL_CLEAR_BONUS_DIAMONDS = 5L
+
+        const val HATCH_EGG_TARGET = 1
+        const val TAP_EGG_TARGET = 200
+        const val RUN_DISTANCE_TARGET_METERS = 300
+        const val RUN_COINS_TARGET = 20
+        const val METEOR_SUCCESS_TARGET = 1
+        const val QUIZ_CORRECT_TARGET = 1
+        const val EXPEDITION_TARGET = 1
+        const val DEX_DETAIL_TARGET = 3
+        const val ABILITY_USE_TARGET = 2
+
+        fun target(type: MissionType): Int = when (type) {
+            MissionType.HATCH_EGG -> HATCH_EGG_TARGET
+            MissionType.TAP_EGG -> TAP_EGG_TARGET
+            MissionType.RUN_DISTANCE -> RUN_DISTANCE_TARGET_METERS
+            MissionType.RUN_COINS -> RUN_COINS_TARGET
+            MissionType.METEOR_SUCCESS -> METEOR_SUCCESS_TARGET
+            MissionType.QUIZ_CORRECT -> QUIZ_CORRECT_TARGET
+            MissionType.EXPEDITION -> EXPEDITION_TARGET
+            MissionType.DEX_DETAIL -> DEX_DETAIL_TARGET
+            MissionType.ABILITY_USE -> ABILITY_USE_TARGET
+        }
+
+        /** 무료로 하루에 받을 수 있는 다이아 최대(퀴즈 + 미션 + 보너스) = 20 (명세 13-1). */
+        const val DAILY_FREE_DIAMOND_MAX =
+            Quiz.QUESTIONS_PER_DAY * Quiz.DIAMONDS_PER_CORRECT + MISSIONS_PER_DAY * DIAMONDS_PER_MISSION + ALL_CLEAR_BONUS_DIAMONDS
+    }
+
+    /**
+     * [FN-ECON-003] 러닝 기록 달성 보상. 한 번의 러닝에서 처음 넘었을 때 단계마다 한 번만 준다.
+     * 단계를 더하려면 이 리스트에 넣으면 된다(id 는 저장되므로 한 번 정하면 바꾸지 않는다).
+     */
+    object RunMilestones {
+        val ALL: List<RunMilestone> = listOf(
+            RunMilestone(id = "run_500", distanceMeters = 500, diamonds = 10),
+            RunMilestone(id = "run_1000", distanceMeters = 1_000, diamonds = 20),
+            RunMilestone(id = "run_2000", distanceMeters = 2_000, diamonds = 30),
+        )
     }
 
     /** [FN-SYS-001] 저장. 탭은 메모리에서 세고 디바운스 후 DB 반영. */

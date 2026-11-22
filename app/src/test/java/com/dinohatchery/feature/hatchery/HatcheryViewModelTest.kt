@@ -70,6 +70,8 @@ class HatcheryViewModelTest {
         override suspend fun getByGrade(grade: EggGrade): List<DinosaurSpecies> = real.getByGrade(grade)
     }
 
+    private val gameEventBus = com.dinohatchery.domain.mission.GameEventBus()
+
     private fun newViewModel(catalog: DinosaurCatalogRepository = FakeCatalogRepository()) = newHatcheryViewModel(
         data = data,
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
@@ -77,6 +79,7 @@ class HatcheryViewModelTest {
         random = random,
         sound = sound,
         haptic = haptic,
+        gameEventBus = gameEventBus,
     )
 
     /** uiState 는 구독자가 있어야 흐른다. */
@@ -332,5 +335,27 @@ class HatcheryViewModelTest {
         data.incubatorState.value = data.incubatorState.value!!.copy(lastSettledAt = 1)
 
         assertEquals(90, vm.shownRemaining)
+    }
+
+    @Test
+    fun `두드린 횟수는 탭마다가 아니라 저장할 때 모아서 미션 이벤트로 보낸다`() = runTest {
+        val events = mutableListOf<com.dinohatchery.domain.mission.GameEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { gameEventBus.events.collect { events += it } }
+        val vm = newViewModel()
+        subscribe(vm)
+
+        repeat(4) {
+            vm.tap()
+            clock.advance(150)
+            advanceTimeBy(150)
+        }
+        assertTrue("디바운스 전에는 보내지 않는다", events.isEmpty())
+        advanceTimeBy(301)
+        assertEquals(listOf<com.dinohatchery.domain.mission.GameEvent>(com.dinohatchery.domain.mission.GameEvent.EggTapped(4)), events)
+
+        vm.tap()
+        vm.onEvent(HatcheryUiEvent.ScreenStopped)
+        runCurrent()
+        assertEquals(com.dinohatchery.domain.mission.GameEvent.EggTapped(1), events.last())
     }
 }

@@ -5,7 +5,19 @@ import com.dinohatchery.core.notification.ExpeditionNotificationScheduler
 import com.dinohatchery.core.notification.HatchReadyNotificationScheduler
 import com.dinohatchery.core.notification.NotificationPermissionChecker
 import com.dinohatchery.core.sound.SoundManager
+import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
+import com.dinohatchery.domain.mission.GameEventBus
+import com.dinohatchery.domain.usecase.AnswerQuizUseCase
+import com.dinohatchery.domain.usecase.ClaimDailyBonusUseCase
+import com.dinohatchery.domain.usecase.ClaimMissionUseCase
+import com.dinohatchery.domain.usecase.EnsureDailyMissionsUseCase
+import com.dinohatchery.domain.usecase.LoadDailyQuizUseCase
+import com.dinohatchery.domain.usecase.ObserveDailyMissionsUseCase
+import com.dinohatchery.domain.usecase.ObserveRunGoalUseCase
+import com.dinohatchery.domain.usecase.ObserveTodayQuizUseCase
+import com.dinohatchery.domain.usecase.RecordGameEventUseCase
+import com.dinohatchery.domain.usecase.SettleRunnerGameUseCase
 import com.dinohatchery.domain.usecase.ClaimCollectionRewardUseCase
 import com.dinohatchery.domain.usecase.ClaimExpeditionRewardUseCase
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
@@ -56,6 +68,7 @@ fun newHatcheryViewModel(
     settings: FakeSettingsRepository = FakeSettingsRepository(),
     scheduler: HatchReadyNotificationScheduler = FakeHatchReadyScheduler(),
     permissionChecker: NotificationPermissionChecker = FakeNotificationPermissionChecker(),
+    gameEventBus: GameEventBus = GameEventBus(),
 ): HatcheryViewModel {
     val clock = data.clock
     return HatcheryViewModel(
@@ -74,6 +87,7 @@ fun newHatcheryViewModel(
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, clock, random),
             clock = clock,
             random = random,
+            gameEventBus = gameEventBus,
         ),
         placeEgg = PlaceEggUseCase(data.transactionRunner, data.incubatorRepository, data.eggRepository, clock),
         useBoostItem = UseBoostItemUseCase(data.transactionRunner, data.incubatorRepository, data.itemRepository, clock),
@@ -82,6 +96,7 @@ fun newHatcheryViewModel(
         soundManager = sound,
         hapticManager = haptic,
         applicationScope = applicationScope,
+        gameEventBus = gameEventBus,
     )
 }
 
@@ -118,6 +133,7 @@ fun newStartExpedition(
     data: FakeGameData,
     scheduler: ExpeditionNotificationScheduler = FakeExpeditionScheduler(),
     catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+    gameEventBus: GameEventBus = GameEventBus(),
 ): StartExpeditionUseCase = StartExpeditionUseCase(
     transactionRunner = data.transactionRunner,
     catalogRepository = catalog,
@@ -125,6 +141,7 @@ fun newStartExpedition(
     expeditionRepository = data.expeditionRepository,
     scheduler = scheduler,
     clock = data.clock,
+    gameEventBus = gameEventBus,
 )
 
 /** [random] 은 확률 보상(0~99 중 뽑은 수)과 알 색 변형에 함께 쓴다. */
@@ -140,3 +157,60 @@ fun newClaimExpeditionReward(
     clock = data.clock,
     random = random,
 )
+
+// ─── 13절 다이아 수급 (퀴즈·미션·기록 달성) ───
+
+fun newLoadDailyQuiz(
+    data: FakeGameData,
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+    abilities: AbilityCatalogRepository = FakeAbilityCatalogRepository(),
+): LoadDailyQuizUseCase = LoadDailyQuizUseCase(catalog, abilities, data.ownedDinosaurRepository, data.clock)
+
+fun newObserveTodayQuiz(
+    data: FakeGameData,
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+): ObserveTodayQuizUseCase = ObserveTodayQuizUseCase(newLoadDailyQuiz(data, catalog), data.quizRepository, data.clock)
+
+fun newAnswerQuiz(
+    data: FakeGameData,
+    gameEventBus: GameEventBus = GameEventBus(),
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+): AnswerQuizUseCase = AnswerQuizUseCase(
+    transactionRunner = data.transactionRunner,
+    loadDailyQuiz = newLoadDailyQuiz(data, catalog),
+    quizRepository = data.quizRepository,
+    grantReward = newGrantReward(data),
+    gameEventBus = gameEventBus,
+    clock = data.clock,
+)
+
+fun newEnsureDailyMissions(
+    data: FakeGameData,
+    abilities: AbilityCatalogRepository = FakeAbilityCatalogRepository(),
+): EnsureDailyMissionsUseCase =
+    EnsureDailyMissionsUseCase(data.transactionRunner, data.dailyMissionRepository, data.ownedDinosaurRepository, abilities)
+
+fun newObserveDailyMissions(data: FakeGameData): ObserveDailyMissionsUseCase =
+    ObserveDailyMissionsUseCase(newEnsureDailyMissions(data), data.dailyMissionRepository, data.clock)
+
+fun newRecordGameEvent(data: FakeGameData): RecordGameEventUseCase =
+    RecordGameEventUseCase(data.transactionRunner, newEnsureDailyMissions(data), data.dailyMissionRepository, data.clock)
+
+fun newClaimMission(data: FakeGameData): ClaimMissionUseCase =
+    ClaimMissionUseCase(data.transactionRunner, data.dailyMissionRepository, newGrantReward(data), data.clock)
+
+fun newClaimDailyBonus(data: FakeGameData): ClaimDailyBonusUseCase =
+    ClaimDailyBonusUseCase(data.transactionRunner, data.dailyMissionRepository, newGrantReward(data), data.clock)
+
+fun newObserveRunGoal(data: FakeGameData): ObserveRunGoalUseCase =
+    ObserveRunGoalUseCase(data.miniGameRecordRepository, data.milestoneRepository)
+
+fun newSettleRunnerGame(data: FakeGameData, gameEventBus: GameEventBus = GameEventBus()): SettleRunnerGameUseCase =
+    SettleRunnerGameUseCase(
+        transactionRunner = data.transactionRunner,
+        grantReward = newGrantReward(data),
+        miniGameRecordRepository = data.miniGameRecordRepository,
+        milestoneRepository = data.milestoneRepository,
+        gameEventBus = gameEventBus,
+        clock = data.clock,
+    )

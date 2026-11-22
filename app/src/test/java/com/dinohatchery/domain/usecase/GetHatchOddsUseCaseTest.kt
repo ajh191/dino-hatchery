@@ -58,6 +58,7 @@ class GetHatchOddsUseCaseTest {
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, random),
             clock = data.clock,
             random = random,
+            gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
         )
         return (hatch(egg.eggId) as HatchResult.Hatched).species.id
     }

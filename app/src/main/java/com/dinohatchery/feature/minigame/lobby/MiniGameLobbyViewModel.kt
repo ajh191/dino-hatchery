@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.MiniGameType
+import com.dinohatchery.domain.model.RunGoal
 import com.dinohatchery.domain.usecase.ObservePlayCharacterUseCase
+import com.dinohatchery.domain.usecase.ObserveRunGoalUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +32,8 @@ data class MiniGameLobbyUiState(
     val runnerBestScore: Long = 0,
     /** 운석 부수기 최고 기록 = 가장 빨리 부순 시간(ms). null 이면 아직 부순 적 없음. */
     val meteorBestClearMillis: Long? = null,
+    /** 러닝 "다음 기록 목표"(FN-ECON-003). null 이면 불러오는 중. */
+    val runGoal: RunGoal? = null,
 )
 
 /** 3.1 게임 로비. 상태를 바꾸지 않는 조회라 저장소를 바로 구독한다(D-013). */
@@ -37,18 +41,21 @@ data class MiniGameLobbyUiState(
 class MiniGameLobbyViewModel @Inject constructor(
     observePlayCharacter: ObservePlayCharacterUseCase,
     miniGameRecordRepository: MiniGameRecordRepository,
+    observeRunGoal: ObserveRunGoalUseCase,
 ) : ViewModel() {
 
     val uiState: StateFlow<MiniGameLobbyUiState> = combine(
         observePlayCharacter(),
         miniGameRecordRepository.bestScore(MiniGameType.RUNNER),
         miniGameRecordRepository.bestScore(MiniGameType.METEOR),
-    ) { species, runnerBest, meteorBest ->
+        observeRunGoal(),
+    ) { species, runnerBest, meteorBest, runGoal ->
         MiniGameLobbyUiState(
             isLoading = false,
             character = species?.let { PlayCharacterUi(name = it.nameKo, speciesId = it.id, grade = it.grade) },
             runnerBestScore = runnerBest,
             meteorBestClearMillis = meteorBest.takeIf { it > 0 },
+            runGoal = runGoal,
         )
     }.stateIn(
         scope = viewModelScope,

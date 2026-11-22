@@ -26,6 +26,8 @@ import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.RunnerRunResult
 import com.dinohatchery.domain.usecase.ObservePlayCharacterUseCase
 import com.dinohatchery.domain.usecase.SettleRunnerGameUseCase
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -72,6 +74,7 @@ class RunnerViewModel @Inject constructor(
     private val frameBounds: DinoFrameBoundsSource,
     private val random: Random,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
+    private val gameEventBus: GameEventBus,
     savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
@@ -270,7 +273,10 @@ class RunnerViewModel @Inject constructor(
         val settlement = applicationScope.async { runCatching { settleRunnerGame(run) }.getOrNull() }
         viewModelScope.launch {
             if (crashed) delay(GameConfig.Runner.CRASH_PAUSE_MILLIS)
-            setPhase(RunnerPhase.Result(run, settlement.await()))
+            val settled = settlement.await()
+            setPhase(RunnerPhase.Result(run, settled))
+            // FN-ECON-003 "기록 달성!" 축하 소리(다이아는 정산에서 이미 지급).
+            if (settled?.milestones?.isNotEmpty() == true) soundManager.play(SoundEffect.Milestone)
         }
     }
 
@@ -297,7 +303,11 @@ class RunnerViewModel @Inject constructor(
                     soundManager.play(SoundEffect.Fail)
                     hapticManager.perform(HapticType.BUMP)
                 }
-                RunnerEvent.ABILITY_USE -> soundManager.play(SoundEffect.AbilityUse)
+                RunnerEvent.ABILITY_USE -> {
+                    soundManager.play(SoundEffect.AbilityUse)
+                    // FN-ECON-002 "액티브 능력 2번 사용하기".
+                    gameEventBus.send(GameEvent.AbilityUsed)
+                }
                 RunnerEvent.ABILITY_READY -> soundManager.play(SoundEffect.AbilityReady)
                 RunnerEvent.SHIELD_BREAK -> {
                     soundManager.play(SoundEffect.ShieldBreak)

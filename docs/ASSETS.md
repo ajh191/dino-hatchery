@@ -166,6 +166,10 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 | ability_use | `res/raw/ability_use.ogg` | 공룡 러닝 능력 버튼으로 능력을 쓸 때 | 0.5초 안팎 "슝!" |
 | shield_break | `res/raw/shield_break.ogg` | 보호막(START_SHIELD·나뭇잎)이 충돌을 막고 깨질 때 | 유리가 아니라 비눗방울 터지는 듯한 부드러운 소리(아동 대상) |
 | revive | `res/raw/revive.ogg` | 부활(REVIVE, 물방울 거품)로 다시 달릴 때 | 보글보글 + 올라가는 음 |
+| quiz_correct | `res/raw/quiz_correct.ogg` | 오늘의 퀴즈 정답 (FN-ECON-001) | 밝게 |
+| quiz_wrong | `res/raw/quiz_wrong.ogg` | 오늘의 퀴즈 오답 | 짧고 부드럽게, 실망스럽지 않게 |
+| reward_claim | `res/raw/reward_claim.ogg` | 일일 미션·보너스 [받기] (FN-ECON-002) | 반짝이는 소리 |
+| jingle_milestone | `res/raw/jingle_milestone.ogg` | 러닝 결과 팝업의 "기록 달성!" (FN-ECON-003) | 1~3초 짧은 축하 음악 |
 | roar_{id} | `res/raw/roar_{id}.ogg` | 도감 상세에서 보유한 공룡 그림 터치, 탐험 준비에서 함께 갈 공룡 고르기 | `{id}` 는 공룡 id. 공룡이 튀는 0.9초 동안은 다시 재생하지 않으므로 1초 안팎 권장 |
 | bgm_main | `res/raw/bgm_main.ogg` | 부화장·도감·로비·상점·설정 화면 | MediaPlayer 반복 재생. 처음과 끝이 자연스럽게 이어지게(루프) |
 | bgm_game | `res/raw/bgm_game.ogg` | 미니게임 플레이 화면(공룡 러닝·운석 부수기) | MediaPlayer 반복 재생 |
