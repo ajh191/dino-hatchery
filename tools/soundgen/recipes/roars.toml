@@ -1,0 +1,447 @@
+# 공룡 울음소리 (명세 14-5). 실제 공룡 소리는 모르기 때문에 모두 상상 소리이고, 영화 속 울음을 흉내 내지 않는다.
+#
+# [groups.*] = 목소리 그룹 템플릿 6개. voice_{그룹}.ogg 파일도 이 값으로 만든다(voice_length 몸길이 기준).
+# [species.*] = 공룡 30종. 그룹 템플릿 위에 덮어쓴다.
+#
+# 음높이: f0 = 몸길이 기본 음높이 × 그룹 pitch_scale × 공룡 pitch_mul
+#   몸길이 기본 음높이(synth/voice.py base_pitch) = 420 × 몸길이^-0.35  → 0.5m ≈ 535Hz, 2m ≈ 330Hz, 10m ≈ 187Hz, 30m ≈ 128Hz
+#   몸길이는 app/src/main/assets/dinosaurs.json 의 lengthM 을 읽는다(작을수록 높게).
+#
+# 항목
+#   syllables  음절 수        duration  전체 길이(초)   gap  음절 사이 쉼(초)
+#   vowels     음절마다 모음 ("a" "o" "u" "e" "i", 돌려 가며 씀)
+#   steps      음절마다 음높이(반음, 돌려 가며 씀)
+#   shape      음절 안 음높이 모양 "arch"(올라갔다 내려감) "rise" "fall" "wobble" "flat",  contour = 그 폭(반음)
+#   source     소리 원천 섞기 {square50 = .., square25 = .., saw = .., sine = .., triangle = ..}
+#   noise      숨소리 노이즈 양      formant_shift  모음 공명 위치 배율(작은 몸 = 높게)
+#   vibrato    {depth 반음, rate Hz}  tremolo  {depth 0~1, rate Hz} (빠르면 '끼룩/크르륵' 떨림)
+#   attack / release   음절 시작·끝(초). 마지막 음절은 release 가 1.8배라 늘 부드럽게 사라진다.
+#   layer      {interval 반음, level} 전설 공룡의 두 번째 음(풍성하게)
+#   pitch_mul  같은 그룹·같은 몸길이 공룡끼리 구별되게 음높이를 살짝 옮기는 값
+
+# ───────────── 목소리 그룹 ─────────────
+
+[groups.chirp]
+desc = "작은 깃털 공룡·새 같은 '삐약/짹'"
+feel = "높고 짧은 '삐약' 두 마디"
+voice_length = 1.0
+pitch_scale = 1.7
+syllables = 2
+duration = 0.6
+gap = 0.06
+vowels = ["i", "e"]
+steps = [0, 4]
+shape = "fall"
+contour = 5
+source = { square25 = 0.5, sine = 0.6 }
+noise = 0.02
+formant_shift = 1.7
+vibrato = { depth = 0.25, rate = 9 }
+lowpass = 5500
+attack = 0.006
+release = 0.05
+
+[groups.raptor]
+desc = "날렵한 육식 공룡의 '끼룩/크르륵'"
+feel = "빠르게 떨리는 가운데 음 '끼루룩'"
+voice_length = 3.0
+pitch_scale = 1.2
+syllables = 2
+duration = 0.7
+gap = 0.05
+vowels = ["a", "o"]
+steps = [3, 0]
+shape = "arch"
+contour = 4
+source = { square50 = 0.5, saw = 0.3 }
+noise = 0.04
+formant_shift = 1.25
+tremolo = { depth = 0.55, rate = 24 }
+lowpass = 4500
+attack = 0.012
+release = 0.08
+
+[groups.big]
+desc = "큰 육식 공룡의 낮은 '그르릉' (무섭지 않게, 끝을 둥글게)"
+feel = "낮고 동그란 '그르릉~'"
+voice_length = 10.0
+pitch_scale = 0.8
+syllables = 1
+duration = 1.0
+gap = 0.08
+vowels = ["o", "a"]
+steps = [0, -3]
+shape = "arch"
+contour = 4
+source = { saw = 0.6, triangle = 0.5 }
+noise = 0.05
+formant_shift = 0.85
+vibrato = { depth = 0.6, rate = 5 }
+tremolo = { depth = 0.25, rate = 9 }
+lowpass = 2800
+attack = 0.04
+release = 0.25
+
+[groups.hum]
+desc = "목 긴 공룡의 아주 낮은 '우웅~'"
+feel = "아주 낮고 긴 '우우웅~'"
+voice_length = 20.0
+pitch_scale = 0.75
+min_f0 = 95.0
+syllables = 1
+duration = 1.1
+gap = 0.1
+vowels = ["u", "o"]
+steps = [0, 4]
+shape = "arch"
+contour = 3
+source = { sine = 0.8, saw = 0.3 }
+noise = 0.01
+formant_shift = 0.8
+vibrato = { depth = 0.2, rate = 4 }
+lowpass = 2200
+attack = 0.08
+release = 0.3
+
+[groups.grunt]
+desc = "갑옷·뿔·돔 공룡의 '흥/끙'"
+feel = "짧고 탁한 '흥! 끙!'"
+voice_length = 7.0
+pitch_scale = 0.9
+syllables = 2
+duration = 0.55
+gap = 0.07
+vowels = ["u", "o"]
+steps = [0, -2]
+shape = "fall"
+contour = 3
+source = { square50 = 0.6, triangle = 0.4 }
+noise = 0.08
+formant_shift = 0.95
+lowpass = 3200
+attack = 0.01
+release = 0.06
+
+[groups.honk]
+desc = "부리 있는 초식 공룡의 '뿌우/꽥'"
+feel = "코맹맹이 나팔 '뿌우~ 꽥'"
+voice_length = 9.0
+pitch_scale = 1.0
+syllables = 2
+duration = 0.7
+gap = 0.06
+vowels = ["a", "o"]
+steps = [0, -3]
+shape = "arch"
+contour = 2
+source = { square25 = 0.6, saw = 0.3 }
+noise = 0.02
+formant_shift = 1.05
+vibrato = { depth = 0.15, rate = 6 }
+lowpass = 3600
+attack = 0.015
+release = 0.08
+
+# ───────────── 공룡 30종 ─────────────
+# chirp: 시조새 · 콤프소그나투스 · 에오랍토르 · 벨로키랍토르 · 오비랍토르 · 갈리미무스
+
+[species.archaeopteryx]
+group = "chirp"
+feel = "가장 높고 작은 '삐삐삐' 세 번 (날갯짓 연습)"
+syllables = 3
+duration = 0.55
+gap = 0.04
+vowels = ["i", "i", "e"]
+steps = [0, 3, 7]
+
+[species.compsognathus]
+group = "chirp"
+feel = "통통 튀는 '삐약!' 끝이 올라가요"
+syllables = 2
+duration = 0.52
+vowels = ["e", "i"]
+steps = [0, 5]
+shape = "rise"
+contour = 7
+
+[species.eoraptor]
+group = "chirp"
+feel = "고개를 갸웃하는 '쀼잇?' 두 마디"
+pitch_mul = 0.88
+syllables = 2
+duration = 0.6
+vowels = ["i", "a"]
+steps = [5, 0]
+shape = "arch"
+contour = 4
+
+[species.velociraptor]
+group = "chirp"
+feel = "밝고 용감한 '짹-짹!' (주인공)"
+syllables = 2
+duration = 0.65
+vowels = ["e", "a"]
+steps = [0, 4]
+shape = "arch"
+contour = 6
+tremolo = { depth = 0.2, rate = 14 }
+
+[species.oviraptor]
+group = "chirp"
+feel = "다정한 '구구구' (알을 품는 부모)"
+syllables = 3
+duration = 0.75
+vowels = ["o", "o", "u"]
+steps = [0, 0, 5]
+contour = 3
+source = { sine = 0.8, square25 = 0.25 }
+formant_shift = 1.4
+
+[species.gallimimus]
+group = "chirp"
+feel = "타조처럼 '꾸욱-꾸욱' 달리기 선수"
+pitch_mul = 1.1
+syllables = 2
+duration = 0.7
+vowels = ["a", "e"]
+steps = [0, 7]
+shape = "rise"
+contour = 5
+formant_shift = 1.4
+
+# raptor: 코엘로피시스 · 헤레라사우루스 · 딜로포사우루스 · 데이노니쿠스
+
+[species.coelophysis]
+group = "raptor"
+feel = "가늘고 재빠른 '끼릭-끼릭'"
+syllables = 2
+duration = 0.6
+vowels = ["i", "a"]
+steps = [3, 0]
+tremolo = { depth = 0.5, rate = 28 }
+
+[species.herrerasaurus]
+group = "raptor"
+feel = "가슴을 편 '크르르륵' 한 번"
+syllables = 1
+duration = 0.7
+vowels = ["a"]
+contour = 5
+tremolo = { depth = 0.55, rate = 20 }
+
+[species.dilophosaurus]
+group = "raptor"
+feel = "볏을 뽐내는 '꾸루-루!' 끝이 올라가요"
+syllables = 2
+duration = 0.8
+vowels = ["o", "a"]
+steps = [0, 5]
+tremolo = { depth = 0.5, rate = 18 }
+
+[species.deinonychus]
+group = "raptor"
+feel = "진지한 형의 '크륵-크륵-크륵' 세 번"
+pitch_mul = 0.9
+syllables = 3
+duration = 0.75
+gap = 0.04
+vowels = ["a", "a", "o"]
+steps = [0, 2, -2]
+tremolo = { depth = 0.55, rate = 26 }
+
+# big: 알로사우루스 · 티라노사우루스(전설) · 기가노토사우루스(전설) · 스피노사우루스(전설)
+
+[species.allosaurus]
+group = "big"
+feel = "듬직한 대장의 '그르-릉' 두 마디"
+syllables = 2
+duration = 0.9
+vowels = ["o", "a"]
+steps = [0, -3]
+
+[species.tyrannosaurus]
+group = "big"
+feel = "웃는 왕의 '그르르~앙' 길게. 위에 한 옥타브 높은 음이 겹쳐 귀여워요 (전설)"
+syllables = 1
+duration = 1.35
+vowels = ["a"]
+contour = 4
+layer = { interval = 12, level = 0.45 }
+
+[species.giganotosaurus]
+group = "big"
+feel = "남쪽 대륙 거인의 '우르-릉' 내려가는 두 마디 + 5도 화음 (전설)"
+pitch_mul = 1.06
+syllables = 2
+duration = 1.3
+vowels = ["o", "u"]
+steps = [0, -2]
+shape = "fall"
+contour = 3
+layer = { interval = 7, level = 0.4 }
+
+[species.spinosaurus]
+group = "big"
+feel = "물가 수영 선수의 '부르르-릉' 물방울처럼 떨려요 (전설)"
+pitch_mul = 0.95
+syllables = 3
+duration = 1.4
+gap = 0.05
+vowels = ["u", "o", "a"]
+steps = [0, 2, 4]
+tremolo = { depth = 0.35, rate = 8 }
+layer = { interval = 12, level = 0.4 }
+
+# hum: 플라테오사우루스 · 디플로도쿠스 · 마멘키사우루스 · 브라키오사우루스(전설) · 아르헨티노사우루스(전설)
+
+[species.plateosaurus]
+group = "hum"
+feel = "느긋한 '음-음~' 두 마디"
+syllables = 2
+duration = 0.9
+vowels = ["u", "o"]
+steps = [0, 4]
+
+[species.diplodocus]
+group = "hum"
+feel = "길게 올라가는 '우우웅~'"
+syllables = 1
+duration = 1.2
+vowels = ["u"]
+shape = "rise"
+contour = 5
+
+[species.mamenchisaurus]
+group = "hum"
+feel = "높은 잎을 보는 '오-우~' 내려가요"
+pitch_mul = 1.12
+syllables = 2
+duration = 1.1
+vowels = ["o", "u"]
+steps = [0, -5]
+shape = "fall"
+
+[species.brachiosaurus]
+group = "hum"
+feel = "웅장하고 다정한 '오-우웅~' + 5도 화음 (전설)"
+syllables = 2
+duration = 1.4
+vowels = ["o", "u"]
+steps = [0, 5]
+layer = { interval = 7, level = 0.45 }
+
+[species.argentinosaurus]
+group = "hum"
+feel = "느긋한 거인의 아주 낮고 긴 '우~~웅' + 옥타브 위 음 (전설)"
+syllables = 1
+duration = 1.5
+vowels = ["u"]
+contour = 2
+vibrato = { depth = 0.15, rate = 3 }
+layer = { interval = 12, level = 0.5 }
+
+# grunt: 스테고사우루스 · 켄트로사우루스 · 안킬로사우루스 · 트리케라톱스 · 프로토케라톱스 · 코리아케라톱스 · 파키케팔로사우루스
+
+[species.stegosaurus]
+group = "grunt"
+feel = "수줍은 덩치의 '흐응-흥'"
+syllables = 2
+duration = 0.6
+vowels = ["u", "o"]
+steps = [0, -2]
+
+[species.kentrosaurus]
+group = "grunt"
+feel = "씩씩한 '홍! 홍!' 두 번째가 높아요"
+pitch_mul = 1.05
+syllables = 2
+duration = 0.52
+vowels = ["o", "o"]
+steps = [0, 3]
+
+[species.ankylosaurus]
+group = "grunt"
+feel = "느리지만 단단한 낮은 '흐응~' 한 번"
+syllables = 1
+duration = 0.52
+vowels = ["u"]
+contour = 4
+
+[species.triceratops]
+group = "grunt"
+feel = "든든한 친구의 '하-흥!'"
+syllables = 2
+duration = 0.65
+vowels = ["a", "o"]
+steps = [2, 0]
+shape = "arch"
+
+[species.protoceratops]
+group = "grunt"
+feel = "수줍은 꼬마의 '흥-힝?' 끝이 올라가요"
+syllables = 2
+duration = 0.52
+vowels = ["e", "o"]
+steps = [0, 4]
+shape = "rise"
+
+[species.koreaceratops]
+group = "grunt"
+feel = "물놀이 좋아하는 '퐁-퐁-퐁' 물방울처럼 (우리나라 공룡)"
+syllables = 3
+duration = 0.6
+gap = 0.05
+vowels = ["o", "e", "o"]
+steps = [0, 3, 5]
+tremolo = { depth = 0.3, rate = 10 }
+noise = 0.03
+
+[species.pachycephalosaurus]
+group = "grunt"
+feel = "고집쟁이의 '흐흥!' 한 번, 끝이 올라가요"
+pitch_mul = 0.95
+syllables = 1
+duration = 0.55
+vowels = ["o"]
+shape = "rise"
+contour = 4
+
+# honk: 이구아노돈 · 파라사우롤로푸스 · 코리아노사우루스 · 테리지노사우루스
+
+[species.iguanodon]
+group = "honk"
+feel = "친절한 큰형의 '뿌-우'"
+syllables = 2
+duration = 0.7
+vowels = ["a", "o"]
+steps = [0, -3]
+
+[species.parasaurolophus]
+group = "honk"
+feel = "볏 울림처럼 길고 낮은 나팔 '뿌우우~~'"
+pitch_mul = 0.7
+syllables = 1
+duration = 1.3
+vowels = ["o"]
+shape = "rise"
+contour = 2
+vibrato = { depth = 0.3, rate = 5 }
+source = { square50 = 0.5, saw = 0.4 }
+
+[species.koreanosaurus]
+group = "honk"
+feel = "부지런한 땅 파기 대장의 '꽥꽥꽥' (우리나라 공룡)"
+syllables = 3
+duration = 0.6
+gap = 0.04
+vowels = ["a", "a", "o"]
+steps = [0, 2, 0]
+
+[species.therizinosaurus]
+group = "honk"
+feel = "순한 초식 공룡의 '뽀-오~' 끝이 올라가요"
+pitch_mul = 0.95
+syllables = 2
+duration = 0.8
+vowels = ["o", "a"]
+steps = [0, 5]

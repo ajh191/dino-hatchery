@@ -1,0 +1,15 @@
+# 처음 만난 공룡 [NEW!] (약 1.5초). 통통 튀는 느낌.
+key = "jingle_new_dino"
+feel = "'미솔미솔' 통통 튀다가 '라-도-라-레!' 반짝 물음표처럼 끝나요"
+bpm = 170
+key_signature = "다장조"
+time = "4/4"
+
+[channels.sq1]
+notes = "E5 16, G5 16, E5 16, G5 16, A5 8, C6 8, A5 8, D6 4"
+
+[channels.sq2]
+notes = "R 4, F5 8, A5 8, F5 8, B5 4"
+
+[channels.tri]
+notes = "C3 4, F3 8, F3 8, F3 8, G3 4"

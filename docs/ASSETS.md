@@ -153,6 +153,11 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 
 ## 사운드
 
+> **20단계부터 소리는 `tools/soundgen` 으로 직접 합성한다(명세 14-7).** 명세 14절 키 전체 목록·길이·크기·느낌·검토 상태는
+> 자동으로 만들어지는 [`docs/SOUND_LIST.md`](SOUND_LIST.md) 가 기준이고, 듣기는 [`docs/sound_preview.html`](sound_preview.html) 로 한다.
+> 아래 표는 지금 앱 코드(SoundManager)가 부르는 이름이다. `tap`·`crack`·`hatch`·`coin`·`jump`·`fail`·`smash`·`bgm_game` 은
+> 명세 14절 이름이 아니라서 파일이 없다 → SoundKey 단계에서 14절 키(egg_tap_1~3, egg_crack_1/2, run_coin_1~3 …)로 바꾼다(D-246).
+
 | 키 | 파일 | 쓰는 곳 | 비고 |
 |---|---|---|---|
 | tap | `res/raw/tap.ogg` | 알 탭, 운석 탭, 자동 망치 켤 때, 설정의 효과음 음량 미리 듣기 | 아주 짧게(100ms 이하). 초당 10번까지 겹쳐 재생된다. 자동 망치가 칠 때는 소리를 내지 않는다 |

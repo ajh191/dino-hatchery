@@ -1,0 +1,19 @@
+# 희귀 공룡 부화 공개 (약 2.5초). 일반보다 길고 화음이 붙는다.
+key = "jingle_hatch_rare"
+feel = "솔-도-미-솔로 뛰어올라 화음과 함께 '미~' 높게 마무리"
+bpm = 150
+key_signature = "다장조"
+time = "4/4"
+
+[channels.sq1]
+notes = "G4 16, C5 16, E5 16, G5 16, A5 8, G5 8, C6 8, D6 8, E6 2"
+
+[channels.sq2]
+notes = "R 4, F5 8, E5 8, A5 8, B5 8, C6+G5 2"
+
+[channels.tri]
+notes = "C3 4, F3 8, C3 8, A2 8, G2 8, C3 2"
+
+[channels.noise]
+notes = "R 2, H 8, S 8, K 2"
+volume = 0.25

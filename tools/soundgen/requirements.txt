@@ -1,0 +1,7 @@
+# tools/soundgen (개발용, 앱 APK 에 들어가지 않음). Python 3.11 이상.
+# 설치: python -m pip install -r tools/soundgen/requirements.txt
+numpy==2.5.5
+scipy==1.18.1
+soundfile==0.14.0
+pyloudnorm==0.2.0
+pytest==9.2.0

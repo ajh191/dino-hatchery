@@ -1,0 +1,942 @@
+# 효과음 레시피 (명세 14-4). 키마다 한 블록, 레이어 1~3개.
+# 항목 설명은 synth/sfx.py 맨 위에 있다. 고친 뒤: python tools/soundgen/build.py --only <키>
+# level_db: 목표 크기에서 더하거나 뺄 dB (명세에 "작게" 라고 한 소리만 음수).
+# 모든 소리는 마지막에 9kHz 저역 통과 · 크기 맞추기 · 최고점 -3dBFS 아래 · 5ms 페이드를 거친다(synth/master.py).
+
+# ───────────── 공통 UI ─────────────
+
+[ui_tap]
+feel = "짧고 가벼운 '톡'. 살짝 위로 올라가요"
+length = 0.05
+[[ui_tap.layers]]
+wave = "square50"
+freq = [880, 1175]
+env = { a = 0.002, d = 0.035, s = 0.0, r = 0.01 }
+lowpass = 3500
+[[ui_tap.layers]]
+wave = "triangle"
+freq = 1760
+env = { a = 0.001, d = 0.02, s = 0.0, r = 0.005 }
+volume = 0.3
+
+[ui_back]
+feel = "'톡' 하고 살짝 내려가요. 닫히는 느낌"
+length = 0.07
+[[ui_back.layers]]
+wave = "square50"
+freq = [784, 587]
+env = { a = 0.002, d = 0.05, s = 0.0, r = 0.015 }
+lowpass = 3200
+[[ui_back.layers]]
+wave = "triangle"
+freq = [392, 294]
+volume = 0.5
+env = { a = 0.002, d = 0.05, s = 0.0, r = 0.015 }
+
+[ui_tab]
+feel = "두 음이 빠르게 '띵똥', 화면이 바뀌는 느낌"
+length = 0.1
+[[ui_tab.layers]]
+wave = "triangle"
+freq = 660
+arp = { steps = [0, 7], rate = 25 }
+env = { a = 0.002, d = 0.06, s = 0.2, r = 0.02 }
+volume = 0.8
+[[ui_tab.layers]]
+wave = "square25"
+freq = 1320
+arp = { steps = [0, 7], rate = 25 }
+env = { a = 0.002, d = 0.05, s = 0.0, r = 0.02 }
+lowpass = 3500
+volume = 0.25
+
+[ui_popup]
+feel = "'뿅' 하고 부드럽게 올라가며 열려요"
+length = 0.16
+[[ui_popup.layers]]
+wave = "sine"
+freq = [523, 1046]
+env = { a = 0.005, d = 0.1, s = 0.2, r = 0.04 }
+[[ui_popup.layers]]
+wave = "square25"
+freq = 784
+arp = { steps = [0, 4, 7], rate = 30 }
+env = { a = 0.003, d = 0.08, s = 0.1, r = 0.04 }
+lowpass = 3000
+volume = 0.25
+
+[ui_toggle]
+feel = "작은 '딸깍' 두 번, 두 번째가 조금 높아요"
+length = 0.09
+[[ui_toggle.layers]]
+wave = "square25"
+freq = 1046
+repeat = { count = 2, interval = 0.04, pitch_step = 4 }
+env = { a = 0.001, d = 0.025, s = 0.0, r = 0.008 }
+lowpass = 3500
+
+[ui_soft_error]
+feel = "부드러운 '뿌웅~' 두 음이 살짝 내려가요. 꾸중 같지 않게 동글동글"
+length = 0.3
+[[ui_soft_error.layers]]
+wave = "triangle"
+freq = 587
+arp = { steps = [0, -5], rate = 7 }
+vibrato = { depth = 0.25, rate = 7, delay = 0.05 }
+env = { a = 0.01, d = 0.08, s = 0.6, r = 0.08 }
+[[ui_soft_error.layers]]
+wave = "sine"
+freq = 294
+arp = { steps = [0, -5], rate = 7 }
+env = { a = 0.01, d = 0.08, s = 0.6, r = 0.08 }
+volume = 0.4
+
+# ───────────── 재화·보상 ─────────────
+
+[coin_get]
+feel = "맑은 두 음이 '띵-딩' 올라가요 (장3도)"
+length = 0.18
+[[coin_get.layers]]
+wave = "square25"
+freq = 784
+arp = { steps = [0, 4], rate = 16 }
+env = { a = 0.002, d = 0.1, s = 0.3, r = 0.05 }
+lowpass = 4500
+volume = 0.6
+[[coin_get.layers]]
+wave = "sine"
+freq = 1568
+arp = { steps = [0, 4], rate = 16 }
+env = { a = 0.002, d = 0.12, s = 0.0, r = 0.04 }
+volume = 0.3
+
+[diamond_get]
+feel = "빠르게 올라가는 '띠리리링' + 반짝이는 떨림"
+length = 0.45
+[[diamond_get.layers]]
+wave = "square25"
+freq = 1046
+arp = { steps = [0, 4, 7, 12, 16], rate = 30 }
+env = { a = 0.003, d = 0.15, s = 0.35, r = 0.15 }
+lowpass = 5000
+volume = 0.5
+[[diamond_get.layers]]
+wave = "sine"
+freq = 2093
+vibrato = { depth = 0.35, rate = 12, delay = 0.12 }
+start = 0.12
+env = { a = 0.02, d = 0.1, s = 0.4, r = 0.15 }
+volume = 0.3
+
+[reward_claim]
+feel = "'짠!' 하고 도-미-솔-도로 올라가 밝게 머물러요"
+length = 0.5
+[[reward_claim.layers]]
+wave = "square50"
+freq = 523
+arp = { steps = [0, 4, 7, 12], rate = 16 }
+env = { a = 0.003, d = 0.15, s = 0.5, r = 0.15 }
+lowpass = 3800
+volume = 0.5
+[[reward_claim.layers]]
+wave = "triangle"
+freq = 262
+arp = { steps = [0, 4, 7, 12], rate = 16 }
+env = { a = 0.003, d = 0.15, s = 0.6, r = 0.15 }
+volume = 0.6
+
+[purchase_ok]
+feel = "'띠링~' 두 음 + 작은 반짝 마무리. 샀어요!"
+length = 0.38
+[[purchase_ok.layers]]
+wave = "square25"
+freq = 659
+arp = { steps = [0, 5, 9], rate = 12 }
+env = { a = 0.003, d = 0.12, s = 0.4, r = 0.12 }
+lowpass = 4200
+volume = 0.55
+[[purchase_ok.layers]]
+wave = "triangle"
+freq = 330
+arp = { steps = [0, 5, 9], rate = 12 }
+env = { a = 0.003, d = 0.12, s = 0.5, r = 0.12 }
+volume = 0.5
+
+# ───────────── 부화장 ─────────────
+
+[egg_tap_1]
+feel = "알을 '톡' 두드려요 (변형 1, 가장 낮게)"
+length = 0.065
+[[egg_tap_1.layers]]
+wave = "triangle"
+freq = [620, 500]
+env = { a = 0.001, d = 0.05, s = 0.0, r = 0.01 }
+[[egg_tap_1.layers]]
+wave = "noise"
+freq = 0
+length = 0.012
+lowpass = 3000
+env = { a = 0.001, d = 0.008, s = 0.0, r = 0.003 }
+volume = 0.3
+
+[egg_tap_2]
+feel = "알을 '톡' 두드려요 (변형 2, 조금 높게)"
+length = 0.065
+[[egg_tap_2.layers]]
+wave = "triangle"
+freq = [680, 550]
+env = { a = 0.001, d = 0.05, s = 0.0, r = 0.01 }
+[[egg_tap_2.layers]]
+wave = "noise"
+freq = 0
+length = 0.012
+lowpass = 3200
+env = { a = 0.001, d = 0.008, s = 0.0, r = 0.003 }
+volume = 0.3
+
+[egg_tap_3]
+feel = "알을 '톡' 두드려요 (변형 3, 가장 높게)"
+length = 0.065
+[[egg_tap_3.layers]]
+wave = "triangle"
+freq = [740, 600]
+env = { a = 0.001, d = 0.05, s = 0.0, r = 0.01 }
+[[egg_tap_3.layers]]
+wave = "noise"
+freq = 0
+length = 0.012
+lowpass = 3400
+env = { a = 0.001, d = 0.008, s = 0.0, r = 0.003 }
+volume = 0.3
+
+[egg_crack_1]
+feel = "작은 '빠직' + 블립. 금이 하나 갔어요"
+length = 0.16
+[[egg_crack_1.layers]]
+wave = "noise"
+freq = 9000
+lowpass = [4000, 1500]
+env = { a = 0.001, d = 0.08, s = 0.0, r = 0.02 }
+length = 0.1
+volume = 0.6
+[[egg_crack_1.layers]]
+wave = "square25"
+freq = [1200, 900]
+start = 0.02
+env = { a = 0.002, d = 0.06, s = 0.0, r = 0.02 }
+lowpass = 3500
+volume = 0.4
+
+[egg_crack_2]
+feel = "'빠지직' 두 번 + 블립. 1단계보다 조금 크고 길어요"
+length = 0.26
+level_db = 1.0
+[[egg_crack_2.layers]]
+wave = "noise"
+freq = 9000
+lowpass = [4200, 1400]
+repeat = { count = 2, interval = 0.07, pitch_step = 0 }
+env = { a = 0.001, d = 0.06, s = 0.0, r = 0.01 }
+volume = 0.6
+[[egg_crack_2.layers]]
+wave = "square25"
+freq = [1400, 1000]
+start = 0.08
+env = { a = 0.002, d = 0.1, s = 0.0, r = 0.03 }
+lowpass = 3500
+volume = 0.45
+
+[egg_hatch]
+feel = "부드러운 '퐁!' 다음 위로 올라가는 짧은 '띠리링'"
+length = 0.62
+[[egg_hatch.layers]]
+wave = "noise"
+freq = 0
+lowpass = 1200
+length = 0.14
+env = { a = 0.003, d = 0.1, s = 0.0, r = 0.03 }
+volume = 0.7
+[[egg_hatch.layers]]
+wave = "sine"
+freq = [200, 420]
+length = 0.14
+env = { a = 0.003, d = 0.1, s = 0.0, r = 0.03 }
+volume = 0.6
+[[egg_hatch.layers]]
+wave = "square25"
+freq = 523
+start = 0.1
+arp = { steps = [0, 4, 7, 12, 16], rate = 20 }
+env = { a = 0.003, d = 0.15, s = 0.4, r = 0.15 }
+lowpass = 4200
+volume = 0.45
+
+[egg_place]
+feel = "알을 살포시 '톡' 내려놓아요"
+length = 0.14
+[[egg_place.layers]]
+wave = "triangle"
+freq = [330, 220]
+env = { a = 0.003, d = 0.1, s = 0.0, r = 0.03 }
+[[egg_place.layers]]
+wave = "sine"
+freq = 660
+env = { a = 0.003, d = 0.07, s = 0.0, r = 0.02 }
+volume = 0.3
+
+[item_auto_hammer]
+feel = "가벼운 '톡톡톡'. 반복돼도 거슬리지 않게 작게"
+length = 0.3
+level_db = -3.0
+[[item_auto_hammer.layers]]
+wave = "triangle"
+freq = [900, 700]
+repeat = { count = 3, interval = 0.09, jitter = 0.5 }
+env = { a = 0.001, d = 0.03, s = 0.0, r = 0.008 }
+[[item_auto_hammer.layers]]
+wave = "noise"
+freq = 0
+length = 0.01
+repeat = { count = 3, interval = 0.09 }
+lowpass = 2500
+env = { a = 0.001, d = 0.006, s = 0.0, r = 0.002 }
+volume = 0.25
+
+[item_potion]
+feel = "'보글보글' 거품이 올라와요"
+length = 0.48
+[[item_potion.layers]]
+wave = "sine"
+freq = [480, 900]
+repeat = { count = 6, interval = 0.065, pitch_step = 1, jitter = 2 }
+env = { a = 0.004, d = 0.035, s = 0.0, r = 0.01 }
+[[item_potion.layers]]
+wave = "triangle"
+freq = [240, 450]
+repeat = { count = 6, interval = 0.065, pitch_step = 1 }
+env = { a = 0.004, d = 0.035, s = 0.0, r = 0.01 }
+volume = 0.3
+
+[item_hatch_hammer]
+feel = "묵직하고 둥근 '쿵!' (고음 없이)"
+length = 0.42
+[[item_hatch_hammer.layers]]
+wave = "triangle"
+freq = [190, 70]
+env = { a = 0.002, d = 0.25, s = 0.0, r = 0.1 }
+[[item_hatch_hammer.layers]]
+wave = "triangle"
+freq = [380, 150]
+env = { a = 0.002, d = 0.18, s = 0.0, r = 0.06 }
+volume = 0.5
+[[item_hatch_hammer.layers]]
+wave = "noise"
+freq = 0
+lowpass = 600
+length = 0.12
+env = { a = 0.002, d = 0.09, s = 0.0, r = 0.02 }
+volume = 0.5
+
+# ───────────── 도감 ─────────────
+
+[dex_card_open]
+feel = "'스윽' 카드가 넘어가고 '띠링' 반짝"
+length = 0.32
+[[dex_card_open.layers]]
+wave = "noise"
+freq = 0
+lowpass = [800, 3000]
+length = 0.13
+env = { a = 0.03, d = 0.07, s = 0.0, r = 0.03 }
+volume = 0.3
+[[dex_card_open.layers]]
+wave = "triangle"
+freq = 659
+start = 0.08
+arp = { steps = [0, 7, 12], rate = 25 }
+env = { a = 0.003, d = 0.12, s = 0.3, r = 0.08 }
+
+# ───────────── 공룡 러닝 ─────────────
+
+[run_jump]
+feel = "'뿅' 하고 위로 미끄러져 올라가요"
+length = 0.16
+[[run_jump.layers]]
+wave = "square25"
+freq = [330, 660]
+env = { a = 0.002, d = 0.1, s = 0.3, r = 0.04 }
+lowpass = 3500
+
+[run_double_jump]
+feel = "점프보다 한 번 더 높게 '뿅뿅'"
+length = 0.18
+[[run_double_jump.layers]]
+wave = "square25"
+freq = [440, 990]
+env = { a = 0.002, d = 0.1, s = 0.3, r = 0.05 }
+lowpass = 3800
+[[run_double_jump.layers]]
+wave = "sine"
+freq = [880, 1320]
+start = 0.04
+env = { a = 0.002, d = 0.08, s = 0.0, r = 0.04 }
+volume = 0.3
+
+[run_land]
+feel = "아주 작은 '툭' 착지"
+length = 0.06
+level_db = -6.0
+[[run_land.layers]]
+wave = "triangle"
+freq = [170, 110]
+env = { a = 0.002, d = 0.04, s = 0.0, r = 0.01 }
+[[run_land.layers]]
+wave = "noise"
+freq = 0
+lowpass = 800
+length = 0.03
+env = { a = 0.001, d = 0.02, s = 0.0, r = 0.005 }
+volume = 0.4
+
+[run_slide]
+feel = "모래 위를 '스슥' 미끄러져요"
+length = 0.26
+[[run_slide.layers]]
+wave = "noise"
+freq = 0
+lowpass = [2500, 900]
+env = { a = 0.02, d = 0.1, s = 0.5, r = 0.1 }
+
+[run_coin_1]
+feel = "맑은 '띵-딩' (연속 1번째)"
+length = 0.12
+[[run_coin_1.layers]]
+wave = "square25"
+freq = 880
+arp = { steps = [0, 4], rate = 22 }
+env = { a = 0.002, d = 0.07, s = 0.2, r = 0.03 }
+lowpass = 4500
+volume = 0.6
+[[run_coin_1.layers]]
+wave = "sine"
+freq = 1760
+arp = { steps = [0, 4], rate = 22 }
+env = { a = 0.002, d = 0.07, s = 0.0, r = 0.03 }
+volume = 0.25
+
+[run_coin_2]
+feel = "'띵-딩' 조금 더 높게 (연속 2번째)"
+length = 0.12
+[[run_coin_2.layers]]
+wave = "square25"
+freq = 988
+arp = { steps = [0, 4], rate = 22 }
+env = { a = 0.002, d = 0.07, s = 0.2, r = 0.03 }
+lowpass = 4700
+volume = 0.6
+[[run_coin_2.layers]]
+wave = "sine"
+freq = 1976
+arp = { steps = [0, 4], rate = 22 }
+env = { a = 0.002, d = 0.07, s = 0.0, r = 0.03 }
+volume = 0.25
+
+[run_coin_3]
+feel = "'띵-딩' 가장 높게 (연속 3번째 이후)"
+length = 0.12
+[[run_coin_3.layers]]
+wave = "square25"
+freq = 1109
+arp = { steps = [0, 4], rate = 22 }
+env = { a = 0.002, d = 0.07, s = 0.2, r = 0.03 }
+lowpass = 5000
+volume = 0.6
+[[run_coin_3.layers]]
+wave = "sine"
+freq = 2217
+arp = { steps = [0, 4], rate = 22 }
+env = { a = 0.002, d = 0.07, s = 0.0, r = 0.03 }
+volume = 0.25
+
+[run_item]
+feel = "빠른 '띠리링' 상승. 좋은 걸 주웠어요"
+length = 0.26
+[[run_item.layers]]
+wave = "square50"
+freq = 659
+arp = { steps = [0, 4, 7, 12], rate = 30 }
+env = { a = 0.002, d = 0.1, s = 0.4, r = 0.08 }
+lowpass = 4000
+volume = 0.5
+[[run_item.layers]]
+wave = "triangle"
+freq = 330
+arp = { steps = [0, 4, 7, 12], rate = 30 }
+env = { a = 0.002, d = 0.1, s = 0.4, r = 0.08 }
+volume = 0.5
+
+[run_hit]
+feel = "둥근 '쿵'. 무섭지 않게 고음 없이"
+length = 0.24
+[[run_hit.layers]]
+wave = "triangle"
+freq = [220, 85]
+env = { a = 0.002, d = 0.16, s = 0.0, r = 0.06 }
+[[run_hit.layers]]
+wave = "triangle"
+freq = [440, 170]
+env = { a = 0.002, d = 0.1, s = 0.0, r = 0.04 }
+volume = 0.4
+[[run_hit.layers]]
+wave = "noise"
+freq = 0
+lowpass = 500
+length = 0.08
+env = { a = 0.002, d = 0.06, s = 0.0, r = 0.02 }
+volume = 0.4
+
+[run_break]
+feel = "'와르르' 장애물이 작게 부서져요"
+length = 0.3
+[[run_break.layers]]
+wave = "noise"
+freq = 6000
+lowpass = 2500
+repeat = { count = 3, interval = 0.045, jitter = 3, volume_step = -3 }
+env = { a = 0.001, d = 0.035, s = 0.0, r = 0.01 }
+volume = 0.7
+[[run_break.layers]]
+wave = "triangle"
+freq = [400, 200]
+length = 0.18
+env = { a = 0.002, d = 0.12, s = 0.0, r = 0.05 }
+volume = 0.6
+
+# ───────────── 운석 부수기 ─────────────
+
+[meteor_hit_1]
+feel = "단단한 운석을 '퉁' (변형 1)"
+length = 0.08
+[[meteor_hit_1.layers]]
+wave = "triangle"
+freq = [300, 210]
+env = { a = 0.001, d = 0.06, s = 0.0, r = 0.015 }
+[[meteor_hit_1.layers]]
+wave = "noise"
+freq = 0
+lowpass = 1800
+length = 0.016
+env = { a = 0.001, d = 0.01, s = 0.0, r = 0.004 }
+volume = 0.4
+
+[meteor_hit_2]
+feel = "단단한 운석을 '퉁' (변형 2, 조금 높게)"
+length = 0.08
+[[meteor_hit_2.layers]]
+wave = "triangle"
+freq = [340, 240]
+env = { a = 0.001, d = 0.06, s = 0.0, r = 0.015 }
+[[meteor_hit_2.layers]]
+wave = "noise"
+freq = 0
+lowpass = 1900
+length = 0.016
+env = { a = 0.001, d = 0.01, s = 0.0, r = 0.004 }
+volume = 0.4
+
+[meteor_hit_3]
+feel = "단단한 운석을 '퉁' (변형 3, 가장 높게)"
+length = 0.08
+[[meteor_hit_3.layers]]
+wave = "triangle"
+freq = [380, 270]
+env = { a = 0.001, d = 0.06, s = 0.0, r = 0.015 }
+[[meteor_hit_3.layers]]
+wave = "noise"
+freq = 0
+lowpass = 2000
+length = 0.016
+env = { a = 0.001, d = 0.01, s = 0.0, r = 0.004 }
+volume = 0.4
+
+[meteor_crack]
+feel = "'쩌적' 운석에 금이 가요"
+length = 0.18
+[[meteor_crack.layers]]
+wave = "noise"
+freq = 7000
+lowpass = [2600, 1000]
+env = { a = 0.001, d = 0.12, s = 0.0, r = 0.03 }
+volume = 0.7
+[[meteor_crack.layers]]
+wave = "square25"
+freq = [700, 500]
+env = { a = 0.002, d = 0.1, s = 0.0, r = 0.03 }
+lowpass = 3000
+volume = 0.35
+
+[meteor_break]
+feel = "'콰르릉~' 부서지고 반짝 '띠리링'. 신나는 성공"
+length = 0.75
+[[meteor_break.layers]]
+wave = "noise"
+freq = 0
+lowpass = [3000, 400]
+length = 0.5
+env = { a = 0.002, d = 0.4, s = 0.0, r = 0.1 }
+volume = 0.6
+[[meteor_break.layers]]
+wave = "triangle"
+freq = [300, 60]
+length = 0.35
+env = { a = 0.002, d = 0.25, s = 0.0, r = 0.1 }
+volume = 0.6
+[[meteor_break.layers]]
+wave = "square25"
+freq = 784
+start = 0.18
+arp = { steps = [0, 4, 7, 12], rate = 18 }
+env = { a = 0.003, d = 0.15, s = 0.4, r = 0.15 }
+lowpass = 4200
+volume = 0.4
+
+[timer_tick]
+feel = "작고 부드러운 '똑'. 놀라지 않게"
+length = 0.035
+level_db = -2.0
+[[timer_tick.layers]]
+wave = "triangle"
+freq = 988
+env = { a = 0.002, d = 0.025, s = 0.0, r = 0.006 }
+lowpass = 3000
+
+[helper_tap]
+feel = "공룡이 대신 '통' (운석 두드리기보다 작게)"
+length = 0.06
+level_db = -4.0
+[[helper_tap.layers]]
+wave = "triangle"
+freq = [420, 300]
+env = { a = 0.001, d = 0.045, s = 0.0, r = 0.01 }
+[[helper_tap.layers]]
+wave = "noise"
+freq = 0
+lowpass = 1500
+length = 0.012
+env = { a = 0.001, d = 0.008, s = 0.0, r = 0.003 }
+volume = 0.3
+
+# ───────────── 특수 능력 ─────────────
+
+[ability_ready]
+feel = "'반짝!' 높은 세 음. 능력을 쓸 수 있어요"
+length = 0.32
+[[ability_ready.layers]]
+wave = "square25"
+freq = 1046
+arp = { steps = [0, 7, 12], rate = 20 }
+env = { a = 0.003, d = 0.1, s = 0.35, r = 0.1 }
+lowpass = 5000
+volume = 0.5
+[[ability_ready.layers]]
+wave = "sine"
+freq = 2093
+vibrato = { depth = 0.3, rate = 10, delay = 0.1 }
+start = 0.1
+env = { a = 0.01, d = 0.08, s = 0.3, r = 0.1 }
+volume = 0.3
+
+[ability_use]
+feel = "'슈웅' 하고 힘차게 올라가요"
+length = 0.26
+[[ability_use.layers]]
+wave = "square50"
+freq = [440, 880]
+env = { a = 0.003, d = 0.12, s = 0.4, r = 0.08 }
+lowpass = 3500
+volume = 0.5
+[[ability_use.layers]]
+wave = "triangle"
+freq = [220, 440]
+env = { a = 0.003, d = 0.12, s = 0.4, r = 0.08 }
+volume = 0.6
+
+[shield_on]
+feel = "'우웅~' 보호막이 둥글게 감싸요"
+length = 0.42
+[[shield_on.layers]]
+wave = "triangle"
+freq = [392, 784]
+vibrato = { depth = 0.3, rate = 7, delay = 0.1 }
+env = { a = 0.02, d = 0.15, s = 0.5, r = 0.15 }
+[[shield_on.layers]]
+wave = "square12"
+freq = [784, 1568]
+env = { a = 0.02, d = 0.15, s = 0.2, r = 0.15 }
+lowpass = 3500
+volume = 0.25
+
+[shield_break]
+feel = "'팅~' 보호막이 막아 주고 사라져요 (유리처럼 날카롭지 않게)"
+length = 0.36
+[[shield_break.layers]]
+wave = "noise"
+freq = 0
+lowpass = 3000
+length = 0.1
+env = { a = 0.001, d = 0.08, s = 0.0, r = 0.02 }
+volume = 0.45
+[[shield_break.layers]]
+wave = "triangle"
+freq = [880, 440]
+arp = { steps = [0, -5], rate = 9 }
+env = { a = 0.002, d = 0.2, s = 0.2, r = 0.1 }
+
+[revive]
+feel = "'띠리리리링~' 쭉 올라가며 다시 일어나요"
+length = 0.62
+[[revive.layers]]
+wave = "triangle"
+freq = 392
+arp = { steps = [0, 4, 7, 12, 16, 19], rate = 14 }
+env = { a = 0.005, d = 0.2, s = 0.6, r = 0.15 }
+[[revive.layers]]
+wave = "square25"
+freq = 784
+arp = { steps = [0, 4, 7, 12, 16, 19], rate = 14 }
+env = { a = 0.005, d = 0.2, s = 0.3, r = 0.15 }
+lowpass = 4200
+volume = 0.3
+
+[ability_charge]
+feel = "'부우웅-' 바람을 가르며 돌진"
+length = 0.46
+[[ability_charge.layers]]
+wave = "square25"
+freq = [220, 660]
+env = { a = 0.01, d = 0.2, s = 0.5, r = 0.12 }
+lowpass = 2800
+volume = 0.45
+[[ability_charge.layers]]
+wave = "noise"
+freq = 0
+lowpass = [600, 2500]
+env = { a = 0.03, d = 0.2, s = 0.4, r = 0.12 }
+volume = 0.45
+
+[ability_roar]
+feel = "'우와앙~' 둥근 포효. 무섭지 않게 끝이 동글"
+length = 0.6
+[[ability_roar.layers]]
+wave = "saw"
+freq = [150, 120]
+vibrato = { depth = 0.8, rate = 6 }
+lowpass = 1100
+env = { a = 0.03, d = 0.2, s = 0.6, r = 0.2 }
+volume = 0.6
+[[ability_roar.layers]]
+wave = "triangle"
+freq = [300, 240]
+vibrato = { depth = 0.8, rate = 6 }
+env = { a = 0.03, d = 0.2, s = 0.6, r = 0.2 }
+volume = 0.5
+[[ability_roar.layers]]
+wave = "noise"
+freq = 0
+lowpass = 700
+env = { a = 0.03, d = 0.2, s = 0.3, r = 0.2 }
+volume = 0.25
+
+[ability_dig]
+feel = "'파박파박' 흙을 파고 '쏙' 들어가요"
+length = 0.46
+[[ability_dig.layers]]
+wave = "noise"
+freq = 3000
+lowpass = 1200
+repeat = { count = 4, interval = 0.08, jitter = 2 }
+env = { a = 0.002, d = 0.05, s = 0.0, r = 0.01 }
+volume = 0.6
+[[ability_dig.layers]]
+wave = "triangle"
+freq = [300, 150]
+start = 0.25
+env = { a = 0.005, d = 0.12, s = 0.0, r = 0.06 }
+volume = 0.6
+
+[ability_glide]
+feel = "'휘이잉~' 부드러운 바람 소리"
+length = 1.0
+[[ability_glide.layers]]
+wave = "noise"
+freq = 0
+lowpass = [600, 1600]
+env = { a = 0.2, d = 0.2, s = 0.6, r = 0.4 }
+[[ability_glide.layers]]
+wave = "sine"
+freq = [620, 520]
+vibrato = { depth = 0.4, rate = 3 }
+env = { a = 0.2, d = 0.2, s = 0.5, r = 0.4 }
+volume = 0.15
+
+[ability_magnet]
+feel = "'우잉우잉' 코인을 끌어당겨요"
+length = 0.5
+[[ability_magnet.layers]]
+wave = "square12"
+freq = [330, 660]
+vibrato = { depth = 2.0, rate = 10 }
+env = { a = 0.02, d = 0.15, s = 0.5, r = 0.12 }
+lowpass = 2500
+volume = 0.5
+[[ability_magnet.layers]]
+wave = "triangle"
+freq = [165, 330]
+vibrato = { depth = 2.0, rate = 10 }
+env = { a = 0.02, d = 0.15, s = 0.5, r = 0.12 }
+volume = 0.5
+
+[ability_slow]
+feel = "'뿌우우웅~' 천천히 내려가요. 시간이 느려져요"
+length = 0.62
+[[ability_slow.layers]]
+wave = "triangle"
+freq = [880, 220]
+vibrato = { depth = 0.4, rate = 5 }
+env = { a = 0.02, d = 0.2, s = 0.6, r = 0.2 }
+[[ability_slow.layers]]
+wave = "square25"
+freq = [440, 110]
+env = { a = 0.02, d = 0.2, s = 0.3, r = 0.2 }
+lowpass = 2000
+volume = 0.3
+
+[ability_smash]
+feel = "'탁!' 꼬리·엄지로 쳐 내요"
+length = 0.2
+[[ability_smash.layers]]
+wave = "noise"
+freq = 0
+lowpass = 2000
+length = 0.06
+env = { a = 0.001, d = 0.045, s = 0.0, r = 0.01 }
+volume = 0.6
+[[ability_smash.layers]]
+wave = "triangle"
+freq = [500, 250]
+length = 0.13
+env = { a = 0.002, d = 0.09, s = 0.0, r = 0.03 }
+
+[ability_stomp]
+feel = "'쿵' 밟고 '뿅' 튕겨 올라가요"
+length = 0.3
+[[ability_stomp.layers]]
+wave = "triangle"
+freq = [200, 70]
+length = 0.15
+env = { a = 0.002, d = 0.1, s = 0.0, r = 0.04 }
+[[ability_stomp.layers]]
+wave = "noise"
+freq = 0
+lowpass = 700
+length = 0.06
+env = { a = 0.001, d = 0.04, s = 0.0, r = 0.01 }
+volume = 0.45
+[[ability_stomp.layers]]
+wave = "square25"
+freq = [400, 800]
+start = 0.11
+env = { a = 0.002, d = 0.1, s = 0.2, r = 0.05 }
+lowpass = 3500
+volume = 0.4
+
+# ───────────── 퀴즈·미션·탐험 ─────────────
+
+[quiz_correct]
+feel = "'딩동댕~' 밝게 올라가요"
+length = 0.55
+[[quiz_correct.layers]]
+wave = "square25"
+freq = 523
+arp = { steps = [0, 4, 7, 12], rate = 12 }
+env = { a = 0.003, d = 0.15, s = 0.5, r = 0.15 }
+lowpass = 4200
+volume = 0.5
+[[quiz_correct.layers]]
+wave = "triangle"
+freq = 262
+arp = { steps = [0, 4, 7, 12], rate = 12 }
+env = { a = 0.003, d = 0.15, s = 0.6, r = 0.15 }
+volume = 0.6
+
+[quiz_wrong]
+feel = "짧고 가벼운 '뿅뿅'. 두 음이 살짝 내려가지만 밝은 음색"
+length = 0.3
+[[quiz_wrong.layers]]
+wave = "triangle"
+freq = 659
+arp = { steps = [0, -4], rate = 7 }
+env = { a = 0.005, d = 0.08, s = 0.5, r = 0.08 }
+[[quiz_wrong.layers]]
+wave = "sine"
+freq = 1318
+arp = { steps = [0, -4], rate = 7 }
+env = { a = 0.005, d = 0.06, s = 0.2, r = 0.06 }
+volume = 0.25
+
+[mission_done]
+feel = "'띵~똥' 완료! 다섯 음 뛰어 올라가요"
+length = 0.32
+[[mission_done.layers]]
+wave = "square25"
+freq = 784
+arp = { steps = [0, 7], rate = 8 }
+env = { a = 0.003, d = 0.12, s = 0.4, r = 0.1 }
+lowpass = 4200
+volume = 0.5
+[[mission_done.layers]]
+wave = "sine"
+freq = 1568
+arp = { steps = [0, 7], rate = 8 }
+env = { a = 0.003, d = 0.1, s = 0.2, r = 0.08 }
+volume = 0.3
+
+[expedition_go]
+feel = "'빰-빰-빰빠!' 힘차게 출발"
+length = 0.62
+[[expedition_go.layers]]
+wave = "square50"
+freq = 392
+arp = { steps = [0, 5, 7, 12], rate = 8 }
+env = { a = 0.004, d = 0.15, s = 0.5, r = 0.12 }
+lowpass = 3500
+volume = 0.5
+[[expedition_go.layers]]
+wave = "triangle"
+freq = 196
+arp = { steps = [0, 5, 7, 12], rate = 8 }
+env = { a = 0.004, d = 0.15, s = 0.6, r = 0.12 }
+volume = 0.6
+[[expedition_go.layers]]
+wave = "noise"
+freq = 2500
+lowpass = 1800
+repeat = { count = 4, interval = 0.125 }
+env = { a = 0.001, d = 0.04, s = 0.0, r = 0.01 }
+volume = 0.25
+
+[expedition_back]
+feel = "'띠리링~ 띠리링' 보물을 들고 돌아왔어요"
+length = 0.72
+[[expedition_back.layers]]
+wave = "triangle"
+freq = 523
+arp = { steps = [0, 4, 7, 12, 7, 12], rate = 11 }
+env = { a = 0.004, d = 0.2, s = 0.6, r = 0.15 }
+[[expedition_back.layers]]
+wave = "square25"
+freq = 1046
+arp = { steps = [0, 4, 7, 12, 7, 12], rate = 11 }
+env = { a = 0.004, d = 0.2, s = 0.3, r = 0.15 }
+lowpass = 4500
+volume = 0.3

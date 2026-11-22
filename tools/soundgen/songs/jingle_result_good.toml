@@ -1,0 +1,19 @@
+# 미니게임 결과 (운석 성공·러닝 종료 공용, 약 2초).
+key = "jingle_result_good"
+feel = "도-미-솔-미 '잘했어요!' 하고 밝게 도로 끝나요"
+bpm = 150
+key_signature = "다장조"
+time = "4/4"
+
+[channels.sq1]
+notes = "C5 8, E5 8, G5 8, E5 8, A5 8, G5 8, C6 4"
+
+[channels.sq2]
+notes = "E4 8, G4 8, C5 8, G4 8, C5 8, B4 8, E5+G5 4"
+
+[channels.tri]
+notes = "C3 4, C3 4, F3 8, G3 8, C3 4"
+
+[channels.noise]
+notes = "K 4, S 4, K 8, K 8, S 4"
+volume = 0.25

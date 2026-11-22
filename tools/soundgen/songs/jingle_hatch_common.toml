@@ -1,0 +1,15 @@
+# 일반 공룡 부화 공개 (약 1.5초). 짧은 상승 하나.
+key = "jingle_hatch_common"
+feel = "도-미-솔-라 짧게 올라가 '짠!' 하고 도에 머물러요"
+bpm = 160
+key_signature = "다장조"
+time = "4/4"
+
+[channels.sq1]
+notes = "C5 16, E5 16, G5 16, A5 16, G5 8, C6 4."
+
+[channels.sq2]
+notes = "R 4, R 8, E5 4."
+
+[channels.tri]
+notes = "C3 4, G2 8, C3 4."

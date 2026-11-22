@@ -1,0 +1,19 @@
+# 도감 컬렉션 보상 달성 (약 2.5초).
+key = "jingle_collection"
+feel = "도-레-미-솔 차곡차곡 모아서 '라~ 솔라 도!' 하고 완성해요"
+bpm = 140
+key_signature = "다장조"
+time = "4/4"
+
+[channels.sq1]
+notes = "C5 8, D5 8, E5 8, G5 8, A5 4, G5 8, A5 8, C6 2"
+
+[channels.sq2]
+notes = "R 2, F5 4, E5 8, F5 8, E5+G5 2"
+
+[channels.tri]
+notes = "C3 4, G2 4, F3 4, C3 8, F3 8, C3 2"
+
+[channels.noise]
+notes = "R 2, R 4, H 8, H 8, K 4, S 4"
+volume = 0.25

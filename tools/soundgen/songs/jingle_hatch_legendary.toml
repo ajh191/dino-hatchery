@@ -1,0 +1,20 @@
+# 전설 공룡 부화 공개 (약 4초). 작은 북 굴리기 → 팡파르. 가장 화려하게.
+key = "jingle_hatch_legendary"
+feel = "'두루루루' 작은 북 굴리기 다음 '빰-빠빠 빰!' 팡파르가 화음과 함께 높이 올라가요"
+bpm = 150
+key_signature = "다장조"
+time = "4/4"
+
+[channels.sq1]
+notes = "R 4, G4 8, G4 16, G4 16, C5 4, G4 8, C5 8, E5 4., D5 8, E5 8, G5 8, C6 2"
+vibrato = { depth = 0.2, rate = 6, delay = 0.2 }
+
+[channels.sq2]
+notes = "R 4, E4 8, E4 16, E4 16, E4 4, E4 8, G4 8, C5 4., B4 8, C5 8, E5 8, G5+E5 2"
+
+[channels.tri]
+notes = "C3 16, C3 16, C3 16, C3 16, C3 4, C3 4, G2 8, C3 8, A2 4., G2 8, G2 8, G2 8, C3 2"
+
+[channels.noise]
+notes = "T 32, T 32, T 32, T 32, T 32, T 32, T 32, T 32, K 4, S 4, K 8, K 8, S 4, K 4, S 8, S 16, S 16, K 2"
+volume = 0.28

@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소리 미리듣기</title>
+<style>
+:root { --bg:#fffaf0; --card:#ffffff; --ink:#2b2b2b; --muted:#6b6b6b; --line:#eadfcb; --accent:#4f9d69; --warn:#c0792a; --bad:#c2453b; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1f1d1a; --card:#2a2723; --ink:#f3eee6; --muted:#b5ad9f; --line:#3d3830; --accent:#7cc493; --warn:#e3a85f; --bad:#ee7d73; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; line-height:1.5; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+.lead { color: var(--muted); margin: 0 0 20px; }
+nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom: 24px; }
+nav a { text-decoration:none; color:var(--ink); border:1px solid var(--line); background:var(--card); border-radius:999px; padding:4px 12px; font-size:.9rem; }
+section { margin-top: 28px; }
+.sec-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+h2 { font-size: 1.2rem; margin: 0; }
+button.all { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:6px 12px; cursor:pointer; font-size:.9rem; }
+.grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:12px; margin-top:12px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; }
+.card.playing { outline: 3px solid var(--accent); }
+.key { font-family: ui-monospace, Consolas, monospace; font-weight:600; font-size:.95rem; word-break: break-all; }
+.feel { margin:0; }
+.meta { color:var(--muted); font-size:.85rem; margin:0; }
+.badge { font-size:.75rem; border-radius:999px; padding:1px 8px; border:1px solid currentColor; margin-left:6px; }
+.badge.ok { color: var(--accent); } .badge.warn { color: var(--warn); } .badge.bad { color: var(--bad); }
+audio { width:100%; height:36px; }
+.missing { color:var(--muted); font-style: italic; margin:0; }
+</style></head><body><main>
+<h1>공룡알 부화장 · 소리 미리듣기</h1>
+<p class="lead">tools/soundgen 으로 직접 합성한 소리 101개. 들어 보고 느낌을 tools/soundgen/review.toml 에 적어 주세요. (이 페이지는 build.py 가 자동으로 만들어요)</p>
+<nav>
+<a href="#ui">공통 UI</a>
+<a href="#reward">재화·보상</a>
+<a href="#hatchery">부화장</a>
+<a href="#dex">도감</a>
+<a href="#runner">공룡 러닝</a>
+<a href="#meteor">운석 부수기</a>
+<a href="#ability">특수 능력</a>
+<a href="#quiz">퀴즈·미션·탐험</a>
+<a href="#jingle">짧은 음악(징글)</a>
+<a href="#voice">목소리 그룹(울음소리 대신 재생)</a>
+<a href="#roar">공룡 울음소리</a>
+<a href="#bgm">배경 음악(BGM)</a>
+</nav>
+<section id="ui"><div class="sec-head"><h2>공통 UI</h2>
+<button class="all" data-section="ui">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">ui_tap<span class="badge ok">검사 통과</span></div>
+<p class="feel">짧고 가벼운 &#x27;톡&#x27;. 살짝 위로 올라가요</p>
+<p class="meta">버튼 누르기 · 0.05초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ui_tap.ogg"></audio>
+</div>
+<div class="card"><div class="key">ui_back<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;톡&#x27; 하고 살짝 내려가요. 닫히는 느낌</p>
+<p class="meta">뒤로 가기·닫기 · 0.07초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ui_back.ogg"></audio>
+</div>
+<div class="card"><div class="key">ui_tab<span class="badge ok">검사 통과</span></div>
+<p class="feel">두 음이 빠르게 &#x27;띵똥&#x27;, 화면이 바뀌는 느낌</p>
+<p class="meta">하단 탭 바꾸기 · 0.10초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ui_tab.ogg"></audio>
+</div>
+<div class="card"><div class="key">ui_popup<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;뿅&#x27; 하고 부드럽게 올라가며 열려요</p>
+<p class="meta">팝업이 열릴 때 · 0.16초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ui_popup.ogg"></audio>
+</div>
+<div class="card"><div class="key">ui_toggle<span class="badge ok">검사 통과</span></div>
+<p class="feel">작은 &#x27;딸깍&#x27; 두 번, 두 번째가 조금 높아요</p>
+<p class="meta">설정 스위치 켜고 끄기 · 0.09초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ui_toggle.ogg"></audio>
+</div>
+<div class="card"><div class="key">ui_soft_error<span class="badge ok">검사 통과</span></div>
+<p class="feel">부드러운 &#x27;뿌웅~&#x27; 두 음이 살짝 내려가요. 꾸중 같지 않게 동글동글</p>
+<p class="meta">재화 부족 같은 안내 (꾸중처럼 들리지 않게) · 0.30초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ui_soft_error.ogg"></audio>
+</div>
+</div></section>
+<section id="reward"><div class="sec-head"><h2>재화·보상</h2>
+<button class="all" data-section="reward">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">coin_get<span class="badge ok">검사 통과</span></div>
+<p class="feel">맑은 두 음이 &#x27;띵-딩&#x27; 올라가요 (장3도)</p>
+<p class="meta">골드 받기 (카운트업 동안 짧게 반복 가능) · 0.18초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/coin_get.ogg"></audio>
+</div>
+<div class="card"><div class="key">diamond_get<span class="badge ok">검사 통과</span></div>
+<p class="feel">빠르게 올라가는 &#x27;띠리리링&#x27; + 반짝이는 떨림</p>
+<p class="meta">다이아 받기 · 0.45초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/diamond_get.ogg"></audio>
+</div>
+<div class="card"><div class="key">reward_claim<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;짠!&#x27; 하고 도-미-솔-도로 올라가 밝게 머물러요</p>
+<p class="meta">[받기]·[보상 받기] 버튼 · 0.50초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/reward_claim.ogg"></audio>
+</div>
+<div class="card"><div class="key">purchase_ok<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;띠링~&#x27; 두 음 + 작은 반짝 마무리. 샀어요!</p>
+<p class="meta">상점에서 알·아이템 구매 완료 · 0.38초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/purchase_ok.ogg"></audio>
+</div>
+</div></section>
+<section id="hatchery"><div class="sec-head"><h2>부화장</h2>
+<button class="all" data-section="hatchery">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">egg_tap_1<span class="badge ok">검사 통과</span></div>
+<p class="feel">알을 &#x27;톡&#x27; 두드려요 (변형 1, 가장 낮게)</p>
+<p class="meta">알 두드리기 (변형 1, 피치 ±5% 랜덤) · 0.06초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/egg_tap_1.ogg"></audio>
+</div>
+<div class="card"><div class="key">egg_tap_2<span class="badge ok">검사 통과</span></div>
+<p class="feel">알을 &#x27;톡&#x27; 두드려요 (변형 2, 조금 높게)</p>
+<p class="meta">알 두드리기 (변형 2) · 0.06초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/egg_tap_2.ogg"></audio>
+</div>
+<div class="card"><div class="key">egg_tap_3<span class="badge ok">검사 통과</span></div>
+<p class="feel">알을 &#x27;톡&#x27; 두드려요 (변형 3, 가장 높게)</p>
+<p class="meta">알 두드리기 (변형 3) · 0.06초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/egg_tap_3.ogg"></audio>
+</div>
+<div class="card"><div class="key">egg_crack_1<span class="badge ok">검사 통과</span></div>
+<p class="feel">작은 &#x27;빠직&#x27; + 블립. 금이 하나 갔어요</p>
+<p class="meta">균열 1단계 진입 (33%) · 0.16초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/egg_crack_1.ogg"></audio>
+</div>
+<div class="card"><div class="key">egg_crack_2<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;빠지직&#x27; 두 번 + 블립. 1단계보다 조금 크고 길어요</p>
+<p class="meta">균열 2단계 진입 (66%) · 0.26초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/egg_crack_2.ogg"></audio>
+</div>
+<div class="card"><div class="key">egg_hatch<span class="badge ok">검사 통과</span></div>
+<p class="feel">부드러운 &#x27;퐁!&#x27; 다음 위로 올라가는 짧은 &#x27;띠리링&#x27;</p>
+<p class="meta">알이 깨지는 순간 (다음에 jingle_hatch_* ) · 0.62초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/egg_hatch.ogg"></audio>
+</div>
+<div class="card"><div class="key">egg_place<span class="badge ok">검사 통과</span></div>
+<p class="feel">알을 살포시 &#x27;톡&#x27; 내려놓아요</p>
+<p class="meta">부화대에 알 올리기 · 0.14초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/egg_place.ogg"></audio>
+</div>
+<div class="card"><div class="key">item_auto_hammer<span class="badge ok">검사 통과</span></div>
+<p class="feel">가벼운 &#x27;톡톡톡&#x27;. 반복돼도 거슬리지 않게 작게</p>
+<p class="meta">자동 망치 사용 (동작 중에는 작게 반복) · 0.30초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/item_auto_hammer.ogg"></audio>
+</div>
+<div class="card"><div class="key">item_potion<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;보글보글&#x27; 거품이 올라와요</p>
+<p class="meta">부화 물약 사용 · 0.48초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/item_potion.ogg"></audio>
+</div>
+<div class="card"><div class="key">item_hatch_hammer<span class="badge ok">검사 통과</span></div>
+<p class="feel">묵직하고 둥근 &#x27;쿵!&#x27; (고음 없이)</p>
+<p class="meta">부화 망치 사용 · 0.42초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/item_hatch_hammer.ogg"></audio>
+</div>
+</div></section>
+<section id="dex"><div class="sec-head"><h2>도감</h2>
+<button class="all" data-section="dex">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">dex_card_open<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;스윽&#x27; 카드가 넘어가고 &#x27;띠링&#x27; 반짝</p>
+<p class="meta">공룡 상세 열기 · 0.32초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/dex_card_open.ogg"></audio>
+</div>
+</div></section>
+<section id="runner"><div class="sec-head"><h2>공룡 러닝</h2>
+<button class="all" data-section="runner">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">run_jump<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;뿅&#x27; 하고 위로 미끄러져 올라가요</p>
+<p class="meta">점프 · 0.16초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/run_jump.ogg"></audio>
+</div>
+<div class="card"><div class="key">run_double_jump<span class="badge ok">검사 통과</span></div>
+<p class="feel">점프보다 한 번 더 높게 &#x27;뿅뿅&#x27;</p>
+<p class="meta">2단 점프 · 0.18초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/run_double_jump.ogg"></audio>
+</div>
+<div class="card"><div class="key">run_land<span class="badge ok">검사 통과</span></div>
+<p class="feel">아주 작은 &#x27;툭&#x27; 착지</p>
+<p class="meta">착지 (아주 작게) · 0.06초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/run_land.ogg"></audio>
+</div>
+<div class="card"><div class="key">run_slide<span class="badge ok">검사 통과</span></div>
+<p class="feel">모래 위를 &#x27;스슥&#x27; 미끄러져요</p>
+<p class="meta">슬라이딩 · 0.26초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/run_slide.ogg"></audio>
+</div>
+<div class="card"><div class="key">run_coin_1<span class="badge ok">검사 통과</span></div>
+<p class="feel">맑은 &#x27;띵-딩&#x27; (연속 1번째)</p>
+<p class="meta">코인 줍기 (연속 1번째) · 0.12초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/run_coin_1.ogg"></audio>
+</div>
+<div class="card"><div class="key">run_coin_2<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;띵-딩&#x27; 조금 더 높게 (연속 2번째)</p>
+<p class="meta">코인 줍기 (연속 2번째, 조금 높게) · 0.12초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/run_coin_2.ogg"></audio>
+</div>
+<div class="card"><div class="key">run_coin_3<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;띵-딩&#x27; 가장 높게 (연속 3번째 이후)</p>
+<p class="meta">코인 줍기 (연속 3번째 이후, 더 높게) · 0.12초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/run_coin_3.ogg"></audio>
+</div>
+<div class="card"><div class="key">run_item<span class="badge ok">검사 통과</span></div>
+<p class="feel">빠른 &#x27;띠리링&#x27; 상승. 좋은 걸 주웠어요</p>
+<p class="meta">나뭇잎·알 같은 보너스 아이템 줍기 · 0.26초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/run_item.ogg"></audio>
+</div>
+<div class="card"><div class="key">run_hit<span class="badge ok">검사 통과</span></div>
+<p class="feel">둥근 &#x27;쿵&#x27;. 무섭지 않게 고음 없이</p>
+<p class="meta">장애물에 부딪힘 · 0.24초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/run_hit.ogg"></audio>
+</div>
+<div class="card"><div class="key">run_break<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;와르르&#x27; 장애물이 작게 부서져요</p>
+<p class="meta">능력으로 장애물을 부숨 · 0.30초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/run_break.ogg"></audio>
+</div>
+</div></section>
+<section id="meteor"><div class="sec-head"><h2>운석 부수기</h2>
+<button class="all" data-section="meteor">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">meteor_hit_1<span class="badge ok">검사 통과</span></div>
+<p class="feel">단단한 운석을 &#x27;퉁&#x27; (변형 1)</p>
+<p class="meta">운석 두드리기 (변형 1) · 0.08초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/meteor_hit_1.ogg"></audio>
+</div>
+<div class="card"><div class="key">meteor_hit_2<span class="badge ok">검사 통과</span></div>
+<p class="feel">단단한 운석을 &#x27;퉁&#x27; (변형 2, 조금 높게)</p>
+<p class="meta">운석 두드리기 (변형 2) · 0.08초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/meteor_hit_2.ogg"></audio>
+</div>
+<div class="card"><div class="key">meteor_hit_3<span class="badge ok">검사 통과</span></div>
+<p class="feel">단단한 운석을 &#x27;퉁&#x27; (변형 3, 가장 높게)</p>
+<p class="meta">운석 두드리기 (변형 3) · 0.08초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/meteor_hit_3.ogg"></audio>
+</div>
+<div class="card"><div class="key">meteor_crack<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;쩌적&#x27; 운석에 금이 가요</p>
+<p class="meta">운석 균열 단계가 바뀔 때 · 0.18초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/meteor_crack.ogg"></audio>
+</div>
+<div class="card"><div class="key">meteor_break<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;콰르릉~&#x27; 부서지고 반짝 &#x27;띠리링&#x27;. 신나는 성공</p>
+<p class="meta">운석이 부서짐 (성공) · 0.75초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/meteor_break.ogg"></audio>
+</div>
+<div class="card"><div class="key">timer_tick<span class="badge ok">검사 통과</span></div>
+<p class="feel">작고 부드러운 &#x27;똑&#x27;. 놀라지 않게</p>
+<p class="meta">마지막 3초, 1초마다 · 0.03초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/timer_tick.ogg"></audio>
+</div>
+<div class="card"><div class="key">helper_tap<span class="badge ok">검사 통과</span></div>
+<p class="feel">공룡이 대신 &#x27;통&#x27; (운석 두드리기보다 작게)</p>
+<p class="meta">HELPER 보너스로 공룡이 대신 두드림 (meteor_hit 보다 작게) · 0.06초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/helper_tap.ogg"></audio>
+</div>
+</div></section>
+<section id="ability"><div class="sec-head"><h2>특수 능력</h2>
+<button class="all" data-section="ability">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">ability_ready<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;반짝!&#x27; 높은 세 음. 능력을 쓸 수 있어요</p>
+<p class="meta">능력 버튼 쿨타임이 다 참 · 0.32초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ability_ready.ogg"></audio>
+</div>
+<div class="card"><div class="key">ability_use<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;슈웅&#x27; 하고 힘차게 올라가요</p>
+<p class="meta">능력 사용 (전용 소리가 없을 때) · 0.26초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ability_use.ogg"></audio>
+</div>
+<div class="card"><div class="key">shield_on<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;우웅~&#x27; 보호막이 둥글게 감싸요</p>
+<p class="meta">보호막이 생김 · 0.42초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/shield_on.ogg"></audio>
+</div>
+<div class="card"><div class="key">shield_break<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;팅~&#x27; 보호막이 막아 주고 사라져요 (유리처럼 날카롭지 않게)</p>
+<p class="meta">보호막이 충돌을 막고 사라짐 · 0.36초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/shield_break.ogg"></audio>
+</div>
+<div class="card"><div class="key">revive<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;띠리리리링~&#x27; 쭉 올라가며 다시 일어나요</p>
+<p class="meta">부활 (REVIVE) · 0.62초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/revive.ogg"></audio>
+</div>
+<div class="card"><div class="key">ability_charge<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;부우웅-&#x27; 바람을 가르며 돌진</p>
+<p class="meta">돌진 (CHARGE) · 0.46초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ability_charge.ogg"></audio>
+</div>
+<div class="card"><div class="key">ability_roar<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;우와앙~&#x27; 둥근 포효. 무섭지 않게 끝이 동글</p>
+<p class="meta">포효·발구름 (CLEAR_SCREEN) · 0.60초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ability_roar.ogg"></audio>
+</div>
+<div class="card"><div class="key">ability_dig<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;파박파박&#x27; 흙을 파고 &#x27;쏙&#x27; 들어가요</p>
+<p class="meta">땅굴 (DIG) · 0.46초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ability_dig.ogg"></audio>
+</div>
+<div class="card"><div class="key">ability_glide<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;휘이잉~&#x27; 부드러운 바람 소리</p>
+<p class="meta">활공 (GLIDE) · 1.00초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ability_glide.ogg"></audio>
+</div>
+<div class="card"><div class="key">ability_magnet<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;우잉우잉&#x27; 코인을 끌어당겨요</p>
+<p class="meta">자석 (MAGNET) · 0.50초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ability_magnet.ogg"></audio>
+</div>
+<div class="card"><div class="key">ability_slow<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;뿌우우웅~&#x27; 천천히 내려가요. 시간이 느려져요</p>
+<p class="meta">느려짐 (SLOW_TIME) · 0.62초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ability_slow.ogg"></audio>
+</div>
+<div class="card"><div class="key">ability_smash<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;탁!&#x27; 꼬리·엄지로 쳐 내요</p>
+<p class="meta">꼬리·엄지로 치기 (SMASH_FRONT) · 0.20초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ability_smash.ogg"></audio>
+</div>
+<div class="card"><div class="key">ability_stomp<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;쿵&#x27; 밟고 &#x27;뿅&#x27; 튕겨 올라가요</p>
+<p class="meta">밟기 (STOMP) · 0.30초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/ability_stomp.ogg"></audio>
+</div>
+</div></section>
+<section id="quiz"><div class="sec-head"><h2>퀴즈·미션·탐험</h2>
+<button class="all" data-section="quiz">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">quiz_correct<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;딩동댕~&#x27; 밝게 올라가요</p>
+<p class="meta">오늘의 퀴즈 정답 · 0.55초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/quiz_correct.ogg"></audio>
+</div>
+<div class="card"><div class="key">quiz_wrong<span class="badge ok">검사 통과</span></div>
+<p class="feel">짧고 가벼운 &#x27;뿅뿅&#x27;. 두 음이 살짝 내려가지만 밝은 음색</p>
+<p class="meta">오늘의 퀴즈 오답 (실망스럽지 않게) · 0.30초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/quiz_wrong.ogg"></audio>
+</div>
+<div class="card"><div class="key">mission_done<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;띵~똥&#x27; 완료! 다섯 음 뛰어 올라가요</p>
+<p class="meta">미션이 완료되는 순간 · 0.32초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/mission_done.ogg"></audio>
+</div>
+<div class="card"><div class="key">expedition_go<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;빰-빰-빰빠!&#x27; 힘차게 출발</p>
+<p class="meta">탐험대 출발 · 0.62초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/expedition_go.ogg"></audio>
+</div>
+<div class="card"><div class="key">expedition_back<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;띠리링~ 띠리링&#x27; 보물을 들고 돌아왔어요</p>
+<p class="meta">탐험 완료 보상 받기 · 0.72초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/expedition_back.ogg"></audio>
+</div>
+</div></section>
+<section id="jingle"><div class="sec-head"><h2>짧은 음악(징글)</h2>
+<button class="all" data-section="jingle">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">jingle_hatch_common<span class="badge ok">검사 통과</span></div>
+<p class="feel">도-미-솔-라 짧게 올라가 &#x27;짠!&#x27; 하고 도에 머물러요</p>
+<p class="meta">일반 공룡 부화 공개 · 1.48초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/jingle_hatch_common.ogg"></audio>
+</div>
+<div class="card"><div class="key">jingle_hatch_rare<span class="badge ok">검사 통과</span></div>
+<p class="feel">솔-도-미-솔로 뛰어올라 화음과 함께 &#x27;미~&#x27; 높게 마무리</p>
+<p class="meta">희귀 공룡 부화 공개 · 2.35초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/jingle_hatch_rare.ogg"></audio>
+</div>
+<div class="card"><div class="key">jingle_hatch_legendary<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;두루루루&#x27; 작은 북 굴리기 다음 &#x27;빰-빠빠 빰!&#x27; 팡파르가 화음과 함께 높이 올라가요</p>
+<p class="meta">전설 공룡 부화 공개 (가장 화려하게, 약 4초) · 3.95초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/jingle_hatch_legendary.ogg"></audio>
+</div>
+<div class="card"><div class="key">jingle_new_dino<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;미솔미솔&#x27; 통통 튀다가 &#x27;라-도-라-레!&#x27; 반짝 물음표처럼 끝나요</p>
+<p class="meta">처음 만난 공룡 [NEW!] · 1.59초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/jingle_new_dino.ogg"></audio>
+</div>
+<div class="card"><div class="key">jingle_result_good<span class="badge ok">검사 통과</span></div>
+<p class="feel">도-미-솔-미 &#x27;잘했어요!&#x27; 하고 밝게 도로 끝나요</p>
+<p class="meta">미니게임 결과 (운석 성공·러닝 종료) · 1.95초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/jingle_result_good.ogg"></audio>
+</div>
+<div class="card"><div class="key">jingle_result_try<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;미레도레~ 도-레?&#x27; 가볍게 흔들리다 &#x27;다시 해 볼까?&#x27; 하고 물어보듯 끝나요</p>
+<p class="meta">운석 부수기 실패 (&quot;다시 해 볼까?&quot;) · 2.35초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/jingle_result_try.ogg"></audio>
+</div>
+<div class="card"><div class="key">jingle_milestone<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;솔라솔라&#x27; 신나게 떨다가 &#x27;도-레-미!&#x27; 높이 뛰어올라요</p>
+<p class="meta">러닝 기록 달성 · 1.85초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/jingle_milestone.ogg"></audio>
+</div>
+<div class="card"><div class="key">jingle_collection<span class="badge ok">검사 통과</span></div>
+<p class="feel">도-레-미-솔 차곡차곡 모아서 &#x27;라~ 솔라 도!&#x27; 하고 완성해요</p>
+<p class="meta">도감 컬렉션 보상 달성 · 2.92초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/jingle_collection.ogg"></audio>
+</div>
+<div class="card"><div class="key">jingle_all_missions<span class="badge ok">검사 통과</span></div>
+<p class="feel">&#x27;미솔라도&#x27; 빠르게 올라가 &#x27;라도레도 미~ 레미 솔!&#x27; 신나게 축하해요</p>
+<p class="meta">일일 미션 3개 모두 완료 보너스 · 2.75초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/jingle_all_missions.ogg"></audio>
+</div>
+</div></section>
+<section id="voice"><div class="sec-head"><h2>목소리 그룹(울음소리 대신 재생)</h2>
+<button class="all" data-section="voice">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">voice_chirp<span class="badge ok">검사 통과</span></div>
+<p class="feel">높고 짧은 &#x27;삐약&#x27; 두 마디</p>
+<p class="meta">roar 파일을 못 불러올 때 공룡별 피치로 대신 재생 (chirp 그룹) · 0.60초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/voice_chirp.ogg"></audio>
+</div>
+<div class="card"><div class="key">voice_raptor<span class="badge ok">검사 통과</span></div>
+<p class="feel">빠르게 떨리는 가운데 음 &#x27;끼루룩&#x27;</p>
+<p class="meta">roar 파일을 못 불러올 때 공룡별 피치로 대신 재생 (raptor 그룹) · 0.70초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/voice_raptor.ogg"></audio>
+</div>
+<div class="card"><div class="key">voice_big<span class="badge ok">검사 통과</span></div>
+<p class="feel">낮고 동그란 &#x27;그르릉~&#x27;</p>
+<p class="meta">roar 파일을 못 불러올 때 공룡별 피치로 대신 재생 (big 그룹) · 1.00초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/voice_big.ogg"></audio>
+</div>
+<div class="card"><div class="key">voice_hum<span class="badge ok">검사 통과</span></div>
+<p class="feel">아주 낮고 긴 &#x27;우우웅~&#x27;</p>
+<p class="meta">roar 파일을 못 불러올 때 공룡별 피치로 대신 재생 (hum 그룹) · 1.10초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/voice_hum.ogg"></audio>
+</div>
+<div class="card"><div class="key">voice_grunt<span class="badge ok">검사 통과</span></div>
+<p class="feel">짧고 탁한 &#x27;흥! 끙!&#x27;</p>
+<p class="meta">roar 파일을 못 불러올 때 공룡별 피치로 대신 재생 (grunt 그룹) · 0.55초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/voice_grunt.ogg"></audio>
+</div>
+<div class="card"><div class="key">voice_honk<span class="badge ok">검사 통과</span></div>
+<p class="feel">코맹맹이 나팔 &#x27;뿌우~ 꽥&#x27;</p>
+<p class="meta">roar 파일을 못 불러올 때 공룡별 피치로 대신 재생 (honk 그룹) · 0.70초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/voice_honk.ogg"></audio>
+</div>
+</div></section>
+<section id="roar"><div class="sec-head"><h2>공룡 울음소리</h2>
+<button class="all" data-section="roar">▶ 차례로 모두 듣기</button>
+</div><div class="grid">
+<div class="card"><div class="key">roar_eoraptor<span class="badge ok">검사 통과</span></div>
+<p class="feel">고개를 갸웃하는 &#x27;쀼잇?&#x27; 두 마디</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.60초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_eoraptor.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_coelophysis<span class="badge ok">검사 통과</span></div>
+<p class="feel">가늘고 재빠른 &#x27;끼릭-끼릭&#x27;</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.60초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_coelophysis.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_plateosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">느긋한 &#x27;음-음~&#x27; 두 마디</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.90초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_plateosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_herrerasaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">가슴을 편 &#x27;크르르륵&#x27; 한 번</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.70초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_herrerasaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_stegosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">수줍은 덩치의 &#x27;흐응-흥&#x27;</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.60초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_stegosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_archaeopteryx<span class="badge ok">검사 통과</span></div>
+<p class="feel">가장 높고 작은 &#x27;삐삐삐&#x27; 세 번 (날갯짓 연습)</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.55초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_archaeopteryx.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_compsognathus<span class="badge ok">검사 통과</span></div>
+<p class="feel">통통 튀는 &#x27;삐약!&#x27; 끝이 올라가요</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.52초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_compsognathus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_kentrosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">씩씩한 &#x27;홍! 홍!&#x27; 두 번째가 높아요</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.52초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_kentrosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_dilophosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">볏을 뽐내는 &#x27;꾸루-루!&#x27; 끝이 올라가요</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.80초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_dilophosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_allosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">듬직한 대장의 &#x27;그르-릉&#x27; 두 마디</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.90초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_allosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_diplodocus<span class="badge ok">검사 통과</span></div>
+<p class="feel">길게 올라가는 &#x27;우우웅~&#x27;</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 1.20초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_diplodocus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_mamenchisaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">높은 잎을 보는 &#x27;오-우~&#x27; 내려가요</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 1.10초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_mamenchisaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_brachiosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">웅장하고 다정한 &#x27;오-우웅~&#x27; + 5도 화음 (전설)</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 (전설: 길고 풍성하게) · 1.40초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_brachiosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_velociraptor<span class="badge ok">검사 통과</span></div>
+<p class="feel">밝고 용감한 &#x27;짹-짹!&#x27; (주인공)</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.65초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_velociraptor.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_iguanodon<span class="badge ok">검사 통과</span></div>
+<p class="feel">친절한 큰형의 &#x27;뿌-우&#x27;</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.70초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_iguanodon.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_protoceratops<span class="badge ok">검사 통과</span></div>
+<p class="feel">수줍은 꼬마의 &#x27;흥-힝?&#x27; 끝이 올라가요</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.52초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_protoceratops.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_oviraptor<span class="badge ok">검사 통과</span></div>
+<p class="feel">다정한 &#x27;구구구&#x27; (알을 품는 부모)</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.75초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_oviraptor.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_gallimimus<span class="badge ok">검사 통과</span></div>
+<p class="feel">타조처럼 &#x27;꾸욱-꾸욱&#x27; 달리기 선수</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.70초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_gallimimus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_pachycephalosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">고집쟁이의 &#x27;흐흥!&#x27; 한 번, 끝이 올라가요</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.55초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_pachycephalosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_koreanosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">부지런한 땅 파기 대장의 &#x27;꽥꽥꽥&#x27; (우리나라 공룡)</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.60초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_koreanosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_triceratops<span class="badge ok">검사 통과</span></div>
+<p class="feel">든든한 친구의 &#x27;하-흥!&#x27;</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.65초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_triceratops.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_ankylosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">느리지만 단단한 낮은 &#x27;흐응~&#x27; 한 번</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.52초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_ankylosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_parasaurolophus<span class="badge ok">검사 통과</span></div>
+<p class="feel">볏 울림처럼 길고 낮은 나팔 &#x27;뿌우우~~&#x27;</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 1.30초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_parasaurolophus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_therizinosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">순한 초식 공룡의 &#x27;뽀-오~&#x27; 끝이 올라가요</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.80초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_therizinosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_deinonychus<span class="badge ok">검사 통과</span></div>
+<p class="feel">진지한 형의 &#x27;크륵-크륵-크륵&#x27; 세 번</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.75초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_deinonychus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_koreaceratops<span class="badge ok">검사 통과</span></div>
+<p class="feel">물놀이 좋아하는 &#x27;퐁-퐁-퐁&#x27; 물방울처럼 (우리나라 공룡)</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 · 0.60초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_koreaceratops.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_tyrannosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">웃는 왕의 &#x27;그르르~앙&#x27; 길게. 위에 한 옥타브 높은 음이 겹쳐 귀여워요 (전설)</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 (전설: 길고 풍성하게) · 1.35초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_tyrannosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_spinosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">물가 수영 선수의 &#x27;부르르-릉&#x27; 물방울처럼 떨려요 (전설)</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 (전설: 길고 풍성하게) · 1.40초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_spinosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_giganotosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">남쪽 대륙 거인의 &#x27;우르-릉&#x27; 내려가는 두 마디 + 5도 화음 (전설)</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 (전설: 길고 풍성하게) · 1.30초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_giganotosaurus.ogg"></audio>
+</div>
+<div class="card"><div class="key">roar_argentinosaurus<span class="badge ok">검사 통과</span></div>
+<p class="feel">느긋한 거인의 아주 낮고 긴 &#x27;우~~웅&#x27; + 옥타브 위 음 (전설)</p>
+<p class="meta">도감 상세에서 공룡 터치·부화 공개 (전설: 길고 풍성하게) · 1.50초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/roar_argentinosaurus.ogg"></audio>
+</div>
+</div></section>
+<section id="bgm"><div class="sec-head"><h2>배경 음악(BGM)</h2>
+</div><div class="grid">
+<div class="card"><div class="key">bgm_main</div>
+<p class="meta">시작 화면·부화장·도감·상점·탐험 공용</p>
+<p class="missing">아직 안 만들었어요 (다음 단계)</p>
+</div>
+<div class="card"><div class="key">bgm_runner</div>
+<p class="meta">공룡 러닝</p>
+<p class="missing">아직 안 만들었어요 (다음 단계)</p>
+</div>
+<div class="card"><div class="key">bgm_meteor</div>
+<p class="meta">운석 부수기</p>
+<p class="missing">아직 안 만들었어요 (다음 단계)</p>
+</div>
+<div class="card"><div class="key">bgm_quiz</div>
+<p class="meta">오늘의 퀴즈</p>
+<p class="missing">아직 안 만들었어요 (다음 단계)</p>
+</div>
+</div></section>
+</main><script>
+document.querySelectorAll('button.all').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var list = Array.prototype.slice.call(document.querySelectorAll('#' + btn.dataset.section + ' audio'));
+    var i = 0;
+    function next() {
+      document.querySelectorAll('.card.playing').forEach(function (c) { c.classList.remove('playing'); });
+      if (i >= list.length) return;
+      var a = list[i++];
+      a.closest('.card').classList.add('playing');
+      a.currentTime = 0;
+      a.onended = function () { setTimeout(next, 350); };
+      a.play().catch(next);
+    }
+    document.querySelectorAll('audio').forEach(function (a) { a.pause(); a.onended = null; });
+    next();
+  });
+});
+</script></body></html>

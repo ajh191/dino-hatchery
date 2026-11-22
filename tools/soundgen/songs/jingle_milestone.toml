@@ -1,0 +1,19 @@
+# 러닝 기록 달성 (약 2초).
+key = "jingle_milestone"
+feel = "'솔라솔라' 신나게 떨다가 '도-레-미!' 높이 뛰어올라요"
+bpm = 160
+key_signature = "다장조"
+time = "4/4"
+
+[channels.sq1]
+notes = "G5 16, A5 16, G5 16, A5 16, C6 8, D6 8, E6 4, C6 4"
+
+[channels.sq2]
+notes = "R 4, A5 8, B5 8, B5 4, G5 4"
+
+[channels.tri]
+notes = "C3 4, F3 4, G3 4, C3 4"
+
+[channels.noise]
+notes = "R 4, H 8, H 8, S 4, K 4"
+volume = 0.25
