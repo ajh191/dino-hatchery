@@ -24,7 +24,7 @@ class Entry:
     kind: str = KIND_SFX
     min_s: float = SFX_RANGE[0]
     max_s: float = SFX_RANGE[1]
-    planned: bool = False  # 아직 만들지 않는 소리(BGM: 다음 단계)
+    planned: bool = False  # 아직 만들지 않는 소리 (지금은 없음. 새 소리를 목록에 먼저 올릴 때 쓴다)
 
     @property
     def stereo(self) -> bool:
@@ -145,7 +145,7 @@ def entries() -> list[Entry]:
     for s in SPECIES:
         rng = LEGENDARY_ROAR_RANGE if s in LEGENDARY else ROAR_RANGE
         out.append(Entry(f"roar_{s}", "roar", "도감 상세에서 공룡 터치·부화 공개" + (" (전설: 길고 풍성하게)" if s in LEGENDARY else ""), KIND_ROAR, *rng))
-    out += [Entry(k, "bgm", u, KIND_BGM, *r, planned=True) for k, u, r in _BGM]
+    out += [Entry(k, "bgm", u, KIND_BGM, *r) for k, u, r in _BGM]
     return out
 
 

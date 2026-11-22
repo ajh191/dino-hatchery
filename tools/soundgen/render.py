@@ -12,8 +12,8 @@ from pathlib import Path
 import numpy as np
 
 from synth import SR
-from synth.master import master
-from synth.sequencer import render_song
+from synth.master import master, master_bgm
+from synth.sequencer import render_loop, render_song
 from synth.sfx import render_sfx
 from synth.voice import base_pitch, render_voice
 
@@ -120,6 +120,13 @@ def synthesize(recipe: Recipe, seed: int | None = None) -> np.ndarray:
     return render_voice(recipe.data, s, SR)
 
 
+LOOP_PASSES = 2  # 두 바퀴 연주 → 두 번째 바퀴만 (명세 14-7)
+
+
 def render(recipe: Recipe, seed: int | None = None) -> np.ndarray:
-    """완성된 소리 (모노, float64, -1~1)."""
+    """완성된 소리 (float64, -1~1). 효과음·징글·울음은 모노 (n,), BGM 은 스테레오 (n, 2) 한 바퀴."""
+    s = recipe.seed if seed is None else seed
+    if recipe.kind == "bgm":
+        full, loop_n = render_loop(recipe.data, s, SR, passes=LOOP_PASSES)
+        return master_bgm(full, loop_n, LOOP_PASSES, SR)
     return master(synthesize(recipe, seed), SR, recipe.level_db)

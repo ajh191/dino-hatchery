@@ -16,6 +16,7 @@ from synth import SR
 
 FIXED_SERIAL = 0x44494E4F  # "DINO"
 VORBIS_QUALITY = 0.45  # soundfile compression_level (0 = 가장 좋은 음질, 1 = 가장 작게)
+BGM_VORBIS_QUALITY = 0.35  # BGM(스테레오): 가변 비트레이트라 곡마다 다르다. 4곡 평균이 명세 14-1 "128kbps" 근처(115~133)가 되는 값 (SOUND_LIST 에 실제 kbps)
 
 _CRC_TABLE = []
 for _i in range(256):
@@ -51,15 +52,24 @@ def stabilize(data: bytes, serial: int = FIXED_SERIAL) -> bytes:
     return bytes(out)
 
 
-def encode(pcm: np.ndarray, sr: int = SR) -> bytes:
+CHUNK_FRAMES = 16384
+
+
+def encode(pcm: np.ndarray, sr: int = SR, quality: float = VORBIS_QUALITY) -> bytes:
+    """OGG Vorbis 바이트. 결정(D-252): libsndfile 의 Vorbis 인코더는 긴 배열(80초 스테레오)을 한 번에 넘기면 Windows 에서
+    스택 넘침으로 프로세스가 죽는다 → 늘 CHUNK_FRAMES 씩 나눠 넘긴다(나누는 크기가 같으면 결과도 늘 같다)."""
+    data = np.asarray(pcm, dtype=np.float32)
+    channels = 1 if data.ndim == 1 else data.shape[1]
     buf = io.BytesIO()
-    sf.write(buf, np.asarray(pcm, dtype=np.float32), sr, format="OGG", subtype="VORBIS", compression_level=VORBIS_QUALITY)
+    with sf.SoundFile(buf, "w", sr, channels, format="OGG", subtype="VORBIS", compression_level=quality) as f:
+        for i in range(0, len(data), CHUNK_FRAMES):
+            f.write(data[i:i + CHUNK_FRAMES])
     return stabilize(buf.getvalue())
 
 
-def write(path: Path, pcm: np.ndarray, sr: int = SR) -> bool:
+def write(path: Path, pcm: np.ndarray, sr: int = SR, quality: float = VORBIS_QUALITY) -> bool:
     """파일을 쓴다. 내용이 같으면 건드리지 않고 False."""
-    data = encode(pcm, sr)
+    data = encode(pcm, sr, quality)
     if path.exists() and path.read_bytes() == data:
         return False
     path.write_bytes(data)

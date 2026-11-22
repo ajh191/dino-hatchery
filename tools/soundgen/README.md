@@ -4,7 +4,7 @@
 외부 사운드 파일·샘플은 쓰지 않아요. 레시피(텍스트)가 원본이고, `app/src/main/res/raw/*.ogg` 는 결과물이에요.
 OGG 를 직접 고치지 말고 레시피를 고친 뒤 다시 만들어요. 이 폴더는 앱 APK 에 들어가지 않아요.
 
-- 효과음 56개 · 징글 9개 · 목소리 그룹 6개 · 공룡 울음 30개 = 101개 (BGM 4곡은 다음 단계)
+- 효과음 56개 · 징글 9개 · 목소리 그룹 6개 · 공룡 울음 30개 · BGM 4곡 = 105개
 - 키마다 시드가 고정이라 다시 만들어도 **바이트까지 똑같은 파일**이 나와요(git 에 바뀐 것으로 안 보여요).
 
 ---
@@ -49,15 +49,15 @@ tools/soundgen/.venv/Scripts/python.exe -m pip install -r tools/soundgen/require
 ## 2. 소리 만들기
 
 ```
-PY tools/soundgen/build.py                  # 전부 만들기 → 검사 → 문서 갱신 (몇 초)
+PY tools/soundgen/build.py                  # 전부 만들기 → 검사 → 문서 갱신 (약 20초)
 PY tools/soundgen/build.py --only egg_tap   # egg_tap 으로 시작하는 키만 (egg_tap_1~3). 여러 번 쓸 수 있어요
 PY tools/soundgen/build.py --check          # 만들지 않고 검사·문서 갱신만 (= PY tools/soundgen/check.py)
 ```
 
 끝에 이런 줄이 나오면 성공이에요:
 ```
-만들기: 101개 중 0개 새로 씀 (나머지는 내용이 같아 그대로) → app/src/main/res/raw
-검사: 통과 101 · 경고 0 · 실패 0 · 다음 단계(BGM) 4
+만들기: 105개 중 0개 새로 씀 (나머지는 내용이 같아 그대로) → app/src/main/res/raw
+검사: 통과 105 · 경고 0 · 실패 0
 ```
 
 - 검사가 하나라도 실패하면 `✗ 키: 이유` 가 나오고 종료 코드가 1 이에요.
@@ -140,7 +140,7 @@ tools/soundgen/
 ├─ oggio.py        OGG 쓰기 (일련번호 고정 → 바이트까지 같은 파일)
 ├─ review.toml     사람이 들은 결과 · 변경 기록
 ├─ recipes/        sfx.toml · roars.toml
-├─ songs/          징글 악보 (BGM 도 다음 단계에 여기에)
+├─ songs/          징글 9개 · BGM 4곡 악보 (BGM 은 패턴 + 순서)
 ├─ synth/          파형 · ADSR · 슬라이드 · 아르페지오 · 비브라토 · 노이즈 · 필터 · 공명 필터 · 시퀀서 · 마무리 (순수 함수)
 └─ tests/          pytest
 ```

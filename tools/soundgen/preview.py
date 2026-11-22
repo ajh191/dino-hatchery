@@ -16,6 +16,7 @@ from render import REPO, Recipe  # noqa: E402
 
 OUT = REPO / "docs" / "sound_preview.html"
 AUDIO_PREFIX = "../app/src/main/res/raw/"
+SEAM_PREFIX = "sound_seams/"
 
 _STYLE = """
 :root { --bg:#fffaf0; --card:#ffffff; --ink:#2b2b2b; --muted:#6b6b6b; --line:#eadfcb; --accent:#4f9d69; --warn:#c0792a; --bad:#c2453b; }
@@ -78,6 +79,8 @@ def render_html(results, recipes: dict[str, Recipe]) -> str:
         "<h1>공룡알 부화장 · 소리 미리듣기</h1>",
         f'<p class="lead">tools/soundgen 으로 직접 합성한 소리 {made}개. 들어 보고 느낌을 tools/soundgen/review.toml 에 적어 주세요. '
         "(이 페이지는 build.py 가 자동으로 만들어요)</p>",
+        '<p class="lead">배경 음악은 반복 재생돼요. 브라우저가 다시 시작할 때 아주 짧게 끊길 수 있는데, 그건 파일이 아니라 브라우저 때문이에요. '
+        "파일 자체의 이음새는 각 곡 아래 '이음새 듣기' 조각으로 확인해 주세요.</p>",
         "<nav>",
     ]
     parts += [f'<a href="#{c}">{html.escape(label)}</a>' for c, label in catalog.CATEGORIES if by_cat.get(c)]
@@ -99,7 +102,12 @@ def render_html(results, recipes: dict[str, Recipe]) -> str:
             if rec and rec.feel:
                 parts.append(f'<p class="feel">{html.escape(rec.feel)}</p>')
             parts.append(f'<p class="meta">{html.escape(r.entry.usage)}' + (f" · {r.duration:.2f}초" if r.exists else "") + "</p>")
-            if r.exists:
+            if r.exists and r.entry.kind == catalog.KIND_BGM:
+                parts.append(f'<p class="meta">{r.lufs:.1f} LUFS · {r.kbps:.0f} kbps · 반복 재생</p>')
+                parts.append(f'<audio controls loop preload="none" src="{AUDIO_PREFIX}{r.key}.ogg"></audio>')
+                parts.append('<p class="meta">이음새 듣기 (끝 4초 → 처음 4초를 이어 붙인 조각)</p>')
+                parts.append(f'<audio controls preload="none" src="{SEAM_PREFIX}{r.key}_seam.ogg"></audio>')
+            elif r.exists:
                 parts.append(f'<audio controls preload="none" src="{AUDIO_PREFIX}{r.key}.ogg"></audio>')
             else:
                 parts.append('<p class="missing">아직 안 만들었어요 (다음 단계)</p>')

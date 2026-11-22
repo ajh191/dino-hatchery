@@ -28,7 +28,8 @@ audio { width:100%; height:36px; }
 .missing { color:var(--muted); font-style: italic; margin:0; }
 </style></head><body><main>
 <h1>공룡알 부화장 · 소리 미리듣기</h1>
-<p class="lead">tools/soundgen 으로 직접 합성한 소리 101개. 들어 보고 느낌을 tools/soundgen/review.toml 에 적어 주세요. (이 페이지는 build.py 가 자동으로 만들어요)</p>
+<p class="lead">tools/soundgen 으로 직접 합성한 소리 105개. 들어 보고 느낌을 tools/soundgen/review.toml 에 적어 주세요. (이 페이지는 build.py 가 자동으로 만들어요)</p>
+<p class="lead">배경 음악은 반복 재생돼요. 브라우저가 다시 시작할 때 아주 짧게 끊길 수 있는데, 그건 파일이 아니라 브라우저 때문이에요. 파일 자체의 이음새는 각 곡 아래 '이음새 듣기' 조각으로 확인해 주세요.</p>
 <nav>
 <a href="#ui">공통 UI</a>
 <a href="#reward">재화·보상</a>
@@ -593,22 +594,39 @@ audio { width:100%; height:36px; }
 </div>
 </div></section>
 <section id="bgm"><div class="sec-head"><h2>배경 음악(BGM)</h2>
+<button class="all" data-section="bgm">▶ 차례로 모두 듣기</button>
 </div><div class="grid">
-<div class="card"><div class="key">bgm_main</div>
-<p class="meta">시작 화면·부화장·도감·상점·탐험 공용</p>
-<p class="missing">아직 안 만들었어요 (다음 단계)</p>
+<div class="card"><div class="key">bgm_main<span class="badge ok">검사 통과</span></div>
+<p class="feel">느긋하고 밝은 다장조. 노래하듯 긴 멜로디와 &#x27;쿵짝&#x27; 반주, 가운데(B)에서 화음이 넓게 펼쳐져요</p>
+<p class="meta">시작 화면·부화장·도감·상점·탐험 공용 · 76.80초</p>
+<p class="meta">-15.9 LUFS · 115 kbps · 반복 재생</p>
+<audio controls loop preload="none" src="../app/src/main/res/raw/bgm_main.ogg"></audio>
+<p class="meta">이음새 듣기 (끝 4초 → 처음 4초를 이어 붙인 조각)</p>
+<audio controls preload="none" src="sound_seams/bgm_main_seam.ogg"></audio>
 </div>
-<div class="card"><div class="key">bgm_runner</div>
-<p class="meta">공룡 러닝</p>
-<p class="missing">아직 안 만들었어요 (다음 단계)</p>
+<div class="card"><div class="key">bgm_runner<span class="badge ok">검사 통과</span></div>
+<p class="feel">빠르고 경쾌한 사장조. 통통 뛰는 8분음표 베이스 위로 엇박 멜로디가 튀어나와요. 가운데(C)에서 잠깐 숨 고르기</p>
+<p class="meta">공룡 러닝 · 82.29초</p>
+<p class="meta">-15.9 LUFS · 125 kbps · 반복 재생</p>
+<audio controls loop preload="none" src="../app/src/main/res/raw/bgm_runner.ogg"></audio>
+<p class="meta">이음새 듣기 (끝 4초 → 처음 4초를 이어 붙인 조각)</p>
+<audio controls preload="none" src="sound_seams/bgm_runner_seam.ogg"></audio>
 </div>
-<div class="card"><div class="key">bgm_meteor</div>
-<p class="meta">운석 부수기</p>
-<p class="missing">아직 안 만들었어요 (다음 단계)</p>
+<div class="card"><div class="key">bgm_meteor<span class="badge ok">검사 통과</span></div>
+<p class="feel">첫 박부터 두다다다 달리는 라장조. 8분음표 멜로디와 펌프질하는 화음으로 짧고 신나게</p>
+<p class="meta">운석 부수기 · 32.00초</p>
+<p class="meta">-15.9 LUFS · 128 kbps · 반복 재생</p>
+<audio controls loop preload="none" src="../app/src/main/res/raw/bgm_meteor.ogg"></audio>
+<p class="meta">이음새 듣기 (끝 4초 → 처음 4초를 이어 붙인 조각)</p>
+<audio controls preload="none" src="sound_seams/bgm_meteor_seam.ogg"></audio>
 </div>
-<div class="card"><div class="key">bgm_quiz</div>
-<p class="meta">오늘의 퀴즈</p>
-<p class="missing">아직 안 만들었어요 (다음 단계)</p>
+<div class="card"><div class="key">bgm_quiz<span class="badge ok">검사 통과</span></div>
+<p class="feel">조용히 생각하는 바장조. 또르르 흐르는 분산화음 위에 느린 멜로디가 묻듯이 이어져요. 드럼은 거의 없어요</p>
+<p class="meta">오늘의 퀴즈 · 68.57초</p>
+<p class="meta">-16.5 LUFS · 133 kbps · 반복 재생</p>
+<audio controls loop preload="none" src="../app/src/main/res/raw/bgm_quiz.ogg"></audio>
+<p class="meta">이음새 듣기 (끝 4초 → 처음 4초를 이어 붙인 조각)</p>
+<audio controls preload="none" src="sound_seams/bgm_quiz_seam.ogg"></audio>
 </div>
 </div></section>
 </main><script>

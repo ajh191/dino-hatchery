@@ -45,6 +45,31 @@ def peak_db(x: np.ndarray) -> float:
     return 20 * np.log10(p) if p > 0 else -120.0
 
 
+BGM_TARGET_LUFS = -16.0  # 명세 14-1 "BGM 약 -16 LUFS"
+
+
+def lufs(x: np.ndarray, sr: int) -> float:
+    """통합 크기(LUFS, BS.1770). 모노·스테레오 모두."""
+    import pyloudnorm
+
+    return float(pyloudnorm.Meter(sr).integrated_loudness(np.asarray(x, dtype=np.float64)))
+
+
+def master_bgm(full: np.ndarray, loop_n: int, passes: int, sr: int) -> np.ndarray:
+    """두 바퀴 연주(스테레오) → DC 제거 · 40Hz 고역 · 9kHz 저역 통과(전체에 걸어 필터 상태가 이음새에서도 이어짐)
+    → 마지막 바퀴만 잘라 → -16 LUFS → 최고점 제한. 페이드는 넣지 않는다(넣으면 이음새에서 소리가 꺼졌다 켜진다)."""
+    y = np.asarray(full, dtype=np.float64)
+    y = y - y.mean(axis=0)
+    y = np.stack([filters.lowpass(filters.highpass(y[:, c], sr, HIGHPASS_HZ), sr, LOWPASS_HZ, order=4) for c in range(y.shape[1])], axis=1)
+    seg = y[loop_n * (passes - 1):loop_n * passes].copy()
+    seg *= 10 ** ((BGM_TARGET_LUFS - lufs(seg, sr)) / 20)
+    ceiling = 10 ** (PEAK_CEILING_DB / 20)
+    peak = np.max(np.abs(seg))
+    if peak > ceiling:
+        seg *= ceiling / peak
+    return seg
+
+
 def master(x: np.ndarray, sr: int, level_db: float = 0.0) -> np.ndarray:
     """DC 제거 → 40Hz 고역 통과 → 9kHz 저역 통과 → 목표 크기 → 최고점 제한 → 5ms 페이드."""
     y = np.asarray(x, dtype=np.float64)

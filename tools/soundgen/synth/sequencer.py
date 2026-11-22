@@ -73,14 +73,19 @@ def _drum(name: str, n: int, sr: int, rng: np.random.Generator) -> np.ndarray:
     raise ValueError(f"모르는 드럼이에요: {name!r} (쓸 수 있는 것: {', '.join(DRUMS)})")
 
 
+def _text(v) -> str:
+    """악보 값: 문자열 또는 문자열 목록(한 마디씩 나눠 쓴 것)."""
+    return ", ".join(v) if isinstance(v, list) else (v or "")
+
+
 def _channel_notes(song: dict, ch: str) -> str:
     """채널 악보 한 줄. order 가 있으면 패턴을 순서대로 이어 붙이고, 패턴에 없는 채널은 그 길이만큼 쉰다."""
     if "order" in song:
         parts = []
         for name in song["order"]:
             pattern = song["patterns"][name]
-            length = max(total_beats(v) for v in pattern.values())
-            text = pattern.get(ch)
+            length = max(total_beats(_text(v)) for v in pattern.values())
+            text = _text(pattern.get(ch))
             if text:
                 parts.append(text)
                 rest = length - total_beats(text)
@@ -89,8 +94,7 @@ def _channel_notes(song: dict, ch: str) -> str:
             if rest > 1e-9:
                 parts.append(_rests(rest))
         return ", ".join(parts)
-    notes = song.get("channels", {}).get(ch, {}).get("notes", "")
-    return ", ".join(notes) if isinstance(notes, list) else notes
+    return _text(song.get("channels", {}).get(ch, {}).get("notes", ""))
 
 
 def _rests(beats: float) -> str:
@@ -102,7 +106,30 @@ def _rests(beats: float) -> str:
     return ", ".join(out)
 
 
+def _instrument(song: dict, ch: str) -> dict:
+    inst = {**INSTRUMENT_DEFAULTS[ch], **song.get("channels", {}).get(ch, {})}
+    inst.pop("notes", None)
+    return inst
+
+
+def _note(ch: str, inst: dict, name: str, chord_size: int, dur: float, sr: int, rng: np.random.Generator) -> np.ndarray:
+    """음표(또는 드럼) 하나. dur = 악보상의 길이(초). 음은 gate 만큼 누르고 릴리즈 꼬리가 붙는다."""
+    if ch == "noise":
+        return _drum(name, int(min(dur, 0.25) * sr), sr, rng)
+    e = {**INSTRUMENT_DEFAULTS[ch]["env"], **inst.get("env", {})}
+    n = int((dur * float(inst["gate"]) + e["r"]) * sr)
+    f = np.full(n, note_freq(name))
+    vib = inst.get("vibrato")
+    if vib:
+        tt = np.arange(n) / sr
+        onset = np.clip((tt - float(vib.get("delay", 0.15))) / 0.1, 0, 1)
+        f = f * 2.0 ** (float(vib["depth"]) * onset * np.sin(2 * np.pi * float(vib["rate"]) * tt) / 12.0)
+    y = osc.oscillator(inst["wave"], f, sr, rng) * env.adsr(n, sr, e["a"], e["d"], e["s"], e["r"])
+    return y / max(chord_size, 1) ** 0.5  # 화음은 음 수만큼 조금 줄인다
+
+
 def render_song(song: dict, seed: int, sr: int, tail: float = 0.35) -> np.ndarray:
+    """징글처럼 한 번 연주하고 끝나는 곡 (모노)."""
     rng = np.random.default_rng(seed)
     spb = 60.0 / float(song["bpm"])
     tracks = []
@@ -110,8 +137,7 @@ def render_song(song: dict, seed: int, sr: int, tail: float = 0.35) -> np.ndarra
         text = _channel_notes(song, ch)
         if not text.strip():
             continue
-        inst = {**INSTRUMENT_DEFAULTS[ch], **song.get("channels", {}).get(ch, {})}
-        inst.pop("notes", None)
+        inst = _instrument(song, ch)
         events = parse_notes(text)
         length = sum(b for _, b in events) * spb + tail
         track = np.zeros(int(length * sr) + 1)
@@ -120,20 +146,7 @@ def render_song(song: dict, seed: int, sr: int, tail: float = 0.35) -> np.ndarra
             dur = beats * spb
             i0 = int(at * sr)
             for name in names:
-                if ch == "noise":
-                    n = int(min(dur, 0.25) * sr)
-                    y = _drum(name, n, sr, rng)
-                else:
-                    e = {**INSTRUMENT_DEFAULTS[ch]["env"], **inst.get("env", {})}
-                    n = int((dur * float(inst["gate"]) + e["r"]) * sr)
-                    f = np.full(n, note_freq(name))
-                    vib = inst.get("vibrato")
-                    if vib:
-                        tt = np.arange(n) / sr
-                        onset = np.clip((tt - float(vib.get("delay", 0.15))) / 0.1, 0, 1)
-                        f = f * 2.0 ** (float(vib["depth"]) * onset * np.sin(2 * np.pi * float(vib["rate"]) * tt) / 12.0)
-                    y = osc.oscillator(inst["wave"], f, sr, rng) * env.adsr(n, sr, e["a"], e["d"], e["s"], e["r"])
-                    y /= max(len(names), 1) ** 0.5  # 화음은 음 수만큼 조금 줄인다
+                y = _note(ch, inst, name, len(names), dur, sr, rng)
                 n = min(len(y), len(track) - i0)
                 track[i0:i0 + n] += y[:n]
             at += dur
@@ -142,3 +155,55 @@ def render_song(song: dict, seed: int, sr: int, tail: float = 0.35) -> np.ndarra
         tracks.append(float(inst["volume"]) * track)
     total = max(len(t) for t in tracks)
     return sum(np.pad(t, (0, total - len(t))) for t in tracks)
+
+
+def pan_gains(pan: float) -> tuple[float, float]:
+    """-1(왼쪽) ~ 0(가운데) ~ 1(오른쪽). 같은 힘 법칙, 가운데면 양쪽 1.0."""
+    angle = (float(pan) + 1.0) * np.pi / 4.0
+    return float(np.sqrt(2) * np.cos(angle)), float(np.sqrt(2) * np.sin(angle))
+
+
+def loop_beats(song: dict) -> float:
+    return max(total_beats(_channel_notes(song, ch)) for ch in CHANNELS)
+
+
+def render_loop(song: dict, seed: int, sr: int, passes: int = 2, tail: float = 2.0) -> tuple[np.ndarray, int]:
+    """반복 곡(BGM)을 passes 바퀴 이어서 연주한 스테레오 배열과 한 바퀴 샘플 수.
+
+    결정(D-251): 끊김 없는 루프 = 두 바퀴를 이어 연주하고 두 번째 바퀴만 잘라 쓴다(명세 14-7) → 첫 바퀴 끝 음의 꼬리가
+    두 번째 바퀴 처음에 그대로 겹쳐 있어, 파일 끝 → 처음으로 넘어가는 곳이 실제 연주의 이음새와 똑같다.
+    - 한 박 = 정수 샘플(템포를 아주 조금 반올림)이라 바퀴마다 음 시작 위치가 샘플 단위로 똑같다.
+    - 노이즈·드럼은 음표마다 (시드, 채널, 음표 번호) 로 난수를 새로 만들어 바퀴마다 같은 소리가 난다.
+    - 채널마다 pan 으로 좌우를 살짝 벌린다(멜로디 왼쪽, 화음 오른쪽, 베이스·드럼 가운데).
+    """
+    spbs = int(round(sr * 60.0 / float(song["bpm"])))  # 한 박 샘플 수
+    beats = loop_beats(song)
+    if abs(beats - round(beats)) > 1e-9:
+        raise ValueError(f"한 바퀴가 박 단위로 떨어지지 않아요 ({beats}박)")
+    loop_n = int(round(beats)) * spbs
+    total_n = loop_n * passes + int(tail * sr)
+    out = np.zeros((total_n, 2))
+    for ci, ch in enumerate(CHANNELS):
+        text = _channel_notes(song, ch)
+        if not text.strip():
+            continue
+        inst = _instrument(song, ch)
+        events = parse_notes(text)
+        track = np.zeros(total_n)
+        for p in range(passes):
+            beat = 0.0
+            for ei, (names, b) in enumerate(events):
+                i0 = p * loop_n + int(round(beat * spbs))
+                rng = np.random.default_rng([seed, ci, ei])
+                for name in names:
+                    y = _note(ch, inst, name, len(names), b * spbs / sr, sr, rng)
+                    n = min(len(y), total_n - i0)
+                    track[i0:i0 + n] += y[:n]
+                beat += b
+        if ch != "noise" and inst.get("lowpass"):
+            track = filters.lowpass(track, sr, float(inst["lowpass"]))
+        gl, gr = pan_gains(inst.get("pan", 0.0))
+        vol = float(inst["volume"])
+        out[:, 0] += vol * gl * track
+        out[:, 1] += vol * gr * track
+    return out, loop_n

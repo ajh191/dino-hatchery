@@ -5,10 +5,13 @@
 검사 항목
   형식    OGG Vorbis · 44.1kHz · 효과음/징글/울음 = 모노, BGM = 스테레오 · BGM 이 아니면 파일 100KB 이하
   길이    catalog.py 에 적힌 범위 (명세 14-1~14-5)
-  크기    최고점 -3dBFS 이하 · 평균 크기가 목표(TARGET_LOUDNESS_DB + 레시피 level_db) ±3dB 안 → 효과음끼리 크기가 비슷하다
+  크기    최고점 -3dBFS 이하 · 효과음/징글/울음: 평균 크기가 목표(TARGET_LOUDNESS_DB + 레시피 level_db) ±3dB 안
+          BGM: 통합 크기 -16 LUFS ±1 (명세 14-1)
   귀 보호 6kHz 위 에너지 비율: 5% 넘으면 경고, 15% 넘으면 실패 (날카로운 소리 막기)
-  페이드  처음·끝 0.5ms 가 거의 무음 (틱 소리 방지) · DC 오프셋 없음
-  목록    명세 목록(catalog.py)에 있는데 파일이 없거나(BGM 제외), 목록에 없는 .ogg 가 res/raw 에 있으면 실패
+  페이드  (BGM 제외) 처음·끝 0.5ms 가 거의 무음 (틱 소리 방지) · DC 오프셋 없음
+  루프    (BGM) 끝 → 처음 이음새의 샘플 변화(1·2차 차분)가 이음새 앞뒤 50ms 안에서 가장 큰 변화의 1.5배를 넘지 않는다
+          → 이음새가 곡 안의 다른 지점과 똑같이 매끄럽다(튀는 소리 없음). 페이드는 넣지 않는다.
+  목록    명세 목록(catalog.py)에 있는데 파일이 없거나, 목록에 없는 .ogg 가 res/raw 에 있으면 실패
 """
 
 import sys
@@ -24,7 +27,7 @@ import catalog  # noqa: E402
 import oggio  # noqa: E402
 from render import REPO  # noqa: E402
 from synth import SR  # noqa: E402
-from synth.master import TARGET_LOUDNESS_DB, active_loudness_db, peak_db  # noqa: E402
+from synth.master import BGM_TARGET_LUFS, TARGET_LOUDNESS_DB, active_loudness_db, lufs, peak_db  # noqa: E402
 
 RAW_DIR = REPO / "app" / "src" / "main" / "res" / "raw"
 PEAK_LIMIT_DB = -3.0
@@ -33,6 +36,9 @@ HF_WARN, HF_FAIL = 0.05, 0.15
 EDGE_MS = 0.5
 EDGE_MAX = 0.12
 DC_MAX = 0.01
+LUFS_TOLERANCE = 1.0
+SEAM_WINDOW_S = 0.05
+SEAM_MAX_RATIO = 1.5
 
 
 @dataclass
@@ -45,6 +51,9 @@ class Result:
     peak_db: float = -120.0
     loudness_db: float = -120.0
     hf_ratio: float = 0.0
+    lufs: float | None = None  # BGM 만
+    kbps: float | None = None  # BGM 만
+    seam_ratio: float | None = None  # BGM 만 (1 이하면 이음새가 곡 안 다른 곳보다 매끄럽다)
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -62,6 +71,24 @@ def high_freq_ratio(y: np.ndarray, sr: int, above: float = 6000.0) -> float:
     freqs = np.fft.rfftfreq(len(y), 1 / sr)
     total = spec.sum()
     return float(spec[freqs > above].sum() / total) if total > 0 else 0.0
+
+
+def seam_ratio(y: np.ndarray, sr: int, window_s: float = SEAM_WINDOW_S) -> float:
+    """루프 이음새(파일 끝 → 처음)의 샘플 변화 ÷ 이음새 앞뒤 window 안의 가장 큰 변화. 1차·2차 차분 중 큰 쪽.
+
+    파일을 반복 재생하면 끝 샘플 다음에 첫 샘플이 온다. 그 사이 값이나 기울기가 갑자기 바뀌면 '틱' 이 들린다.
+    곡 안의 다른 지점보다 크게 바뀌지 않으면(비율 ≤ 1.5) 이음새가 들리지 않는다고 본다.
+    """
+    y = y if y.ndim == 2 else y[:, None]
+    w = min(int(sr * window_s), len(y) // 2)
+    joined = np.concatenate([y[-w:], y[:w]], axis=0)  # 이음새 = w 번째 샘플 앞
+    worst = 0.0
+    for order in (1, 2):
+        d = np.abs(np.diff(joined, n=order, axis=0)).max(axis=1)
+        at_seam = list(range(w - order, w))  # 이음새를 걸친 차분
+        others = np.delete(d, at_seam)
+        worst = max(worst, float(d[at_seam].max() / max(others.max(), 1e-9)))
+    return worst
 
 
 def check_file(entry: catalog.Entry, path: Path, level_db: float = 0.0) -> Result:
@@ -93,7 +120,15 @@ def check_file(entry: catalog.Entry, path: Path, level_db: float = 0.0) -> Resul
     if r.peak_db > PEAK_LIMIT_DB:
         r.errors.append(f"최고점 {r.peak_db:.1f}dBFS 가 {PEAK_LIMIT_DB}dBFS 를 넘어요")
     r.loudness_db = active_loudness_db(mono, sr)
-    if entry.kind != catalog.KIND_BGM:
+    if entry.kind == catalog.KIND_BGM:
+        r.lufs = lufs(y, sr)
+        r.kbps = path.stat().st_size * 8 / r.duration / 1000
+        if abs(r.lufs - BGM_TARGET_LUFS) > LUFS_TOLERANCE:
+            r.errors.append(f"크기 {r.lufs:.1f} LUFS 가 {BGM_TARGET_LUFS:g} ±{LUFS_TOLERANCE:g} 밖이에요")
+        r.seam_ratio = seam_ratio(y, sr)
+        if r.seam_ratio > SEAM_MAX_RATIO:
+            r.errors.append(f"루프 이음새가 튀어요 (곡 안 다른 곳보다 {r.seam_ratio:.1f}배 크게 바뀜)")
+    else:
         want = TARGET_LOUDNESS_DB + level_db
         if abs(r.loudness_db - want) > LOUDNESS_TOLERANCE_DB:
             r.errors.append(f"평균 크기 {r.loudness_db:.1f}dB 가 목표 {want:.1f}dB ±{LOUDNESS_TOLERANCE_DB:g} 밖이에요")
@@ -105,7 +140,8 @@ def check_file(entry: catalog.Entry, path: Path, level_db: float = 0.0) -> Resul
         r.warnings.append(f"6kHz 위 소리가 조금 많아요 ({r.hf_ratio:.0%})")
 
     edge = max(int(sr * EDGE_MS / 1000), 1)
-    if np.max(np.abs(mono[:edge])) > EDGE_MAX or np.max(np.abs(mono[-edge:])) > EDGE_MAX:
+    clicky_edges = np.max(np.abs(mono[:edge])) > EDGE_MAX or np.max(np.abs(mono[-edge:])) > EDGE_MAX
+    if entry.kind != catalog.KIND_BGM and clicky_edges:
         r.errors.append("시작이나 끝이 페이드 없이 갑자기 시작·끝나요 (틱 소리)")
     if abs(float(np.mean(mono))) > DC_MAX:
         r.errors.append(f"DC 오프셋이 있어요 ({np.mean(mono):.3f})")
@@ -132,7 +168,7 @@ def print_report(results: list[Result], problems: list[str]) -> bool:
     for p in problems:
         print(f"  ✗ {p}")
     counts = {s: sum(1 for r in results if r.status == s) for s in ("통과", "경고", "실패", "다음 단계")}
-    print(f"검사: 통과 {counts['통과']} · 경고 {counts['경고']} · 실패 {counts['실패'] + len(problems)} · 다음 단계(BGM) {counts['다음 단계']}")
+    print(f"검사: 통과 {counts['통과']} · 경고 {counts['경고']} · 실패 {counts['실패'] + len(problems)}" + (f" · 다음 단계 {counts['다음 단계']}" if counts['다음 단계'] else ""))
     return ok
 
 

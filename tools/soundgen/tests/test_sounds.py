@@ -39,6 +39,7 @@ def test_every_key_renders_within_length(key, rendered, entries):
     assert np.all(np.isfinite(y))
     assert np.max(np.abs(y)) > 0.05, "소리가 거의 없어요"
     assert e.min_s <= len(y) / SR <= e.max_s
+    assert y.ndim == (2 if e.stereo else 1)
 
 
 # ─── 같은 시드 → 같은 결과 ───
@@ -76,7 +77,10 @@ def test_peak_below_minus_3_dbfs(key, rendered):
 
 # ─── 시작·끝 페이드 ───
 
-@pytest.mark.parametrize("key", ALL_KEYS)
+FADED_KEYS = [e.key for e in catalog.entries() if not e.planned and e.kind != catalog.KIND_BGM]
+
+
+@pytest.mark.parametrize("key", FADED_KEYS)  # BGM 은 루프라 페이드가 없다 (test_bgm.py 에서 이음새 검사)
 def test_starts_and_ends_with_fade(key, rendered):
     y = rendered[key]
     peak = np.max(np.abs(y))
