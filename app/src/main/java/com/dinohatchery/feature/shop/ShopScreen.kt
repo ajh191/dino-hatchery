@@ -45,6 +45,11 @@ import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.Reward
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.feature.shop.component.BoostItemCard
+import com.dinohatchery.feature.shop.component.DIAMOND_SECTION_HEADER_KEY
+import com.dinohatchery.feature.shop.component.DiamondOfferCard
+import com.dinohatchery.feature.shop.component.DiamondSectionHeader
+import com.dinohatchery.feature.shop.component.DiamondShelfNote
+import com.dinohatchery.feature.shop.component.PendingDiamondNote
 import com.dinohatchery.feature.shop.component.EggBoxCard
 import com.dinohatchery.feature.shop.component.HatchHammerNoteCard
 import com.dinohatchery.feature.shop.component.HatchOddsSheet
@@ -70,9 +75,11 @@ data object ShopRoute
  * @param focusRequest 다른 화면이 요청한 "바로 보여 줄 곳"(예: 가속 아이템). 읽을 때마다 최신 값.
  * @param onFocusHandled 요청한 곳으로 옮긴 뒤 부른다(같은 요청을 두 번 처리하지 않게).
  * @param onOpenExpeditionSetup 탐험지 카드의 [탐험 보내기] → 탐험 준비 화면.
+ * @param onGoMissions 다이아 부족 팝업의 [미션 보러 가기] → 6.0 일일 미션.
  */
 fun NavGraphBuilder.shopScreen(
     onGoMiniGame: () -> Unit,
+    onGoMissions: () -> Unit = {},
     onGoHatchery: () -> Unit,
     focusRequest: () -> ShopFocus? = { null },
     onFocusHandled: () -> Unit = {},
@@ -85,6 +92,7 @@ fun NavGraphBuilder.shopScreen(
             focus = focusRequest(),
             onFocusHandled = onFocusHandled,
             onOpenExpeditionSetup = onOpenExpeditionSetup,
+            onGoMissions = onGoMissions,
         )
     }
 }
@@ -97,6 +105,7 @@ fun ShopScreen(
     focus: ShopFocus? = null,
     onFocusHandled: () -> Unit = {},
     onOpenExpeditionSetup: (destinationId: String) -> Unit = {},
+    onGoMissions: () -> Unit = {},
     viewModel: ShopViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -136,6 +145,10 @@ fun ShopScreen(
             viewModel.onEvent(ShopUiEvent.DismissDialog)
             onGoMiniGame()
         },
+        onGoMissions = {
+            viewModel.onEvent(ShopUiEvent.DismissDialog)
+            onGoMissions()
+        },
         listState = listState,
         modifier = modifier,
         expeditionContent = { contentModifier ->
@@ -155,6 +168,7 @@ fun ShopContent(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     expeditionContent: @Composable (Modifier) -> Unit = {},
+    onGoMissions: () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         ShopSegmentRow(
@@ -190,6 +204,8 @@ fun ShopContent(
             itemCount = { uiState.items[it] },
             onGoMiniGame = onGoMiniGame,
             onDismiss = { onEvent(ShopUiEvent.DismissDialog) },
+            onGoMissions = onGoMissions,
+            isGuest = uiState.isGuest,
         )
     }
 }
@@ -223,13 +239,14 @@ private fun ShopSegmentRow(
     }
 }
 
-/** 상점 목록의 항목 순서: [알 상자 제목] [알 상자 × N] [가속 아이템 제목] [아이템 × M] [부화 망치 안내]. */
+/** 상점 목록의 항목 순서: [알 상자 제목] [알 상자 × N] [가속 아이템 제목] [아이템 × M] [부화 망치 안내] [다이아 칸]. */
 internal object ShopListIndex {
     fun boostItemsHeader(eggBoxCount: Int): Int = 1 + eggBoxCount
 }
 
 /**
- * 4.1.1 알 상자 3종 + 4.1.2 가속 아이템(자동 망치·부화 물약) + 부화 망치 안내.
+ * 4.1.1 알 상자 3종 + 4.1.2 가속 아이템(자동 망치·부화 물약) + 부화 망치 안내 + 4.1.3 다이아(유료, FN-SHOP-004).
+ * 결정(D-240): 결제 버튼은 상점 맨 아래 다이아 칸에만 둔다(명세 9절). 맨 위에 두지 않아 알·아이템을 먼저 보게 한다.
  */
 @Composable
 private fun ShopList(
@@ -254,6 +271,7 @@ private fun ShopList(
             EggBoxCard(
                 box = box,
                 speciesCount = uiState.odds[box.grade]?.speciesCount,
+                chancePercentEach = uiState.odds[box.grade]?.chancePercentEach,
                 canAfford = uiState::canAfford,
                 onBuy = { currency -> onEvent(ShopUiEvent.BuyClicked(box.grade, currency)) },
                 onViewOdds = { onEvent(ShopUiEvent.OpenOdds(box.grade)) },
@@ -276,6 +294,28 @@ private fun ShopList(
         }
         item(key = "hatch_hammer_note") {
             HatchHammerNoteCard(owned = uiState.items[ItemType.HATCH_HAMMER])
+        }
+        // 4.1.3 다이아 (FN-SHOP-004): 맨 위 "어른과 함께 사요" 안내 → 상품(Play 가격) → 보류 중인 결제 안내.
+        item(key = DIAMOND_SECTION_HEADER_KEY) {
+            DiamondSectionHeader(modifier = Modifier.padding(top = DinoDimens.SpaceM))
+        }
+        when (val shelf = uiState.diamondShelf) {
+            DiamondShelf.Loading, DiamondShelf.Unavailable -> item(key = "diamond_note") {
+                DiamondShelfNote(
+                    loading = shelf == DiamondShelf.Loading,
+                    onRetry = { onEvent(ShopUiEvent.RetryDiamondOffers) },
+                )
+            }
+            is DiamondShelf.Ready -> items(shelf.offers, key = { "diamond_${it.productId}" }) { offer ->
+                DiamondOfferCard(
+                    offer = offer,
+                    enabled = !uiState.isBusy,
+                    onBuy = { onEvent(ShopUiEvent.BuyDiamondClicked(offer.productId)) },
+                )
+            }
+        }
+        items(uiState.pendingDiamonds.size, key = { "diamond_pending_$it" }) { i ->
+            PendingDiamondNote(diamonds = uiState.pendingDiamonds[i])
         }
     }
 }
@@ -331,13 +371,13 @@ private fun ShopPreview(uiState: ShopUiState, segment: ShopSegment = ShopSegment
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun ShopPreview() {
-    ShopPreview(ShopUiState(wallet = Wallet(gold = 1_000, diamond = 50), odds = PreviewOdds))
+    ShopPreview(ShopUiState(wallet = Wallet(gold = 1_000, freeDiamond = 50), odds = PreviewOdds))
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun ShopRichPreview() {
-    ShopPreview(ShopUiState(wallet = Wallet(gold = 12_000, diamond = 500), odds = PreviewOdds))
+    ShopPreview(ShopUiState(wallet = Wallet(gold = 12_000, freeDiamond = 500), odds = PreviewOdds))
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)
@@ -345,7 +385,7 @@ private fun ShopRichPreview() {
 private fun ShopPurchasedPreview() {
     ShopPreview(
         ShopUiState(
-            wallet = Wallet(gold = 500, diamond = 50),
+            wallet = Wallet(gold = 500, freeDiamond = 50),
             odds = PreviewOdds,
             isIncubatorEmpty = true,
             dialog = ShopDialog.Purchased(
@@ -362,7 +402,7 @@ private fun ShopBoostItemsPreview() {
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = ShopListIndex.boostItemsHeader(3))
         ShopContent(
             uiState = ShopUiState(
-                wallet = Wallet(gold = 1_000, diamond = 50),
+                wallet = Wallet(gold = 1_000, freeDiamond = 50),
                 odds = PreviewOdds,
                 items = mapOf(ItemType.AUTO_HAMMER to 0, ItemType.POTION to 1, ItemType.HATCH_HAMMER to 2),
             ),
@@ -380,7 +420,7 @@ private fun ShopBoostItemsPreview() {
 private fun ShopExpeditionPreview() {
     DinoTheme {
         ShopContent(
-            uiState = ShopUiState(wallet = Wallet(gold = 1_000, diamond = 50)),
+            uiState = ShopUiState(wallet = Wallet(gold = 1_000, freeDiamond = 50)),
             segment = ShopSegment.EXPEDITION,
             onSegmentSelected = {},
             onEvent = {},

@@ -21,8 +21,13 @@ class RoomWalletRepository @Inject constructor(
     override suspend fun earn(amount: CurrencyAmount) {
         when (amount.currency) {
             Currency.GOLD -> walletDao.addGold(amount.amount)
-            Currency.DIAMOND -> walletDao.addDiamond(amount.amount)
+            Currency.DIAMOND -> walletDao.addFreeDiamond(amount.amount)
         }
+    }
+
+    override suspend fun earnPaidDiamond(amount: Long) {
+        require(amount >= 0) { "다이아 양은 음수일 수 없어요: $amount" }
+        walletDao.addPaidDiamond(amount)
     }
 
     override suspend fun spend(amount: CurrencyAmount): Boolean {

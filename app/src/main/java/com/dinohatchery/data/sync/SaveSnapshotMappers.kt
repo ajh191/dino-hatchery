@@ -11,6 +11,7 @@ import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
 import com.dinohatchery.data.local.db.entity.MilestoneEntity
 import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
+import com.dinohatchery.data.local.db.entity.PurchaseEntity
 import com.dinohatchery.data.local.db.entity.QuizDayEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
 
@@ -19,7 +20,11 @@ import com.dinohatchery.data.local.db.entity.WalletEntity
 /** 지갑이 아직 없으면(시드 전) 0 / 0, 부화대 행이 없으면 빈 부화대로 담는다. */
 fun SaveSnapshotRows.toSnapshot(updatedAt: Long): SaveSnapshot = SaveSnapshot(
     updatedAt = updatedAt,
-    wallet = WalletSnapshot(gold = wallet?.gold ?: 0, diamond = wallet?.diamond ?: 0),
+    wallet = WalletSnapshot(
+        gold = wallet?.gold ?: 0,
+        freeDiamond = wallet?.freeDiamond ?: 0,
+        paidDiamond = wallet?.paidDiamond ?: 0,
+    ),
     items = items.map { ItemSnapshot(type = it.itemType, count = it.count) },
     eggs = eggs.map {
         EggSnapshot(
@@ -62,11 +67,12 @@ fun SaveSnapshotRows.toSnapshot(updatedAt: Long): SaveSnapshot = SaveSnapshot(
     dailyMissions = dailyMissions.map { DailyMissionSnapshot(it.dateKey, it.slot, it.missionType, it.target, it.progress, it.claimed) },
     dailyBonuses = dailyBonuses.map { DailyBonusSnapshot(it.dateKey, it.claimed) },
     milestones = milestones.map { MilestoneSnapshot(it.milestoneId, it.achievedAt, it.claimed) },
+    purchases = purchases.map { PurchaseSnapshot(it.purchaseToken, it.productId, it.diamonds, it.purchasedAt, it.state) },
 )
 
 /** 결정(D-157): 복원하면 지갑·부화대 행이 늘 생긴다 → 시드 완료로 보여(RoomInitialSeedStore) 다시 시드되지 않는다. */
 fun SaveSnapshot.toRows(): SaveSnapshotRows = SaveSnapshotRows(
-    wallet = WalletEntity(gold = wallet.gold, diamond = wallet.diamond),
+    wallet = WalletEntity(gold = wallet.gold, freeDiamond = wallet.freeDiamond, paidDiamond = wallet.paidDiamond),
     items = items.map { ItemInventoryEntity(itemType = it.type, count = it.count) },
     eggs = eggs.map {
         EggEntity(
@@ -107,4 +113,5 @@ fun SaveSnapshot.toRows(): SaveSnapshotRows = SaveSnapshotRows(
     dailyMissions = dailyMissions.map { DailyMissionEntity(it.dateKey, it.slot, it.missionType, it.target, it.progress, it.claimed) },
     dailyBonuses = dailyBonuses.map { DailyBonusEntity(it.dateKey, it.claimed) },
     milestones = milestones.map { MilestoneEntity(it.milestoneId, it.achievedAt, it.claimed) },
+    purchases = purchases.map { PurchaseEntity(it.purchaseToken, it.productId, it.diamonds, it.purchasedAt, it.state) },
 )

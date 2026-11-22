@@ -25,6 +25,7 @@ import com.dinohatchery.feature.minigame.meteor.navigateToMeteor
 import com.dinohatchery.feature.minigame.runner.navigateToRunner
 import com.dinohatchery.feature.minigame.runner.runnerScreen
 import com.dinohatchery.feature.mission.missionScreen
+import com.dinohatchery.feature.mission.navigateToMissions
 import com.dinohatchery.feature.quiz.navigateToQuiz
 import com.dinohatchery.feature.quiz.quizScreen
 import com.dinohatchery.feature.settings.settingsScreen
@@ -99,6 +100,8 @@ fun DinoNavHost(
         characterSelectScreen(onBackClick = { navController.navigateUp() })
         shopScreen(
             onGoMiniGame = { navController.navigateToTopLevel(TopLevelDestination.MINIGAME) },
+            // FN-SHOP-004: 다이아가 모자라면 무료로 다이아를 받는 미션으로(결제 유도 없음).
+            onGoMissions = navController::navigateToMissions,
             // [부화대에 올리기] 뒤에는 부화장 탭으로 간다 → 방금 올린 알을 바로 두드릴 수 있다.
             onGoHatchery = { navController.navigateToTopLevel(TopLevelDestination.HATCHERY) },
             focusRequest = { shopFocusRequest.value },

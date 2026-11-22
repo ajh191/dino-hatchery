@@ -78,7 +78,7 @@ class SyncManager @Inject constructor(
     private val localChanges: LocalChangeSource,
     private val clock: Clock,
     @param:ApplicationScope private val scope: CoroutineScope,
-) {
+) : CloudSaveRequester {
     private val mutex = Mutex()
 
     /** 아이가 기록을 고르기를 기다리는 로그인. [mutex] 안에서만 읽고 쓴다. */
@@ -108,6 +108,14 @@ class SyncManager @Inject constructor(
 
     /** 앱 전체가 화면에서 사라졌다(ProcessLifecycle ON_STOP). 탭 진행까지 담아 올린다. */
     fun onAppStopped() {
+        scope.launch { recordPlayedAndUpload() }
+    }
+
+    /**
+     * FN-SHOP-004: 유료 다이아를 받은 직후 디바운스(5초)를 기다리지 않고 바로 올린다. 서버 확인은 기다리지 않는다
+     * (오프라인이면 Firestore 가 쌓아 두었다가 올린다). 게스트면 아무것도 하지 않는다.
+     */
+    override fun requestSave() {
         scope.launch { recordPlayedAndUpload() }
     }
 

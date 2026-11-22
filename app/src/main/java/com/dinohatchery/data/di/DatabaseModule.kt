@@ -13,6 +13,7 @@ import com.dinohatchery.data.local.db.dao.IncubatorDao
 import com.dinohatchery.data.local.db.dao.ItemInventoryDao
 import com.dinohatchery.data.local.db.dao.MiniGameRecordDao
 import com.dinohatchery.data.local.db.dao.OwnedDinosaurDao
+import com.dinohatchery.data.local.db.dao.PurchaseDao
 import com.dinohatchery.data.local.db.dao.SaveSnapshotDao
 import com.dinohatchery.data.local.db.dao.WalletDao
 import dagger.Module
@@ -62,6 +63,9 @@ object DatabaseModule {
 
     @Provides
     fun provideMilestoneDao(db: DinoDatabase): MilestoneDao = db.milestoneDao()
+
+    @Provides
+    fun providePurchaseDao(db: DinoDatabase): PurchaseDao = db.purchaseDao()
 
     @Provides
     fun provideSaveSnapshotDao(db: DinoDatabase): SaveSnapshotDao = db.saveSnapshotDao()

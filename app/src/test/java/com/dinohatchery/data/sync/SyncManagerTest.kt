@@ -38,7 +38,7 @@ class SyncManagerTest {
     /** 게스트로 공룡 3마리(처음 받은 벨로키랍토르 + 2마리)를 모으고 골드를 번 기기 기록. */
     private fun playedSave() = newUserSnapshot(clock.now)
         .withDinosaurs("eoraptor", "koreanosaurus")
-        .copy(wallet = WalletSnapshot(gold = 1_850, diamond = 50))
+        .copy(wallet = WalletSnapshot(gold = 1_850, freeDiamond = 50))
 
     private fun TestScope.newSync(store: SaveSnapshotStore, auth: FakeAuthRepository) =
         SyncManager(store, cloud, auth, changes, clock, backgroundScope)
@@ -182,7 +182,7 @@ class SyncManagerTest {
     @Test
     fun `둘 다 진행 기록이 있으면 묻고 계정 기록을 고르면 내려받는다`() = runTest {
         val cloudSave = newUserSnapshot(clock.now - 86_400_000L).withDinosaurs("tyrannosaurus")
-            .copy(wallet = WalletSnapshot(gold = 9_000, diamond = 80))
+            .copy(wallet = WalletSnapshot(gold = 9_000, freeDiamond = 80))
         cloud.documents[user.uid] = cloudSave
         val auth = FakeAuthRepository(AccountState(mode = AccountMode.GUEST, startScreenDone = true, lastPlayedAt = clock.now - 60_000))
             .apply { firebaseUid = user.uid }

@@ -2,6 +2,12 @@ package com.dinohatchery.data.di
 
 import com.dinohatchery.data.auth.AuthRepository
 import com.dinohatchery.data.auth.FirebaseAuthRepository
+import com.dinohatchery.data.billing.LocalPurchaseVerifier
+import com.dinohatchery.data.billing.PurchaseVerifier
+import com.dinohatchery.data.repository.PurchaseRepository
+import com.dinohatchery.data.repository.RoomPurchaseRepository
+import com.dinohatchery.data.sync.CloudSaveRequester
+import com.dinohatchery.data.sync.SyncManager
 import com.dinohatchery.data.local.db.RoomTransactionRunner
 import com.dinohatchery.data.local.seed.InitialSeedStore
 import com.dinohatchery.data.local.seed.RoomInitialSeedStore
@@ -118,6 +124,17 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindCloudSaveDataSource(impl: FirestoreSaveDataSource): CloudSaveDataSource
+
+    /** FN-SHOP-004. BillingRepository 는 빌드 종류마다 다르다(src/debug·src/release 의 BillingBindingModule). */
+    @Binds
+    abstract fun bindPurchaseRepository(impl: RoomPurchaseRepository): PurchaseRepository
+
+    /** 결정(D-238): 지금은 앱 안 검증. 서버 검증으로 바꿀 때 이 줄만 바꾼다. */
+    @Binds
+    abstract fun bindPurchaseVerifier(impl: LocalPurchaseVerifier): PurchaseVerifier
+
+    @Binds
+    abstract fun bindCloudSaveRequester(impl: SyncManager): CloudSaveRequester
 
     @Binds
     abstract fun bindLocalChangeSource(impl: RoomLocalChangeSource): LocalChangeSource

@@ -1,8 +1,18 @@
 package com.dinohatchery.feature.shop.component
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -20,6 +30,7 @@ import com.dinohatchery.core.designsystem.iconRes
 import com.dinohatchery.core.designsystem.objectLabelRes
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
+import com.dinohatchery.domain.model.DiamondOffer
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
@@ -31,6 +42,8 @@ import com.dinohatchery.feature.shop.ShopDialog
  * 상점 팝업 하나를 그린다. 바깥 터치·뒤로 가기는 [onDismiss](닫기)와 같다.
  *
  * @param itemCount 가속 아이템 보유 수(구매 완료 팝업의 "이제 N개 있어요"). 모르면 null.
+ * @param onGoMissions 다이아 부족 팝업의 [미션 보러 가기](무료 수급처 안내, FN-SHOP-004 — 결제 버튼은 넣지 않는다).
+ * @param isGuest 게스트면 유료 다이아 구매 확인에 "앱을 지우면 다이아가 사라질 수 있어요" 한 줄.
  */
 @Composable
 fun ShopDialogHost(
@@ -43,6 +56,8 @@ fun ShopDialogHost(
     itemCount: (ItemType) -> Int?,
     onGoMiniGame: () -> Unit,
     onDismiss: () -> Unit,
+    onGoMissions: () -> Unit = {},
+    isGuest: Boolean = true,
 ) {
     when (dialog) {
         is ShopDialog.ConfirmItemPurchase -> {
@@ -90,8 +105,11 @@ fun ShopDialogHost(
                 title = t.title,
                 message = t.message,
                 iconRes = dialog.price.currency.iconRes(),
-                confirmText = stringResource(R.string.action_go_minigame),
-                onConfirm = onGoMiniGame,
+                // 결정(D-240): 다이아가 모자라면 무료로 다이아를 받는 미션으로, 골드면 미니게임으로. 결제 버튼은 넣지 않는다.
+                confirmText = stringResource(
+                    if (dialog.price.currency == Currency.DIAMOND) R.string.action_go_missions else R.string.action_go_minigame,
+                ),
+                onConfirm = if (dialog.price.currency == Currency.DIAMOND) onGoMissions else onGoMiniGame,
                 dismissText = stringResource(R.string.action_later),
                 onDismissRequest = onDismiss,
             )
@@ -110,6 +128,55 @@ fun ShopDialogHost(
             )
         }
 
+        is ShopDialog.ConfirmDiamondPurchase -> DinoPopup(
+            title = stringResource(R.string.shop_diamond_confirm_title),
+            message = listOfNotNull(
+                stringResource(R.string.shop_diamond_confirm_message),
+                if (isGuest) stringResource(R.string.shop_diamond_confirm_guest) else null,
+            ).joinToString(separator = PARAGRAPH_BREAK),
+            confirmText = stringResource(R.string.action_buy_with_parent),
+            onConfirm = onConfirmPurchase,
+            dismissText = stringResource(R.string.action_not_buy),
+            onDismissRequest = onDismiss,
+            content = { DiamondOfferBig(dialog.offer) },
+        )
+
+        is ShopDialog.DiamondPurchased -> DinoPopup(
+            title = stringResource(R.string.shop_diamond_purchased_title, formatAmount(dialog.diamonds)),
+            message = stringResource(
+                if (dialog.recovered) R.string.shop_diamond_recovered_message else R.string.shop_diamond_purchased_message,
+            ),
+            iconRes = R.drawable.ic_diamond,
+            confirmText = stringResource(R.string.action_ok),
+            onConfirm = onDismiss,
+            onDismissRequest = onDismiss,
+        )
+
+        is ShopDialog.DiamondPending -> DinoPopup(
+            title = stringResource(R.string.shop_diamond_pending_title),
+            message = stringResource(R.string.shop_diamond_pending_message, formatAmount(dialog.diamonds)),
+            iconRes = R.drawable.ic_clock,
+            confirmText = stringResource(R.string.action_ok),
+            onConfirm = onDismiss,
+            onDismissRequest = onDismiss,
+        )
+
+        ShopDialog.DiamondCanceled -> DinoPopup(
+            title = stringResource(R.string.shop_diamond_canceled_title),
+            message = stringResource(R.string.shop_diamond_canceled_message),
+            confirmText = stringResource(R.string.action_ok),
+            onConfirm = onDismiss,
+            onDismissRequest = onDismiss,
+        )
+
+        ShopDialog.DiamondFailed -> DinoPopup(
+            title = stringResource(R.string.shop_diamond_failed_title),
+            message = stringResource(R.string.shop_diamond_failed_message),
+            confirmText = stringResource(R.string.action_ok),
+            onConfirm = onDismiss,
+            onDismissRequest = onDismiss,
+        )
+
         ShopDialog.PurchaseFailed -> DinoPopup(
             title = stringResource(R.string.shop_purchase_failed_title),
             message = stringResource(R.string.shop_purchase_failed_message),
@@ -119,6 +186,36 @@ fun ShopDialogHost(
         )
     }
 }
+
+/** 구매 확인 팝업 가운데: 다이아 수와 가격을 크게(명세 FN-SHOP-004). */
+@Composable
+private fun DiamondOfferBig(offer: DiamondOffer) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_diamond),
+                contentDescription = null,
+                tint = Color.Unspecified,
+                modifier = Modifier.size(DiamondIcon),
+            )
+            Text(
+                text = stringResource(R.string.shop_diamond_offer, formatAmount(offer.diamonds)),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        }
+        Text(
+            text = stringResource(R.string.shop_diamond_confirm_price, offer.formattedPrice),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+private val DiamondIcon = 40.dp
+
+/** 팝업 안내 문장 사이 빈 줄. */
+private const val PARAGRAPH_BREAK = "\n\n"
 
 private data class PopupTexts(val title: String, val message: String, val confirm: String = "")
 

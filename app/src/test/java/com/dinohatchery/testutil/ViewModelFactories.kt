@@ -214,3 +214,38 @@ fun newSettleRunnerGame(data: FakeGameData, gameEventBus: GameEventBus = GameEve
         gameEventBus = gameEventBus,
         clock = data.clock,
     )
+
+// ─── FN-SHOP-004 유료 다이아 ───
+
+/** 업로드 요청 횟수만 센다. */
+class FakeCloudSaveRequester : com.dinohatchery.data.sync.CloudSaveRequester {
+    var requests = 0
+        private set
+
+    override fun requestSave() {
+        requests++
+    }
+}
+
+fun newProcessPurchases(
+    data: FakeGameData,
+    billing: com.dinohatchery.data.billing.BillingRepository,
+    cloudSave: com.dinohatchery.data.sync.CloudSaveRequester = FakeCloudSaveRequester(),
+    verifier: com.dinohatchery.data.billing.PurchaseVerifier =
+        com.dinohatchery.data.billing.LocalPurchaseVerifier(com.dinohatchery.data.billing.PlayLicenseKey("")),
+): com.dinohatchery.domain.usecase.ProcessPurchasesUseCase = com.dinohatchery.domain.usecase.ProcessPurchasesUseCase(
+    transactionRunner = data.transactionRunner,
+    purchaseRepository = data.purchaseRepository,
+    walletRepository = data.walletRepository,
+    verifier = verifier,
+    billing = billing,
+    cloudSave = cloudSave,
+    clock = data.clock,
+)
+
+fun newPaidDiamondCoordinator(
+    data: FakeGameData,
+    billing: com.dinohatchery.data.billing.BillingRepository,
+    cloudSave: com.dinohatchery.data.sync.CloudSaveRequester = FakeCloudSaveRequester(),
+): com.dinohatchery.domain.billing.PaidDiamondCoordinator =
+    com.dinohatchery.domain.billing.PaidDiamondCoordinator(billing, newProcessPurchases(data, billing, cloudSave))

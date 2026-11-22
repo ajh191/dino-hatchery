@@ -45,7 +45,7 @@ class ShopScreenTest {
 
     private val events = mutableListOf<ShopUiEvent>()
     private var goMiniGameCount = 0
-    private var uiState by mutableStateOf(ShopUiState(wallet = Wallet(gold = 1_000, diamond = 50)))
+    private var uiState by mutableStateOf(ShopUiState(wallet = Wallet(gold = 1_000, freeDiamond = 50)))
 
     private fun setContent() {
         composeRule.setContent {

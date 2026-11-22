@@ -114,7 +114,7 @@ class InitialDataSeederTest {
         val seeded = newSeeder().seedIfNeeded()
 
         assertTrue(seeded)
-        assertEquals(Wallet(gold = 1_000, diamond = 50), db.wallet)
+        assertEquals(Wallet(gold = 1_000, freeDiamond = 50), db.wallet)
         assertEquals(listOf("velociraptor"), db.ownedSpecies)
         assertEquals(EggGrade.COMMON, db.incubatorEgg)
         assertEquals(GameConfig.Egg.REQUIRED_TAPS_COMMON, db.incubatorTotalTaps)

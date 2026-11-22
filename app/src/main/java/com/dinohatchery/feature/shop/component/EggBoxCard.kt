@@ -42,6 +42,7 @@ import com.dinohatchery.core.designsystem.component.EggImage
 import com.dinohatchery.core.designsystem.component.GradeBadge
 import com.dinohatchery.core.designsystem.eggLabelRes
 import com.dinohatchery.core.designsystem.formatAmount
+import com.dinohatchery.core.designsystem.formatPercent
 import com.dinohatchery.core.designsystem.iconRes
 import com.dinohatchery.core.designsystem.labelRes
 import com.dinohatchery.domain.model.Currency
@@ -59,11 +60,13 @@ fun priceButtonTag(grade: EggGrade, currency: Currency): String = "price_${grade
  * 대신 연한 색으로 그려서 지금 살 수 있는 것과 구분한다.
  *
  * @param speciesCount 이 알에서 나올 수 있는 공룡 수. 카탈로그를 읽기 전이면 null(문구를 숨긴다).
+ * @param chancePercentEach 공룡 한 마리마다 나올 확률(%). 카드에도 바로 보여 준다(명세 9절 확률 공개, 공룡별 목록은 [나올 수 있는 공룡 보기]).
  */
 @Composable
 fun EggBoxCard(
     box: EggBoxUi,
     speciesCount: Int?,
+    chancePercentEach: Double? = null,
     canAfford: (CurrencyAmount) -> Boolean,
     onBuy: (Currency) -> Unit,
     onViewOdds: () -> Unit,
@@ -115,11 +118,20 @@ fun EggBoxCard(
                     )
                     if (speciesCount != null) {
                         Text(
-                            text = stringResource(
-                                R.string.shop_egg_pool,
-                                stringResource(box.grade.labelRes()),
-                                formatAmount(speciesCount.toLong()),
-                            ),
+                            text = if (chancePercentEach != null) {
+                                stringResource(
+                                    R.string.shop_egg_pool_chance,
+                                    stringResource(box.grade.labelRes()),
+                                    formatAmount(speciesCount.toLong()),
+                                    formatPercent(chancePercentEach),
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.shop_egg_pool,
+                                    stringResource(box.grade.labelRes()),
+                                    formatAmount(speciesCount.toLong()),
+                                )
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

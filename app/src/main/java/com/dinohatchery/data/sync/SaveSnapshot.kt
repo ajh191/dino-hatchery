@@ -5,6 +5,9 @@ import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.MissionType
+import com.dinohatchery.domain.model.PurchaseRecordState
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -26,6 +29,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * - 모르는 키는 무시하고 읽는다(새 버전이 필드를 더해도 이전 앱이 깨지지 않음). 더 새 [schemaVersion] 은 읽지 않는다.
  * - 버전 2(D-235): 13절 다이아 수급 기록(퀴즈 답·일일 미션·보너스·러닝 기록 달성)을 더했다. 버전 1 은 빈 목록으로 읽는다.
  *   이전 앱이 2 를 읽고 다시 올려 새 기록을 지우지 않도록 버전을 올렸다(이전 앱은 2 를 "새 형식" 으로 거절한다).
+ * - 버전 3(D-239): 지갑 다이아를 무료(freeDiamond)·유료(paidDiamond)로 나누고 유료 다이아 구매 기록(purchases)을 더했다.
+ *   버전 1·2 의 wallet.diamond 는 freeDiamond 로 읽는다(그때까지의 다이아는 모두 무료) → 합계가 그대로다.
  */
 @Serializable
 data class SaveSnapshot(
@@ -44,6 +49,7 @@ data class SaveSnapshot(
     val dailyMissions: List<DailyMissionSnapshot> = emptyList(),
     val dailyBonuses: List<DailyBonusSnapshot> = emptyList(),
     val milestones: List<MilestoneSnapshot> = emptyList(),
+    val purchases: List<PurchaseSnapshot> = emptyList(),
 ) {
     fun toJson(): String = json.encodeToString(serializer(), this)
 
@@ -51,7 +57,7 @@ data class SaveSnapshot(
     fun toJsonElement(): JsonElement = json.encodeToJsonElement(serializer(), this)
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 2
+        const val CURRENT_SCHEMA_VERSION = 3
 
         private val json = Json {
             ignoreUnknownKeys = true
@@ -73,8 +79,14 @@ data class SaveSnapshot(
     }
 }
 
+/** 버전 1·2 는 "diamond" 한 칸이었다 → freeDiamond 로 읽는다(D-239). */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class WalletSnapshot(val gold: Long, val diamond: Long)
+data class WalletSnapshot(
+    val gold: Long,
+    @JsonNames("diamond") val freeDiamond: Long,
+    val paidDiamond: Long = 0,
+)
 
 @Serializable
 data class ItemSnapshot(val type: ItemType, val count: Int)
@@ -146,3 +158,13 @@ data class DailyBonusSnapshot(val dateKey: String, val claimed: Boolean)
 /** FN-ECON-003 러닝 기록 달성 단계. */
 @Serializable
 data class MilestoneSnapshot(val milestoneId: String, val achievedAt: Long, val claimed: Boolean)
+
+/** FN-SHOP-004 유료 다이아 구매 기록(purchaseToken 하나당 한 번만 지급). */
+@Serializable
+data class PurchaseSnapshot(
+    val purchaseToken: String,
+    val productId: String,
+    val diamonds: Long,
+    val purchasedAt: Long,
+    val state: PurchaseRecordState,
+)

@@ -16,7 +16,7 @@ class SaveMergeRulesTest {
 
     private val now = 1_700_000_000_000L
     private val fresh = newUserSnapshot(now)
-    private val played = fresh.withDinosaurs("triceratops", "koreanosaurus").copy(wallet = WalletSnapshot(gold = 2_500, diamond = 50))
+    private val played = fresh.withDinosaurs("triceratops", "koreanosaurus").copy(wallet = WalletSnapshot(gold = 2_500, freeDiamond = 50))
 
     // ─── 초기 상태(거의 플레이 안 함) 판단 ───
 
@@ -28,7 +28,7 @@ class SaveMergeRulesTest {
     @Test
     fun `처음 받은 재화로 알을 사고 튜토리얼 알을 두드리기만 했으면 아직 초기 상태다`() {
         val shoppedOnly = fresh.copy(
-            wallet = WalletSnapshot(gold = GameConfig.NewUser.GOLD - 500, diamond = GameConfig.NewUser.DIAMOND),
+            wallet = WalletSnapshot(gold = GameConfig.NewUser.GOLD - 500, freeDiamond = GameConfig.NewUser.DIAMOND),
             eggs = fresh.eggs + EggSnapshot(eggId = 3, grade = EggGrade.COMMON, colorVariant = 1, source = EggSource.SHOP, acquiredAt = now),
             incubator = fresh.incubator.copy(remainingTaps = 40),
         )

@@ -20,6 +20,16 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // FN-SHOP-004: Play Console 의 라이선스 키(Base64 RSA 공개 키)로 구매 서명을 확인한다(docs/BILLING_SETUP.md).
+        // 결정(D-238): 키는 저장소에 넣지 않고 local.properties 의 play.licenseKey 에서 읽는다. 없으면 빈 값 = 서명 검사 생략.
+        val licenseKey = rootProject.file("local.properties").takeIf { it.exists() }
+            ?.readLines()
+            ?.firstOrNull { it.startsWith("play.licenseKey=") }
+            ?.substringAfter("=")
+            ?.trim()
+            .orEmpty()
+        buildConfigField("String", "PLAY_LICENSE_KEY", "\"$licenseKey\"")
     }
 
     buildTypes {
@@ -36,6 +46,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     sourceSets {
         // Room 마이그레이션 연결 테스트(MigrationTestHelper)가 app/schemas 의 스키마 JSON 을 읽는다.
@@ -97,6 +108,9 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
+
+    // FN-SHOP-004 유료 다이아: Google Play 결제만 쓴다(명세 9절).
+    implementation(libs.android.billing.ktx)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -12,4 +12,10 @@
     <string name="debug_sim_hint">30종이 같은 장애물 순서·같은 시드로 자동 플레이해요. 평균 거리·평균 골드를 표로 보여 줘요(수십 초 걸려요).</string>
     <string name="debug_sim_run">시뮬레이터 돌리기</string>
     <string name="debug_sim_running">돌리는 중…</string>
+    <string name="debug_billing_section">결제 시험 (FN-SHOP-004)</string>
+    <string name="debug_billing_hint">켜면 진짜 Google Play 대신 가짜 결제를 써요(돈이 나가지 않아요). 가짜 구매는 앱을 끄면 사라져요.</string>
+    <string name="debug_billing_use_fake">가짜 결제 쓰기</string>
+    <string name="debug_billing_mode">다음 결제 결과: %1$s</string>
+    <string name="debug_billing_complete_pending">보류 결제를 완료로 바꾸기</string>
+    <string name="debug_billing_unnotified">지급 전에 꺼진 구매 만들고 복구하기</string>
 </resources>

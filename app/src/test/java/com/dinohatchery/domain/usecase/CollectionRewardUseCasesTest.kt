@@ -28,7 +28,7 @@ class CollectionRewardUseCasesTest {
         data.own(*triassic.take(3).toTypedArray())
 
         assertEquals(ClaimCollectionResult.NotReady, claim("triassic_explorer"))
-        assertEquals(Wallet(gold = 1_000, diamond = 50), data.walletState.value)
+        assertEquals(Wallet(gold = 1_000, freeDiamond = 50), data.walletState.value)
         assertTrue(data.collectionClaimsState.value.isEmpty())
     }
 
@@ -37,7 +37,7 @@ class CollectionRewardUseCasesTest {
         data.own(*triassic)
 
         assertEquals(ClaimCollectionResult.Claimed(Reward.Diamond(30)), claim("triassic_explorer"))
-        assertEquals(Wallet(gold = 1_000, diamond = 80), data.walletState.value)
+        assertEquals(Wallet(gold = 1_000, freeDiamond = 80), data.walletState.value)
         assertEquals(mapOf("triassic_explorer" to data.clock.nowMillis()), data.collectionClaimsState.value)
     }
 
