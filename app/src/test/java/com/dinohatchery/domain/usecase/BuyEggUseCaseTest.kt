@@ -38,7 +38,7 @@ class BuyEggUseCaseTest {
         val result = buyEgg(colorIndex = 2)(EggGrade.COMMON, Currency.GOLD) as BuyEggResult.Purchased
 
         assertEquals(CurrencyAmount(Currency.GOLD, 500), result.price)
-        assertEquals(Wallet(gold = 500, freeDiamond = 50), data.walletState.value)
+        assertEquals(Wallet(gold = 500, diamond = 50), data.walletState.value)
         assertEquals(EggGrade.COMMON, result.egg.grade)
         assertEquals(EggSource.SHOP, result.egg.source)
         assertEquals(2, result.egg.colorVariant)
@@ -51,31 +51,31 @@ class BuyEggUseCaseTest {
 
     @Test
     fun `희귀 알은 골드나 다이아 중 고른 재화로만 낸다`() = runTest {
-        data.walletState.value = Wallet(gold = 3_000, freeDiamond = 30)
+        data.walletState.value = Wallet(gold = 3_000, diamond = 30)
 
         buyEgg()(EggGrade.RARE, Currency.DIAMOND) as BuyEggResult.Purchased
-        assertEquals(Wallet(gold = 3_000, freeDiamond = 0), data.walletState.value)
+        assertEquals(Wallet(gold = 3_000, diamond = 0), data.walletState.value)
 
         buyEgg()(EggGrade.RARE, Currency.GOLD) as BuyEggResult.Purchased
-        assertEquals(Wallet(gold = 0, freeDiamond = 0), data.walletState.value)
+        assertEquals(Wallet(gold = 0, diamond = 0), data.walletState.value)
     }
 
     @Test
     fun `전설 알은 다이아 200개`() = runTest {
-        data.walletState.value = Wallet(gold = 0, freeDiamond = 250)
+        data.walletState.value = Wallet(gold = 0, diamond = 250)
 
         val result = buyEgg()(EggGrade.LEGENDARY, Currency.DIAMOND) as BuyEggResult.Purchased
 
         assertEquals(EggGrade.LEGENDARY, result.egg.grade)
-        assertEquals(Wallet(gold = 0, freeDiamond = 50), data.walletState.value)
+        assertEquals(Wallet(gold = 0, diamond = 50), data.walletState.value)
     }
 
     @Test
     fun `잔액이 가격과 딱 같으면 살 수 있고 0이 된다`() = runTest {
-        data.walletState.value = Wallet(gold = 500, freeDiamond = 0)
+        data.walletState.value = Wallet(gold = 500, diamond = 0)
 
         assertTrue(buyEgg()(EggGrade.COMMON, Currency.GOLD) is BuyEggResult.Purchased)
-        assertEquals(Wallet(gold = 0, freeDiamond = 0), data.walletState.value)
+        assertEquals(Wallet(gold = 0, diamond = 0), data.walletState.value)
     }
 
     @Test
@@ -87,7 +87,7 @@ class BuyEggUseCaseTest {
 
         assertEquals(BuyEggResult.NotEnough(CurrencyAmount(Currency.GOLD, 3_000), shortfall = 2_000), gold)
         assertEquals(BuyEggResult.NotEnough(CurrencyAmount(Currency.DIAMOND, 200), shortfall = 150), diamond)
-        assertEquals(Wallet(gold = 1_000, freeDiamond = 50), data.walletState.value)
+        assertEquals(Wallet(gold = 1_000, diamond = 50), data.walletState.value)
         assertEquals(eggsBefore, data.eggsState.value)
     }
 
@@ -111,18 +111,18 @@ class BuyEggUseCaseTest {
         val error = runCatching { buyEgg()(EggGrade.COMMON, Currency.GOLD) }.exceptionOrNull()
 
         assertTrue(error is IllegalStateException)
-        assertEquals(Wallet(gold = 1_000, freeDiamond = 50), data.walletState.value)
+        assertEquals(Wallet(gold = 1_000, diamond = 50), data.walletState.value)
         assertEquals(eggsBefore, data.eggsState.value)
     }
 
     @Test
     fun `팔지 않는 재화로는 살 수 없다`() = runTest {
-        data.walletState.value = Wallet(gold = 1_000_000, freeDiamond = 0)
+        data.walletState.value = Wallet(gold = 1_000_000, diamond = 0)
 
         val error = runCatching { buyEgg()(EggGrade.LEGENDARY, Currency.GOLD) }.exceptionOrNull()
 
         assertTrue(error is IllegalArgumentException)
-        assertEquals(Wallet(gold = 1_000_000, freeDiamond = 0), data.walletState.value)
+        assertEquals(Wallet(gold = 1_000_000, diamond = 0), data.walletState.value)
     }
 
     @Test

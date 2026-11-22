@@ -13,9 +13,9 @@ import com.dinohatchery.domain.model.Wallet
 
 /** Room Entity ↔ 도메인 모델 변환. 도메인 계층이 Room 을 모르게 하는 경계. */
 
-fun WalletEntity.toDomain(): Wallet = Wallet(gold = gold, freeDiamond = freeDiamond, paidDiamond = paidDiamond)
+fun WalletEntity.toDomain(): Wallet = Wallet(gold = gold, diamond = diamond)
 
-fun Wallet.toEntity(): WalletEntity = WalletEntity(gold = gold, freeDiamond = freeDiamond, paidDiamond = paidDiamond)
+fun Wallet.toEntity(): WalletEntity = WalletEntity(gold = gold, diamond = diamond)
 
 fun EggEntity.toDomain(): Egg = Egg(
     eggId = eggId,

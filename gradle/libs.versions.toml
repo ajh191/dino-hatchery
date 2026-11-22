@@ -25,9 +25,6 @@ googleServices = "4.6.0"
 credentials = "1.6.0"
 googleId = "1.2.1"
 
-# FN-SHOP-004 유료 다이아: Google Play 결제 라이브러리(최신 안정 버전).
-billing = "9.1.0"
-
 junit = "4.13.2"
 turbine = "1.2.1"
 androidxJunit = "1.3.0"
@@ -84,8 +81,6 @@ firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-credentials-play-services-auth = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
-# Google Play Billing (ktx = 코루틴 확장)
-android-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleId" }
 
 # Test

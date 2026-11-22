@@ -95,7 +95,7 @@ class RoomBuyEggTest {
         }.awaitAll()
 
         assertEquals(2, results.count { it is BuyEggResult.Purchased })
-        assertEquals(Wallet(gold = 0, freeDiamond = 50), wallet.get())
+        assertEquals(Wallet(gold = 0, diamond = 50), wallet.get())
         val inventory = eggs.inventoryEggs.first()
         assertEquals(inventoryBefore + 2, inventory.size)
         assertEquals(2, inventory.count { it.source == EggSource.SHOP })
@@ -115,7 +115,7 @@ class RoomBuyEggTest {
         val error = runCatching { buyEgg(failingEggs)(EggGrade.RARE, Currency.DIAMOND) }.exceptionOrNull()
 
         assertTrue(error is IllegalStateException)
-        assertEquals(Wallet(gold = 1_000, freeDiamond = 50), wallet.get())
+        assertEquals(Wallet(gold = 1_000, diamond = 50), wallet.get())
         assertEquals(inventoryBefore, eggs.inventoryEggs.first())
     }
 
@@ -123,7 +123,7 @@ class RoomBuyEggTest {
     fun purchasedEgg_appearsInInventory_notOnIncubator() = runBlocking {
         val result = buyEgg()(EggGrade.RARE, Currency.DIAMOND) as BuyEggResult.Purchased
 
-        assertEquals(Wallet(gold = 1_000, freeDiamond = 20), wallet.get())
+        assertEquals(Wallet(gold = 1_000, diamond = 20), wallet.get())
         val inventory = eggs.inventoryEggs.first()
         assertEquals(result.egg, inventory.last())
         assertTrue(db.incubatorDao().get()?.eggId != result.egg.eggId)

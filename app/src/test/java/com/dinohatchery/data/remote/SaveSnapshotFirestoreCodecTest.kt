@@ -43,14 +43,12 @@ class SaveSnapshotFirestoreCodecTest {
                 "dinosaurs", "collectionRewards", "expeditions", "miniGameRecords",
                 // 13절(D-235): 퀴즈 답·일일 미션·보너스·러닝 기록 달성.
                 "quizDays", "dailyMissions", "dailyBonuses", "milestones",
-                // FN-SHOP-004(D-239): 유료 다이아 구매 기록.
-                "purchases",
             ),
             fields.keys,
         )
         assertEquals(SaveSnapshot.CURRENT_SCHEMA_VERSION.toLong(), fields["schemaVersion"])
         assertEquals(snapshot.updatedAt, fields["updatedAt"])
-        assertEquals(mapOf("gold" to 1_000L, "freeDiamond" to 50L, "paidDiamond" to 0L), fields["wallet"])
+        assertEquals(mapOf("gold" to 1_000L, "diamond" to 50L), fields["wallet"])
         // 비어 있는 값은 null 로 남는다(Firestore null).
         val rewards = fields["collectionRewards"] as List<*>
         assertTrue((rewards[1] as Map<*, *>).containsKey("claimedAt"))

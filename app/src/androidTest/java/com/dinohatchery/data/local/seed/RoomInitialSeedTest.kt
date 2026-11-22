@@ -87,7 +87,7 @@ class RoomInitialSeedTest {
         assertEquals(1, db.ownedDinosaurDao().count())
         assertEquals(2, db.eggDao().count())
 
-        assertEquals(Wallet(gold = 1_000, freeDiamond = 50), RoomWalletRepository(db.walletDao()).wallet.first())
+        assertEquals(Wallet(gold = 1_000, diamond = 50), RoomWalletRepository(db.walletDao()).wallet.first())
         assertEquals(1, RoomOwnedDinosaurRepository(db.ownedDinosaurDao()).ownedDinosaurs.first().single().count)
         assertEquals(
             mapOf(ItemType.AUTO_HAMMER to 0, ItemType.POTION to 1, ItemType.HATCH_HAMMER to 0),
@@ -114,7 +114,7 @@ class RoomInitialSeedTest {
         assertFalse(wallet.spend(CurrencyAmount(Currency.GOLD, 1_001)))
         assertTrue(wallet.spend(CurrencyAmount(Currency.GOLD, 1_000)))
         assertFalse(wallet.spend(CurrencyAmount(Currency.GOLD, 1)))
-        assertEquals(Wallet(gold = 0, freeDiamond = 50), wallet.wallet.first())
+        assertEquals(Wallet(gold = 0, diamond = 50), wallet.wallet.first())
     }
 
     private companion object {

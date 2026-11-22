@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.update
 /** 명세 6절 신규 유저 초기 상태와 같은 사본(골드 1,000 / 다이아 50 / 벨로키랍토르 / 알 2개 / 물약 1개). */
 fun newUserSnapshot(now: Long): SaveSnapshot = SaveSnapshot(
     updatedAt = now,
-    wallet = WalletSnapshot(gold = GameConfig.NewUser.GOLD, freeDiamond = GameConfig.NewUser.DIAMOND),
+    wallet = WalletSnapshot(gold = GameConfig.NewUser.GOLD, diamond = GameConfig.NewUser.DIAMOND),
     items = ItemType.entries.map { ItemSnapshot(it, GameConfig.NewUser.ITEMS[it] ?: 0) },
     eggs = listOf(
         EggSnapshot(eggId = 1, grade = EggGrade.COMMON, colorVariant = 0, source = EggSource.START, acquiredAt = now),

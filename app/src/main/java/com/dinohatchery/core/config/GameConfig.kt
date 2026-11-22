@@ -6,7 +6,6 @@ import com.dinohatchery.domain.model.CollectionRewardDef
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.Diet
-import com.dinohatchery.domain.model.DiamondProduct
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.MissionType
@@ -721,23 +720,6 @@ object GameConfig {
             RunMilestone(id = "run_1000", distanceMeters = 1_000, diamonds = 20),
             RunMilestone(id = "run_2000", distanceMeters = 2_000, diamonds = 30),
         )
-    }
-
-    /**
-     * [FN-SHOP-004] 유료 다이아 상품(소모성). 가격은 Play Console 에서 정하고 화면에는 Play 가 준 가격 글자만 보여 준다.
-     * 상품 ID 는 Play Console 에 등록한 것과 같아야 한다(docs/BILLING_SETUP.md). 한 번 판매한 ID 는 바꾸지 않는다.
-     */
-    object PaidDiamond {
-        val PRODUCTS: List<DiamondProduct> = listOf(
-            DiamondProduct(productId = "dia_small", diamonds = 60),
-            DiamondProduct(productId = "dia_medium", diamonds = 330),
-            DiamondProduct(productId = "dia_large", diamonds = 700),
-        )
-
-        fun product(productId: String): DiamondProduct? = PRODUCTS.firstOrNull { it.productId == productId }
-
-        /** 결정(D-238): Play 결제 서비스에 붙거나 응답을 기다리는 최대 시간. 넘으면 "지금은 살 수 없어요". */
-        const val BILLING_TIMEOUT_MILLIS = 15_000L
     }
 
     /** [FN-SYS-001] 저장. 탭은 메모리에서 세고 디바운스 후 DB 반영. */

@@ -5,12 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.sound.SoundManager
-import com.dinohatchery.data.auth.AuthRepository
 import com.dinohatchery.data.repository.IncubatorRepository
-import com.dinohatchery.data.repository.PurchaseRepository
-import com.dinohatchery.domain.billing.PaidDiamondCoordinator
-import com.dinohatchery.domain.billing.PaidDiamondEvent
-import com.dinohatchery.domain.usecase.LoadDiamondOffersUseCase
 import com.dinohatchery.data.repository.ItemRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
 import com.dinohatchery.data.repository.WalletRepository
@@ -50,10 +45,6 @@ import javax.inject.Inject
  * 가속 아이템 (4.1.2): 가격 버튼 → 구매 확인 팝업 → [BuyItemUseCase] → 구매 완료 팝업 → [부화장에 가기].
  *
  * 화면에서 본 잔액은 안내용일 뿐이고, 실제로 살 수 있는지는 트랜잭션 안의 조건부 차감이 정한다.
- *
- * 유료 다이아 (4.1.3, FN-SHOP-004): 가격 버튼 → 구매 확인 팝업 → [PaidDiamondCoordinator.purchase](Google Play 결제 화면)
- * → 결제 결과는 앱 스코프의 코디네이터가 처리(지급·소비)하고 [PaidDiamondEvent] 로 알려 준다 → 완료·보류·취소·실패 팝업.
- * 상점을 열 때마다 못 받은 구매를 한 번 복구한다.
  */
 @HiltViewModel
 class ShopViewModel @Inject constructor(
@@ -66,17 +57,12 @@ class ShopViewModel @Inject constructor(
     private val buyItem: BuyItemUseCase,
     private val placeEgg: PlaceEggUseCase,
     private val soundManager: SoundManager,
-    purchaseRepository: PurchaseRepository,
-    authRepository: AuthRepository,
-    private val loadDiamondOffers: LoadDiamondOffersUseCase,
-    private val paidDiamonds: PaidDiamondCoordinator,
 ) : ViewModel() {
 
     private data class ScreenState(
         val oddsSheetGrade: EggGrade? = null,
         val dialog: ShopDialog? = null,
         val isBusy: Boolean = false,
-        val diamondShelf: DiamondShelf = DiamondShelf.Loading,
     )
 
     private val screen = MutableStateFlow(ScreenState())
@@ -100,20 +86,13 @@ class ShopViewModel @Inject constructor(
         odds.associate { it.grade to it.toUi(ownedIds) }
     }
 
-    /** 보류 중인 구매의 다이아 수 + 게스트인지(4.1.3). */
-    private val paidState: Flow<Pair<List<Long>, Boolean>> = combine(
-        purchaseRepository.pending.map { list -> list.map { it.diamonds } }.onStart { emit(emptyList()) },
-        authRepository.account.map { !it.isGoogle }.onStart { emit(true) },
-    ) { pending, isGuest -> pending to isGuest }
-
     val uiState: StateFlow<ShopUiState> = combine(
         wallet,
         incubatorRepository.incubator.map { it.isEmpty }.onStart { emit(false) },
         oddsUi,
         itemRepository.items.onStart { emit(emptyMap()) },
-        combine(screen, paidState) { s, paid -> s to paid },
-    ) { wallet, incubatorEmpty, odds, items, (s, paid) ->
-        val (pending, isGuest) = paid
+        screen,
+    ) { wallet, incubatorEmpty, odds, items, s ->
         ShopUiState(
             wallet = wallet,
             odds = odds,
@@ -122,9 +101,6 @@ class ShopViewModel @Inject constructor(
             isBusy = s.isBusy,
             isIncubatorEmpty = incubatorEmpty,
             items = items,
-            diamondShelf = s.diamondShelf,
-            pendingDiamonds = pending,
-            isGuest = isGuest,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -137,48 +113,6 @@ class ShopViewModel @Inject constructor(
             // 카탈로그(앱 내장 파일) 오류면 확률 목록만 비워 두고 구매는 그대로 할 수 있다.
             hatchOdds.value = runCatching { getHatchOdds() }.getOrDefault(emptyList())
         }
-        loadOffers()
-        // 결제 직후 앱이 꺼졌거나 보류였던 구매가 끝났으면 여기서 받는다(앱 시작 때도 한 번 돈다).
-        viewModelScope.launch { runCatching { paidDiamonds.recover() } }
-        viewModelScope.launch { paidDiamonds.events.collect(::onPaidDiamondEvent) }
-    }
-
-    private fun loadOffers() {
-        screen.update { it.copy(diamondShelf = DiamondShelf.Loading) }
-        viewModelScope.launch {
-            val offers = runCatching { loadDiamondOffers() }.getOrNull()
-            val shelf = if (offers.isNullOrEmpty()) DiamondShelf.Unavailable else DiamondShelf.Ready(offers)
-            screen.update { it.copy(diamondShelf = shelf) }
-        }
-    }
-
-    private fun onBuyDiamondClicked(productId: String) {
-        val s = screen.value
-        if (s.isBusy || s.dialog != null) return
-        val offer = (s.diamondShelf as? DiamondShelf.Ready)?.offers?.firstOrNull { it.productId == productId } ?: return
-        screen.update { it.copy(dialog = ShopDialog.ConfirmDiamondPurchase(offer)) }
-    }
-
-    /** 확인 팝업을 닫고 Google Play 결제 화면을 띄운다. 결과는 [onPaidDiamondEvent] 로 온다. */
-    private fun onConfirmDiamondPurchase(confirm: ShopDialog.ConfirmDiamondPurchase) {
-        screen.update { it.copy(isBusy = true, dialog = null) }
-        viewModelScope.launch {
-            runCatching { paidDiamonds.purchase(confirm.offer.productId) }
-            screen.update { it.copy(isBusy = false) }
-        }
-    }
-
-    private fun onPaidDiamondEvent(event: PaidDiamondEvent) {
-        val dialog = when (event) {
-            is PaidDiamondEvent.Granted -> {
-                soundManager.play(SoundEffect.PurchaseOk)
-                ShopDialog.DiamondPurchased(event.diamonds, event.recovered)
-            }
-            is PaidDiamondEvent.Pending -> ShopDialog.DiamondPending(event.diamonds)
-            PaidDiamondEvent.Canceled -> ShopDialog.DiamondCanceled
-            PaidDiamondEvent.Failed -> ShopDialog.DiamondFailed
-        }
-        screen.update { it.copy(dialog = dialog) }
     }
 
     fun onEvent(event: ShopUiEvent) {
@@ -191,8 +125,6 @@ class ShopViewModel @Inject constructor(
             ShopUiEvent.DismissOdds -> screen.update { it.copy(oddsSheetGrade = null) }
             is ShopUiEvent.BuyItemClicked -> onBuyItemClicked(event.type)
             ShopUiEvent.GoHatchery -> onGoHatchery()
-            is ShopUiEvent.BuyDiamondClicked -> onBuyDiamondClicked(event.productId)
-            ShopUiEvent.RetryDiamondOffers -> loadOffers()
         }
     }
 
@@ -247,11 +179,6 @@ class ShopViewModel @Inject constructor(
     private fun onConfirmPurchase() {
         val s = screen.value
         if (s.isBusy) return // "살게요" 연타 → 한 번만 산다.
-        val diamondConfirm = s.dialog as? ShopDialog.ConfirmDiamondPurchase
-        if (diamondConfirm != null) {
-            onConfirmDiamondPurchase(diamondConfirm)
-            return
-        }
         val itemConfirm = s.dialog as? ShopDialog.ConfirmItemPurchase
         if (itemConfirm != null) {
             onConfirmItemPurchase(itemConfirm)

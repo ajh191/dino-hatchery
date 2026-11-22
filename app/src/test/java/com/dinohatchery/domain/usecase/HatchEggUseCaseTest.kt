@@ -60,7 +60,7 @@ class HatchEggUseCaseTest {
         assertEquals(1, result.ownedCount)
         assertNull(result.refund)
         assertEquals(1, data.ownedCount("eoraptor"))
-        assertEquals(Wallet(gold = 1_000, freeDiamond = 50), data.walletState.value)
+        assertEquals(Wallet(gold = 1_000, diamond = 50), data.walletState.value)
     }
 
     @Test
@@ -74,7 +74,7 @@ class HatchEggUseCaseTest {
         assertEquals(2, result.ownedCount)
         assertEquals(Reward.Gold(50), result.refund)
         assertEquals(2, data.ownedCount("velociraptor"))
-        assertEquals(Wallet(gold = 1_050, freeDiamond = 50), data.walletState.value)
+        assertEquals(Wallet(gold = 1_050, diamond = 50), data.walletState.value)
     }
 
     @Test
@@ -89,7 +89,7 @@ class HatchEggUseCaseTest {
         val legendary = hatchEgg(legendaryRandom)(readyEgg(EggGrade.LEGENDARY)) as HatchResult.Hatched
         assertEquals(Reward.Diamond(20), legendary.refund)
 
-        assertEquals(Wallet(gold = 1_300, freeDiamond = 70), data.walletState.value)
+        assertEquals(Wallet(gold = 1_300, diamond = 70), data.walletState.value)
     }
 
     @Test

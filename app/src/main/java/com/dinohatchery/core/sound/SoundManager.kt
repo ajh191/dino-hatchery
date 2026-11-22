@@ -53,9 +53,6 @@ sealed class SoundEffect(val resourceName: String) {
     /** [받기] 로 미션·보너스 보상 받기 (FN-ECON-002). */
     data object RewardClaim : SoundEffect("reward_claim")
 
-    /** 유료 다이아 결제 완료 (FN-SHOP-004). */
-    data object PurchaseOk : SoundEffect("purchase_ok")
-
     /** 러닝 기록 달성 (FN-ECON-003). */
     data object Milestone : SoundEffect("jingle_milestone")
 

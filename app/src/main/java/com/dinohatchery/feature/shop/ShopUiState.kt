@@ -3,7 +3,6 @@ package com.dinohatchery.feature.shop
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
-import com.dinohatchery.domain.model.DiamondOffer
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.ItemType
@@ -85,33 +84,6 @@ sealed interface ShopDialog {
 
     /** 저장에 실패해서 사지 못했다(재화도 그대로). */
     data object PurchaseFailed : ShopDialog
-
-    // ─── 4.1.3 유료 다이아 (FN-SHOP-004) ───
-
-    /** 결제 전 확인: 다이아 수와 가격을 크게. 게스트면 "앱을 지우면 다이아가 사라질 수 있어요" 한 줄. */
-    data class ConfirmDiamondPurchase(val offer: DiamondOffer) : ShopDialog
-
-    /** 다이아를 받았다. [recovered] 면 지난번에 결제하고 못 받은 다이아를 지금 받았다. */
-    data class DiamondPurchased(val diamonds: Long, val recovered: Boolean) : ShopDialog
-
-    /** 결제를 확인하는 중(보류). 끝나면 다이아가 들어온다. */
-    data class DiamondPending(val diamonds: Long) : ShopDialog
-
-    /** 결제 화면을 닫았다. 다이아는 그대로. */
-    data object DiamondCanceled : ShopDialog
-
-    /** 결제를 할 수 없었다. 다이아는 그대로. */
-    data object DiamondFailed : ShopDialog
-}
-
-/** 4.1.3 다이아 칸의 상품 목록 상태. */
-sealed interface DiamondShelf {
-    data object Loading : DiamondShelf
-
-    /** Google Play 결제를 쓸 수 없다(Play 스토어 없음·인터넷 없음 등) → 안내 + [다시 불러오기]. */
-    data object Unavailable : DiamondShelf
-
-    data class Ready(val offers: List<DiamondOffer>) : DiamondShelf
 }
 
 /** 4.0 상점 위쪽 세그먼트. 결정(D-011): 별도 라우트가 아니라 화면 안에서 바꾼다. */
@@ -134,12 +106,6 @@ data class ShopUiState(
     val boostItems: List<BoostItemShopUi> = BoostItemShopUi.ALL,
     /** 가속 아이템 보유 수량. 불러오기 전에는 비어 있다(수량 문구를 숨긴다). */
     val items: Map<ItemType, Int> = emptyMap(),
-    /** 4.1.3 유료 다이아 상품(FN-SHOP-004). */
-    val diamondShelf: DiamondShelf = DiamondShelf.Loading,
-    /** 결제를 확인하는 중인 구매의 다이아 수(보류). 비어 있으면 안내를 숨긴다. */
-    val pendingDiamonds: List<Long> = emptyList(),
-    /** 게스트 플레이 중 → 구매 확인 팝업에 "앱을 지우면 다이아가 사라질 수 있어요". */
-    val isGuest: Boolean = true,
 ) {
     val isLoading: Boolean get() = wallet == null
 
@@ -167,12 +133,6 @@ sealed interface ShopUiEvent {
 
     /** 아이템 구매 완료 팝업의 [부화장에 가기]. */
     data object GoHatchery : ShopUiEvent
-
-    /** 4.1.3 다이아 상품의 가격 버튼 → 구매 확인 팝업(결제는 확인 뒤에). */
-    data class BuyDiamondClicked(val productId: String) : ShopUiEvent
-
-    /** 다이아 칸의 [다시 불러오기]. */
-    data object RetryDiamondOffers : ShopUiEvent
 }
 
 /** ViewModel → 화면 일회성 이동. */

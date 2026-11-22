@@ -18,16 +18,12 @@ import com.dinohatchery.data.repository.IncubatorRepository
 import com.dinohatchery.data.repository.ItemRepository
 import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
-import com.dinohatchery.data.repository.PurchaseRepository
 import com.dinohatchery.data.repository.TransactionRunner
 import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.domain.model.AddDinosaurResult
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.DailyMission
-import com.dinohatchery.domain.model.DiamondSpending
-import com.dinohatchery.domain.model.PurchaseRecord
-import com.dinohatchery.domain.model.PurchaseRecordState
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
@@ -54,7 +50,7 @@ import kotlin.random.Random
  */
 class FakeGameData(val clock: FakeClock = FakeClock()) {
 
-    val walletState = MutableStateFlow(Wallet(gold = 0, freeDiamond = 0))
+    val walletState = MutableStateFlow(Wallet(gold = 0, diamond = 0))
     val eggsState = MutableStateFlow<List<Egg>>(emptyList())
     val incubatorState = MutableStateFlow<Incubator?>(null)
     val ownedState = MutableStateFlow<List<OwnedDinosaur>>(emptyList())
@@ -87,9 +83,6 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
     /** 13절: 달성한 러닝 기록 단계 id → 달성 시각. */
     val milestonesState = MutableStateFlow<Map<String, Long>>(emptyMap())
 
-    /** FN-SHOP-004: 유료 다이아 구매 기록 (purchaseToken → 기록). */
-    val purchasesState = MutableStateFlow<Map<String, PurchaseRecord>>(emptyMap())
-
     /** 부화대 저장 횟수 (디바운스 검증용). */
     var incubatorSaveCount = 0
         private set
@@ -99,7 +92,7 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
     /** 명세 6절 신규 유저 초기 상태와 같게 채운다. 부화대 알 eggId = 1, 인벤토리 알 eggId = 2. */
     fun seedNewUser(): FakeGameData = apply {
         val now = clock.nowMillis()
-        walletState.value = Wallet(gold = GameConfig.NewUser.GOLD, freeDiamond = GameConfig.NewUser.DIAMOND)
+        walletState.value = Wallet(gold = GameConfig.NewUser.GOLD, diamond = GameConfig.NewUser.DIAMOND)
         ownedState.value = listOf(OwnedDinosaur(GameConfig.NewUser.STARTER_SPECIES_ID, count = 1, firstObtainedAt = now))
         itemsState.value = ItemType.entries.associateWith { GameConfig.NewUser.ITEMS[it] ?: 0 }
         val incubatorEgg = addEggNow(EggGrade.COMMON, EggSource.START)
@@ -146,24 +139,19 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
             walletState.value = walletState.value.let {
                 when (amount.currency) {
                     Currency.GOLD -> it.copy(gold = it.gold + amount.amount)
-                    Currency.DIAMOND -> it.copy(freeDiamond = it.freeDiamond + amount.amount)
+                    Currency.DIAMOND -> it.copy(diamond = it.diamond + amount.amount)
                 }
             }
         }
 
-        override suspend fun earnPaidDiamond(amount: Long) {
-            check(!failEarn) { "재화 지급 실패(테스트)" }
-            walletState.value = walletState.value.let { it.copy(paidDiamond = it.paidDiamond + amount) }
-        }
-
         override suspend fun spend(amount: CurrencyAmount): Boolean {
             val w = walletState.value
-            val next = when (amount.currency) {
-                Currency.GOLD -> if (w.gold >= amount.amount) w.copy(gold = w.gold - amount.amount) else null
-                // Room(WalletDao.spendDiamond)과 같은 규칙: 무료 다이아부터.
-                Currency.DIAMOND -> DiamondSpending.spend(w, amount.amount)
-            } ?: return false
-            walletState.value = next
+            val balance = if (amount.currency == Currency.GOLD) w.gold else w.diamond
+            if (balance < amount.amount) return false
+            walletState.value = when (amount.currency) {
+                Currency.GOLD -> w.copy(gold = w.gold - amount.amount)
+                Currency.DIAMOND -> w.copy(diamond = w.diamond - amount.amount)
+            }
             return true
         }
     }
@@ -362,37 +350,6 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         }
     }
 
-    /** Room(RoomPurchaseRepository)과 같은 규칙: purchaseToken 하나당 한 번만 GRANTED. */
-    val purchaseRepository = object : PurchaseRepository {
-        override val pending: Flow<List<PurchaseRecord>> =
-            purchasesState.map { all -> all.values.filter { it.state == PurchaseRecordState.PENDING } }
-
-        override suspend fun get(purchaseToken: String): PurchaseRecord? = purchasesState.value[purchaseToken]
-
-        override suspend fun recordPending(record: PurchaseRecord) {
-            if (record.purchaseToken in purchasesState.value) return
-            purchasesState.value = purchasesState.value + (record.purchaseToken to record.copy(state = PurchaseRecordState.PENDING))
-        }
-
-        override suspend fun markGranted(record: PurchaseRecord): Boolean {
-            val existing = purchasesState.value[record.purchaseToken]
-            if (existing != null && existing.state != PurchaseRecordState.PENDING) return false
-            purchasesState.value = purchasesState.value + (record.purchaseToken to record.copy(state = PurchaseRecordState.GRANTED))
-            return true
-        }
-
-        override suspend fun forgetPendingExcept(stillPending: Set<String>) {
-            purchasesState.value = purchasesState.value.filterValues { it.state != PurchaseRecordState.PENDING || it.purchaseToken in stillPending }
-        }
-
-        override suspend fun markConsumed(purchaseToken: String) {
-            val existing = purchasesState.value[purchaseToken] ?: return
-            if (existing.state == PurchaseRecordState.GRANTED) {
-                purchasesState.value = purchasesState.value + (purchaseToken to existing.copy(state = PurchaseRecordState.CONSUMED))
-            }
-        }
-    }
-
     val transactionRunner = object : TransactionRunner {
         private val lock = Mutex()
 
@@ -410,7 +367,6 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 missionsState.value,
                 bonusState.value,
                 milestonesState.value,
-                purchasesState.value,
             )
             try {
                 block()
@@ -427,7 +383,6 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 missionsState.value = snapshot.missions
                 bonusState.value = snapshot.bonus
                 milestonesState.value = snapshot.milestones
-                purchasesState.value = snapshot.purchases
                 throw e
             }
         }
@@ -446,7 +401,6 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         val missions: List<DailyMission>,
         val bonus: Map<String, Boolean>,
         val milestones: Map<String, Long>,
-        val purchases: Map<String, PurchaseRecord>,
     )
 }
 

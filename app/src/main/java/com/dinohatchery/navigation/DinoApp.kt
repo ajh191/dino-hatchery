@@ -160,6 +160,6 @@ private fun NavDestination.topLevelDestination(): TopLevelDestination? =
 @Composable
 private fun DinoAppContentPreview() {
     DinoTheme {
-        DinoAppContent(uiState = DinoAppUiState(wallet = Wallet(gold = 1_000, freeDiamond = 50)))
+        DinoAppContent(uiState = DinoAppUiState(wallet = Wallet(gold = 1_000, diamond = 50)))
     }
 }

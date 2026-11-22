@@ -27,7 +27,7 @@ import org.junit.Test
 class SaveSnapshotTest {
 
     private val rows = SaveSnapshotRows(
-        wallet = WalletEntity(gold = 12_345, freeDiamond = 67),
+        wallet = WalletEntity(gold = 12_345, diamond = 67),
         items = listOf(
             ItemInventoryEntity(ItemType.AUTO_HAMMER, 1),
             ItemInventoryEntity(ItemType.POTION, 2),
@@ -106,7 +106,7 @@ class SaveSnapshotTest {
         assertEquals(WalletSnapshot(0, 0), snapshot.wallet)
         assertEquals(IncubatorSnapshot.EMPTY, snapshot.incubator)
         val back = snapshot.toRows()
-        assertEquals(WalletEntity(gold = 0, freeDiamond = 0), back.wallet)
+        assertEquals(WalletEntity(gold = 0, diamond = 0), back.wallet)
         assertEquals(null, back.incubator?.eggId)
     }
 
@@ -116,8 +116,7 @@ class SaveSnapshotTest {
         val withExtra = json.replaceFirst("{", "{\"futureField\":123,")
         assertEquals(rows, SaveSnapshot.fromJson(withExtra).toRows())
 
-        val current = SaveSnapshot.CURRENT_SCHEMA_VERSION
-        val newer = json.replace("\"schemaVersion\":$current", "\"schemaVersion\":${current + 1}")
+        val newer = json.replace("\"schemaVersion\":4", "\"schemaVersion\":5")
         assertThrows(IllegalArgumentException::class.java) { SaveSnapshot.fromJson(newer) }
     }
 
@@ -136,7 +135,7 @@ class SaveSnapshotTest {
         val v1 = rows.copy(quizDays = emptyList(), dailyMissions = emptyList(), dailyBonuses = emptyList(), milestones = emptyList())
             .toSnapshot(updatedAt = 1)
             .toJson()
-            .replace("\"schemaVersion\":${SaveSnapshot.CURRENT_SCHEMA_VERSION}", "\"schemaVersion\":1")
+            .replace("\"schemaVersion\":4", "\"schemaVersion\":1")
             .replace(Regex(""","\"(quizDays|dailyMissions|dailyBonuses|milestones)\":\[\]"""), "")
         val restored = SaveSnapshot.fromJson(v1)
         assertEquals(1, restored.schemaVersion)
@@ -144,26 +143,14 @@ class SaveSnapshotTest {
     }
 
     @Test
-    fun `버전 2 의 지갑 다이아는 무료 다이아로 읽어 합계가 그대로다`() {
-        val v2 = rows.toSnapshot(updatedAt = 1).toJson()
-            .replace("\"schemaVersion\":${SaveSnapshot.CURRENT_SCHEMA_VERSION}", "\"schemaVersion\":2")
-            .replace("\"freeDiamond\":67,\"paidDiamond\":0", "\"diamond\":67")
-        assertTrue("옛 형식 글자를 만들었다", "\"diamond\":67" in v2)
-        val wallet = SaveSnapshot.fromJson(v2).wallet
-        assertEquals(WalletSnapshot(gold = 12_345, freeDiamond = 67, paidDiamond = 0), wallet)
-        assertEquals(67L, wallet.freeDiamond + wallet.paidDiamond)
-    }
-
-    @Test
-    fun `유료 다이아와 구매 기록도 담긴다`() {
-        val paid = rows.copy(
-            wallet = WalletEntity(gold = 10, freeDiamond = 5, paidDiamond = 330),
-            purchases = listOf(
-                com.dinohatchery.data.local.db.entity.PurchaseEntity(
-                    "token-1", "dia_medium", 330, purchasedAt = 7_000, state = com.dinohatchery.domain.model.PurchaseRecordState.CONSUMED,
-                ),
-            ),
-        )
-        assertEquals(paid, SaveSnapshot.fromJson(paid.toSnapshot(updatedAt = 1).toJson()).toRows())
+    fun `유료 다이아가 있던 형식(버전 3)은 다이아 합계를 한 칸으로 읽고 구매 기록은 버린다`() {
+        val v3 = rows.toSnapshot(updatedAt = 1)
+            .toJson()
+            .replace("\"schemaVersion\":4", "\"schemaVersion\":3")
+            .replace("\"diamond\":67", "\"freeDiamond\":40,\"paidDiamond\":27")
+            .replaceFirst("{", "{\"purchases\":[{\"purchaseToken\":\"t\",\"productId\":\"dia_small\",\"diamonds\":60,\"purchasedAt\":1,\"state\":\"CONSUMED\"}],")
+        val restored = SaveSnapshot.fromJson(v3)
+        assertEquals(WalletSnapshot(gold = 12_345, diamond = 67), restored.wallet)
+        assertEquals(rows, restored.toRows())
     }
 }

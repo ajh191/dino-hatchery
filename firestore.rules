@@ -19,16 +19,7 @@ service cloud.firestore {
         && data.updatedAt is int
         && data.wallet is map
         && data.wallet.gold is int && data.wallet.gold >= 0
-        && hasValidDiamonds(data.wallet);
-    }
-
-    // 저장 형식 3(FN-SHOP-004, D-239)부터 다이아는 freeDiamond·paidDiamond 두 칸이다. 형식 1·2 는 diamond 한 칸.
-    // 규칙을 바꾸기 전 앱(형식 2)과 바꾼 뒤 앱(형식 3)이 함께 있어도 둘 다 저장되게 두 모양을 다 받는다.
-    function hasValidDiamonds(wallet) {
-      return (wallet.keys().hasAll(['freeDiamond', 'paidDiamond'])
-          && wallet.freeDiamond is int && wallet.freeDiamond >= 0
-          && wallet.paidDiamond is int && wallet.paidDiamond >= 0)
-        || (wallet.keys().hasAll(['diamond']) && wallet.diamond is int && wallet.diamond >= 0);
+        && data.wallet.diamond is int && data.wallet.diamond >= 0;
     }
 
     match /users/{uid}/save/{docId} {

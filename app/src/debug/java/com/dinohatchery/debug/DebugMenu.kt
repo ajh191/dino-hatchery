@@ -3,7 +3,6 @@ package com.dinohatchery.debug
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,8 +65,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
-import com.dinohatchery.data.billing.FakeBillingRepository
-import com.dinohatchery.domain.billing.PaidDiamondCoordinator
 
 /**
  * 디버그 메뉴 (디버그 빌드에만 있다, 결정 D-223). 설정 화면 맨 아래 [디버그 메뉴] 로 들어간다.
@@ -112,33 +109,7 @@ class DebugMenuViewModel @Inject constructor(
     private val dinosaurCatalog: DinosaurCatalogRepository,
     private val abilityCatalog: AbilityCatalogRepository,
     private val frameBounds: DinoFrameBoundsSource,
-    private val billingSwitch: DebugBillingSwitch,
-    private val paidDiamonds: PaidDiamondCoordinator,
 ) : ViewModel() {
-
-    /** 결제 시험(결정 D-238): 가짜 결제 켜기 · 다음 결과 고르기 · 보류 완료 · 지급 전에 꺼진 구매 복구. */
-    val useFakeBilling: StateFlow<Boolean> = billingSwitch.useFake
-    private val _fakeMode = MutableStateFlow(billingSwitch.fake.mode)
-    val fakeMode: StateFlow<FakeBillingRepository.Mode> = _fakeMode.asStateFlow()
-
-    fun setUseFakeBilling(enabled: Boolean) {
-        billingSwitch.useFake.value = enabled
-    }
-
-    fun nextFakeMode() {
-        val modes = FakeBillingRepository.Mode.entries
-        val next = modes[(modes.indexOf(billingSwitch.fake.mode) + 1) % modes.size]
-        billingSwitch.fake.mode = next
-        _fakeMode.value = next
-    }
-
-    fun completePending() = billingSwitch.fake.completePending()
-
-    /** 결제는 됐는데 앱이 지급 전에 꺼진 것과 같은 구매를 만들고, 앱을 다시 켠 것처럼 복구를 돈다. */
-    fun simulateUnnotifiedPurchase() {
-        billingSwitch.fake.addUnnotified("dia_small")
-        viewModelScope.launch { paidDiamonds.recover() }
-    }
     /** 밸런스 시뮬레이터 결과 표(마크다운). null = 아직 안 돌림, "" = 도는 중. */
     private val _simulation = MutableStateFlow<String?>(null)
     val simulation: StateFlow<String?> = _simulation.asStateFlow()
@@ -177,17 +148,7 @@ private fun DebugMenuScreen(
 ) {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val simulation by viewModel.simulation.collectAsStateWithLifecycle()
-    val useFake by viewModel.useFakeBilling.collectAsStateWithLifecycle()
-    val fakeMode by viewModel.fakeMode.collectAsStateWithLifecycle()
     DebugMenuContent(
-        billing = DebugBillingUi(
-            useFake = useFake,
-            mode = fakeMode.name,
-            onUseFake = viewModel::setUseFakeBilling,
-            onNextMode = viewModel::nextFakeMode,
-            onCompletePending = viewModel::completePending,
-            onUnnotified = viewModel::simulateUnnotifiedPurchase,
-        ),
         rows = rows,
         onBackClick = onBackClick,
         onPlayRunner = onPlayRunner,
@@ -205,7 +166,6 @@ private fun DebugMenuContent(
     onPlayMeteor: (String) -> Unit = {},
     simulation: String? = null,
     onRunSimulation: () -> Unit = {},
-    billing: DebugBillingUi? = null,
 ) {
     Scaffold(
         topBar = { DinoBackTopBar(title = stringResource(R.string.debug_menu_title), onBackClick = onBackClick) },
@@ -218,7 +178,6 @@ private fun DebugMenuContent(
             contentPadding = PaddingValues(DinoDimens.SpaceL),
             verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
         ) {
-            billing?.let { b -> item { DebugBillingCard(b) } }
             item {
                 Text(stringResource(R.string.debug_sim_section), style = MaterialTheme.typography.titleLarge)
                 Text(
@@ -344,39 +303,4 @@ private fun DebugMenuPreview() {
         runnerAbilities = listOf(RunnerAbility(RunnerAbilityType.DOUBLE_JUMP)), meteorBonus = MeteorBonus(MeteorBonusType.TIME),
     )
     DinoTheme { DebugMenuContent(listOf(DebugDinoRow(species, abilities)), onBackClick = {}, onPlayRunner = {}) }
-}
-
-/** 결제 시험 칸의 상태와 버튼. */
-data class DebugBillingUi(
-    val useFake: Boolean,
-    val mode: String,
-    val onUseFake: (Boolean) -> Unit,
-    val onNextMode: () -> Unit,
-    val onCompletePending: () -> Unit,
-    val onUnnotified: () -> Unit,
-)
-
-@Composable
-private fun DebugBillingCard(b: DebugBillingUi) {
-    Column(verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS)) {
-        Text(stringResource(R.string.debug_billing_section), style = MaterialTheme.typography.titleLarge)
-        Text(
-            stringResource(R.string.debug_billing_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.debug_billing_use_fake), modifier = Modifier.weight(1f))
-            Switch(checked = b.useFake, onCheckedChange = b.onUseFake)
-        }
-        OutlinedButton(onClick = b.onNextMode, enabled = b.useFake, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.debug_billing_mode, b.mode))
-        }
-        OutlinedButton(onClick = b.onCompletePending, enabled = b.useFake, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.debug_billing_complete_pending))
-        }
-        OutlinedButton(onClick = b.onUnnotified, enabled = b.useFake, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.debug_billing_unnotified))
-        }
-    }
 }

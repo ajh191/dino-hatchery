@@ -2,6 +2,7 @@ package com.dinohatchery.data.di
 
 import android.content.Context
 import androidx.room.Room
+import com.dinohatchery.data.local.db.DatabaseMigrations
 import com.dinohatchery.data.local.db.DinoDatabase
 import com.dinohatchery.data.local.db.dao.CollectionRewardDao
 import com.dinohatchery.data.local.db.dao.DailyMissionDao
@@ -13,7 +14,6 @@ import com.dinohatchery.data.local.db.dao.IncubatorDao
 import com.dinohatchery.data.local.db.dao.ItemInventoryDao
 import com.dinohatchery.data.local.db.dao.MiniGameRecordDao
 import com.dinohatchery.data.local.db.dao.OwnedDinosaurDao
-import com.dinohatchery.data.local.db.dao.PurchaseDao
 import com.dinohatchery.data.local.db.dao.SaveSnapshotDao
 import com.dinohatchery.data.local.db.dao.WalletDao
 import dagger.Module
@@ -29,7 +29,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): DinoDatabase =
-        Room.databaseBuilder(context, DinoDatabase::class.java, DinoDatabase.NAME).build()
+        Room.databaseBuilder(context, DinoDatabase::class.java, DinoDatabase.NAME)
+            .addMigrations(*DatabaseMigrations.ALL)
+            .build()
 
     @Provides
     fun provideWalletDao(db: DinoDatabase): WalletDao = db.walletDao()
@@ -63,9 +65,6 @@ object DatabaseModule {
 
     @Provides
     fun provideMilestoneDao(db: DinoDatabase): MilestoneDao = db.milestoneDao()
-
-    @Provides
-    fun providePurchaseDao(db: DinoDatabase): PurchaseDao = db.purchaseDao()
 
     @Provides
     fun provideSaveSnapshotDao(db: DinoDatabase): SaveSnapshotDao = db.saveSnapshotDao()

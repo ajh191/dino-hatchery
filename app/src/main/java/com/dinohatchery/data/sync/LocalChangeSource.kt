@@ -41,8 +41,6 @@ class RoomLocalChangeSource @Inject constructor(
             "quiz_day",
             "daily_bonus",
             "milestone",
-            // FN-SHOP-004: 유료 다이아 구매 기록(지갑과 함께 바뀐다).
-            "purchase",
         )
     }
 }

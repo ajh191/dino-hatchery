@@ -5,15 +5,14 @@ import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.MissionType
-import com.dinohatchery.domain.model.PurchaseRecordState
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 /**
  * 클라우드 저장 한 벌 (명세 6절 SaveSnapshot, FN-SYS-004: Firestore users/{uid}/save/main 문서 하나).
@@ -29,8 +28,9 @@ import kotlinx.serialization.json.jsonPrimitive
  * - 모르는 키는 무시하고 읽는다(새 버전이 필드를 더해도 이전 앱이 깨지지 않음). 더 새 [schemaVersion] 은 읽지 않는다.
  * - 버전 2(D-235): 13절 다이아 수급 기록(퀴즈 답·일일 미션·보너스·러닝 기록 달성)을 더했다. 버전 1 은 빈 목록으로 읽는다.
  *   이전 앱이 2 를 읽고 다시 올려 새 기록을 지우지 않도록 버전을 올렸다(이전 앱은 2 를 "새 형식" 으로 거절한다).
- * - 버전 3(D-239): 지갑 다이아를 무료(freeDiamond)·유료(paidDiamond)로 나누고 유료 다이아 구매 기록(purchases)을 더했다.
- *   버전 1·2 의 wallet.diamond 는 freeDiamond 로 읽는다(그때까지의 다이아는 모두 무료) → 합계가 그대로다.
+ * - 버전 3: 유료 다이아(FN-SHOP-004)가 있던 형식(wallet.freeDiamond·paidDiamond, purchases). 그 기능은 없앴다.
+ * - 버전 4(D-242): 다시 wallet.diamond 한 칸. 버전 3 은 diamond = freeDiamond + paidDiamond 로 읽고(합계 유지) purchases 는 버린다.
+ *   버전 3 을 쓰던 앱이 4 를 덮어쓰지 않도록 3 을 다시 쓰지 않고 올렸다.
  */
 @Serializable
 data class SaveSnapshot(
@@ -49,7 +49,6 @@ data class SaveSnapshot(
     val dailyMissions: List<DailyMissionSnapshot> = emptyList(),
     val dailyBonuses: List<DailyBonusSnapshot> = emptyList(),
     val milestones: List<MilestoneSnapshot> = emptyList(),
-    val purchases: List<PurchaseSnapshot> = emptyList(),
 ) {
     fun toJson(): String = json.encodeToString(serializer(), this)
 
@@ -57,7 +56,10 @@ data class SaveSnapshot(
     fun toJsonElement(): JsonElement = json.encodeToJsonElement(serializer(), this)
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 3
+        const val CURRENT_SCHEMA_VERSION = 4
+
+        /** 유료 다이아가 있던 형식(지갑이 두 칸). */
+        private const val PAID_DIAMOND_SCHEMA_VERSION = 3
 
         private val json = Json {
             ignoreUnknownKeys = true
@@ -74,19 +76,23 @@ data class SaveSnapshot(
         fun fromJsonElement(element: JsonElement): SaveSnapshot {
             val version = (element as? JsonObject)?.get("schemaVersion")?.jsonPrimitive?.intOrNull
             require(version != null && version in 1..CURRENT_SCHEMA_VERSION) { "읽을 수 없는 저장 형식이에요: $version" }
-            return json.decodeFromJsonElement(serializer(), element)
+            val readable = if (version == PAID_DIAMOND_SCHEMA_VERSION) mergeSplitDiamonds(element as JsonObject) else element
+            return json.decodeFromJsonElement(serializer(), readable)
+        }
+
+        /** 버전 3 의 지갑(freeDiamond·paidDiamond)을 diamond 한 칸으로 합친다(D-242). purchases 는 모르는 키라 무시된다. */
+        private fun mergeSplitDiamonds(root: JsonObject): JsonObject {
+            val wallet = root["wallet"] as? JsonObject ?: return root
+            val free = wallet["freeDiamond"]?.jsonPrimitive?.longOrNull ?: 0L
+            val paid = wallet["paidDiamond"]?.jsonPrimitive?.longOrNull ?: 0L
+            val merged = JsonObject(wallet - "freeDiamond" - "paidDiamond" + ("diamond" to JsonPrimitive(free + paid)))
+            return JsonObject(root + ("wallet" to merged))
         }
     }
 }
 
-/** 버전 1·2 는 "diamond" 한 칸이었다 → freeDiamond 로 읽는다(D-239). */
-@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class WalletSnapshot(
-    val gold: Long,
-    @JsonNames("diamond") val freeDiamond: Long,
-    val paidDiamond: Long = 0,
-)
+data class WalletSnapshot(val gold: Long, val diamond: Long)
 
 @Serializable
 data class ItemSnapshot(val type: ItemType, val count: Int)
@@ -158,13 +164,3 @@ data class DailyBonusSnapshot(val dateKey: String, val claimed: Boolean)
 /** FN-ECON-003 러닝 기록 달성 단계. */
 @Serializable
 data class MilestoneSnapshot(val milestoneId: String, val achievedAt: Long, val claimed: Boolean)
-
-/** FN-SHOP-004 유료 다이아 구매 기록(purchaseToken 하나당 한 번만 지급). */
-@Serializable
-data class PurchaseSnapshot(
-    val purchaseToken: String,
-    val productId: String,
-    val diamonds: Long,
-    val purchasedAt: Long,
-    val state: PurchaseRecordState,
-)

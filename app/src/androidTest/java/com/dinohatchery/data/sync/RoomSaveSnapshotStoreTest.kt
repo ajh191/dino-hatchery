@@ -147,7 +147,7 @@ class RoomSaveSnapshotStoreTest {
 
         assertEquals(ClaimCollectionResult.Claimed(Reward.Diamond(30)), claim("korean_dinosaurs"))
         assertEquals(ClaimCollectionResult.AlreadyClaimed, claim("korean_dinosaurs"))
-        assertEquals(GameConfig.NewUser.DIAMOND + 30, db.walletDao().get()!!.freeDiamond)
+        assertEquals(GameConfig.NewUser.DIAMOND + 30, db.walletDao().get()!!.diamond)
     }
 
     @Test

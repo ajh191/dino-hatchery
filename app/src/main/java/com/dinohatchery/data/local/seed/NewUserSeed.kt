@@ -28,7 +28,7 @@ data class NewUserSeed(
     companion object {
         fun fromConfig(now: Long): NewUserSeed = with(GameConfig.NewUser) {
             NewUserSeed(
-                wallet = Wallet(gold = GOLD, freeDiamond = DIAMOND),
+                wallet = Wallet(gold = GOLD, diamond = DIAMOND),
                 starterSpeciesIds = listOf(STARTER_SPECIES_ID),
                 incubatorEgg = SeedEgg(INCUBATOR_EGG, EGG_COLOR_VARIANT),
                 inventoryEggs = INVENTORY_EGGS.map { SeedEgg(it, EGG_COLOR_VARIANT) },

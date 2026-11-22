@@ -28,7 +28,6 @@ class DinoAppViewModelTest {
         override val wallet = MutableSharedFlow<Wallet>(replay = 1)
         override suspend fun get(): Wallet? = wallet.replayCache.lastOrNull()
         override suspend fun earn(amount: CurrencyAmount) = Unit
-        override suspend fun earnPaidDiamond(amount: Long) = Unit
         override suspend fun spend(amount: CurrencyAmount): Boolean = false
     }
 
@@ -60,10 +59,10 @@ class DinoAppViewModelTest {
         viewModel.uiState.test {
             assertNull(awaitItem().wallet)
 
-            repository.wallet.emit(Wallet(gold = 1_000, freeDiamond = 50))
-            assertEquals(Wallet(gold = 1_000, freeDiamond = 50), expectMostRecentItem().wallet)
+            repository.wallet.emit(Wallet(gold = 1_000, diamond = 50))
+            assertEquals(Wallet(gold = 1_000, diamond = 50), expectMostRecentItem().wallet)
 
-            repository.wallet.emit(Wallet(gold = 1_500, freeDiamond = 50))
+            repository.wallet.emit(Wallet(gold = 1_500, diamond = 50))
             assertEquals(1_500L, awaitItem().wallet?.gold)
         }
     }

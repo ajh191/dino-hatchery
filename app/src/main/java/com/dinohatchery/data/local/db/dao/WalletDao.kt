@@ -28,26 +28,12 @@ interface WalletDao {
     @Query("UPDATE wallet SET gold = gold + :amount WHERE id = 0")
     suspend fun addGold(amount: Long): Int
 
-    /** 게임에서 받은 다이아(신규 지급·퀴즈·미션·보상)는 무료 다이아다. */
-    @Query("UPDATE wallet SET freeDiamond = freeDiamond + :amount WHERE id = 0")
-    suspend fun addFreeDiamond(amount: Long): Int
-
-    /** Google Play 결제로 산 다이아(FN-SHOP-004). */
-    @Query("UPDATE wallet SET paidDiamond = paidDiamond + :amount WHERE id = 0")
-    suspend fun addPaidDiamond(amount: Long): Int
+    @Query("UPDATE wallet SET diamond = diamond + :amount WHERE id = 0")
+    suspend fun addDiamond(amount: Long): Int
 
     @Query("UPDATE wallet SET gold = gold - :amount WHERE id = 0 AND gold >= :amount")
     suspend fun spendGold(amount: Long): Int
 
-    /**
-     * 무료 다이아부터 쓰고 모자란 만큼만 유료 다이아에서 뺀다(DiamondSpending 과 같은 규칙, FN-SHOP-004).
-     * SQLite 는 SET 의 식을 모두 바꾸기 전 값으로 계산하므로 두 칸이 같은 freeDiamond 를 본다.
-     */
-    @Query(
-        "UPDATE wallet SET " +
-            "paidDiamond = paidDiamond - MAX(0, :amount - freeDiamond), " +
-            "freeDiamond = MAX(0, freeDiamond - :amount) " +
-            "WHERE id = 0 AND freeDiamond + paidDiamond >= :amount",
-    )
+    @Query("UPDATE wallet SET diamond = diamond - :amount WHERE id = 0 AND diamond >= :amount")
     suspend fun spendDiamond(amount: Long): Int
 }

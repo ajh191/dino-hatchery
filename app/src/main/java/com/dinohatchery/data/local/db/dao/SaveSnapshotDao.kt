@@ -14,7 +14,6 @@ import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
 import com.dinohatchery.data.local.db.entity.MilestoneEntity
 import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
-import com.dinohatchery.data.local.db.entity.PurchaseEntity
 import com.dinohatchery.data.local.db.entity.QuizDayEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
 
@@ -33,8 +32,6 @@ data class SaveSnapshotRows(
     val dailyMissions: List<DailyMissionEntity> = emptyList(),
     val dailyBonuses: List<DailyBonusEntity> = emptyList(),
     val milestones: List<MilestoneEntity> = emptyList(),
-    /** FN-SHOP-004(D-239): 유료 다이아 구매 기록(같은 구매를 다른 기기에서 다시 주지 않게). */
-    val purchases: List<PurchaseEntity> = emptyList(),
 )
 
 /**
@@ -59,7 +56,6 @@ abstract class SaveSnapshotDao {
         dailyMissions = dailyMissions(),
         dailyBonuses = dailyBonuses(),
         milestones = milestones(),
-        purchases = purchases(),
     )
 
     /**
@@ -102,7 +98,6 @@ abstract class SaveSnapshotDao {
         insertDailyMissions(rows.dailyMissions)
         insertDailyBonuses(rows.dailyBonuses)
         insertMilestones(rows.milestones)
-        insertPurchases(rows.purchases)
     }
 
     /** 진행 데이터를 모두 지운다(로그아웃 초기화·기록 바꾸기). */
@@ -120,7 +115,6 @@ abstract class SaveSnapshotDao {
         deleteDailyMissions()
         deleteDailyBonuses()
         deleteMilestones()
-        deletePurchases()
     }
 
     @Query("SELECT * FROM wallet WHERE id = 0")
@@ -158,15 +152,6 @@ abstract class SaveSnapshotDao {
 
     @Query("SELECT * FROM milestone ORDER BY milestoneId")
     protected abstract suspend fun milestones(): List<MilestoneEntity>
-
-    @Query("SELECT * FROM purchase ORDER BY purchasedAt, purchaseToken")
-    protected abstract suspend fun purchases(): List<PurchaseEntity>
-
-    @Query("DELETE FROM purchase")
-    protected abstract suspend fun deletePurchases()
-
-    @Insert
-    protected abstract suspend fun insertPurchases(entities: List<PurchaseEntity>)
 
     @Query("DELETE FROM quiz_day")
     protected abstract suspend fun deleteQuizDays()

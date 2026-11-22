@@ -86,7 +86,7 @@ object SettingsTags {
 }
 
 /**
- * 5.1 환경 설정 (FN-SYS-002) + 5.2 계정 관리 (FN-SYS-003·004) + 5.3 앱 정보(결제·환불 안내). 탭 밖 화면이라 자체 상단 바(뒤로 가기)를 가진다.
+ * 5.1 환경 설정 (FN-SYS-002) + 5.2 계정 관리 (FN-SYS-003·004) + 5.3 앱 정보. 탭 밖 화면이라 자체 상단 바(뒤로 가기)를 가진다.
  * 로그아웃이 끝나면 계정 상태를 보고 앱(DinoApp)이 시작 화면으로 옮긴다.
  */
 @Composable
@@ -239,7 +239,7 @@ fun SettingsContent(
                 )
                 AccountSection(uiState = accountUiState, onEvent = onAccountEvent)
             }
-            // 5.3 앱 정보: 버전 · 개인정보처리방침 · 결제·환불 안내(명세 9절, FN-SHOP-004).
+            // 5.3 앱 정보: 버전 · 개인정보처리방침.
             SectionTitle(
                 text = stringResource(R.string.settings_section_app_info),
                 modifier = Modifier.padding(top = DinoDimens.SpaceS),

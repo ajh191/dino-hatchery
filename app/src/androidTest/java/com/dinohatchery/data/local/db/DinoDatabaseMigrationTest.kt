@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
  * DB 마이그레이션 (app/schemas 의 스키마 JSON 으로 검증).
  * 1 → 2 (D-182): 광고 시청 횟수 표만 지우고, 아이의 진행 데이터는 그대로 남는다.
  * 2 → 3 (D-235): 13절 표 4개(quiz_day, daily_mission, daily_bonus, milestone)만 생기고, 진행 데이터는 그대로 남는다.
- * 3 → 4 (D-239): 다이아가 무료(freeDiamond)·유료(paidDiamond)로 나뉜다. 예전 다이아는 무료 다이아가 되고 합계는 그대로다.
+ * 3 → 5 / 4 → 5 (D-242): 유료 다이아를 없앴다. 4 의 무료·유료 다이아는 합계로 diamond 한 칸에 남고 purchase 표는 지워진다.
  */
 @RunWith(AndroidJUnit4::class)
 class DinoDatabaseMigrationTest {
@@ -90,34 +90,53 @@ class DinoDatabaseMigrationTest {
     }
 
     @Test
-    fun 버전_3에서_4로_올리면_다이아_합계가_그대로고_모두_무료_다이아다() {
+    fun 버전_3에서_5로_올리면_모양이_같아_진행_데이터가_그대로다() {
         helper.createDatabase(TEST_DB, 3).apply {
             execSQL("INSERT INTO wallet (id, gold, diamond) VALUES (0, 2383, 77)")
+            execSQL("INSERT INTO milestone (milestoneId, achievedAt, claimed) VALUES ('run_500', 100, 1)")
             close()
         }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true)
+        val db = helper.runMigrationsAndValidate(TEST_DB, 5, true, *DatabaseMigrations.ALL)
 
-        db.query("SELECT gold, freeDiamond, paidDiamond FROM wallet WHERE id = 0").use {
+        db.query("SELECT gold, diamond FROM wallet WHERE id = 0").use {
             it.moveToFirst()
             assertEquals(2383L, it.getLong(0))
             assertEquals(77L, it.getLong(1))
-            assertEquals(0L, it.getLong(2))
         }
-        db.query("SELECT COUNT(*) FROM purchase").use {
+        db.query("SELECT claimed FROM milestone WHERE milestoneId = 'run_500'").use {
             it.moveToFirst()
-            assertEquals(0, it.getInt(0))
+            assertEquals(1, it.getInt(0))
         }
-        // 차감은 무료 다이아부터(WalletDao.spendDiamond 와 같은 문장).
-        db.execSQL("UPDATE wallet SET paidDiamond = 100 WHERE id = 0")
-        db.execSQL(
-            "UPDATE wallet SET paidDiamond = paidDiamond - MAX(0, 90 - freeDiamond), freeDiamond = MAX(0, freeDiamond - 90) " +
-                "WHERE id = 0 AND freeDiamond + paidDiamond >= 90",
-        )
-        db.query("SELECT freeDiamond, paidDiamond FROM wallet WHERE id = 0").use {
+        db.close()
+    }
+
+    @Test
+    fun 버전_4에서_5로_올리면_다이아_합계가_한_칸에_남고_구매_표가_지워진다() {
+        helper.createDatabase(TEST_DB, 4).apply {
+            execSQL("INSERT INTO wallet (id, gold, freeDiamond, paidDiamond) VALUES (0, 1200, 40, 60)")
+            execSQL(
+                "INSERT INTO purchase (purchaseToken, productId, diamonds, purchasedAt, state) " +
+                    "VALUES ('token-1', 'dia_small', 60, 100, 'CONSUMED')",
+            )
+            execSQL("INSERT INTO owned_dinosaur (speciesId, count, firstObtainedAt) VALUES ('velociraptor', 3, 100)")
+            close()
+        }
+
+        // 스키마가 5.json 과 같은지 + purchase 표가 남아 있지 않은지(validateDroppedTables)까지 확인한다.
+        val db = helper.runMigrationsAndValidate(TEST_DB, 5, true, *DatabaseMigrations.ALL)
+
+        db.query("SELECT gold, diamond FROM wallet WHERE id = 0").use {
             it.moveToFirst()
-            assertEquals(0L, it.getLong(0))
-            assertEquals(87L, it.getLong(1))
+            assertEquals(1200L, it.getLong(0))
+            assertEquals(100L, it.getLong(1))
+        }
+        db.query("SELECT count FROM owned_dinosaur WHERE speciesId = 'velociraptor'").use {
+            it.moveToFirst()
+            assertEquals(3, it.getInt(0))
+        }
+        db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'purchase'").use {
+            assertEquals(0, it.count)
         }
         db.close()
     }
