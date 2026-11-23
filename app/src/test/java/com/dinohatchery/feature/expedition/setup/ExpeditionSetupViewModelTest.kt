@@ -93,7 +93,7 @@ class ExpeditionSetupViewModelTest {
         val preview = vm.state.preview!!
         assertEquals(Reward.Gold(2_000), preview.gold)
         assertEquals(1, preview.guaranteed.size)
-        assertEquals(10, preview.chances.single().chancePercent)
+        assertEquals(listOf(10, 1), preview.chances.map { it.chancePercent })
 
         vm.onEvent(ExpeditionSetupUiEvent.DurationSelected(5)) // 없는 시간은 무시
         assertEquals(8, vm.state.durationHours)

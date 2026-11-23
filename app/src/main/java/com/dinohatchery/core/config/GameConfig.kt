@@ -623,7 +623,11 @@ object GameConfig {
                 durationHours = 8,
                 gold = 2_000,
                 guaranteed = listOf(Reward.Egg(EggGrade.COMMON)),
-                chance = listOf(ChanceReward(10, Reward.Egg(EggGrade.RARE))),
+                chance = listOf(
+                    ChanceReward(10, Reward.Egg(EggGrade.RARE)),
+                    // 결정(D-268): 희귀 알과 따로 뽑는다 → 둘 다 받을 수도 있다.
+                    ChanceReward(1, Reward.Egg(EggGrade.LEGENDARY)),
+                ),
             ),
         )
 

@@ -65,7 +65,10 @@ class ExpeditionRulesTest {
         assertEquals(listOf(ChanceReward(30, Reward.Egg(EggGrade.COMMON))), four.chances)
         val eight = ExpeditionRules.preview(8, 3)!!
         assertEquals(listOf<Reward>(Reward.Egg(EggGrade.COMMON)), eight.guaranteed)
-        assertEquals(listOf(ChanceReward(10, Reward.Egg(EggGrade.RARE))), eight.chances)
+        assertEquals(
+            listOf(ChanceReward(10, Reward.Egg(EggGrade.RARE)), ChanceReward(1, Reward.Egg(EggGrade.LEGENDARY))),
+            eight.chances,
+        )
         assertNull(ExpeditionRules.preview(2, 1))
     }
 
@@ -85,6 +88,20 @@ class ExpeditionRulesTest {
             listOf(Reward.Gold(2_800), Reward.Egg(EggGrade.COMMON)),
             ExpeditionRules.roll(8, 3, FixedRandom(10)),
         )
+    }
+
+    @Test
+    fun `8시간 탐험은 1% 확률로 전설 알을 하나 더 받는다`() {
+        // 0 → 희귀 10%·전설 1% 둘 다 당첨(따로 뽑는다).
+        assertEquals(
+            listOf(Reward.Gold(2_000), Reward.Egg(EggGrade.COMMON), Reward.Egg(EggGrade.RARE), Reward.Egg(EggGrade.LEGENDARY)),
+            ExpeditionRules.roll(8, 1, FixedRandom(0)),
+        )
+        // 1~4시간에는 전설 알이 없다.
+        listOf(1, 4).forEach { hours ->
+            val preview = ExpeditionRules.preview(hours, 1)!!
+            assertTrue(Reward.Egg(EggGrade.LEGENDARY) !in preview.guaranteed + preview.chances.map { it.reward })
+        }
     }
 
     @Test
