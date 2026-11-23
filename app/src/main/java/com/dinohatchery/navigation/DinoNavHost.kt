@@ -15,6 +15,8 @@ import com.dinohatchery.feature.dex.dexScreen
 import com.dinohatchery.feature.dex.navigateToDexDetail
 import com.dinohatchery.feature.dex.reward.collectionRewardScreen
 import com.dinohatchery.feature.dex.reward.navigateToCollectionRewards
+import com.dinohatchery.feature.expedition.ExpeditionRoute
+import com.dinohatchery.feature.expedition.expeditionScreen
 import com.dinohatchery.feature.expedition.setup.expeditionSetupScreen
 import com.dinohatchery.feature.expedition.setup.navigateToExpeditionSetup
 import com.dinohatchery.feature.hatchery.HatcheryRoute
@@ -32,7 +34,6 @@ import com.dinohatchery.feature.quiz.navigateToQuiz
 import com.dinohatchery.feature.quiz.quizScreen
 import com.dinohatchery.feature.settings.settingsScreen
 import com.dinohatchery.feature.shop.ShopFocus
-import com.dinohatchery.feature.shop.ShopRoute
 import com.dinohatchery.feature.shop.shopScreen
 import com.dinohatchery.feature.start.StartRoute
 import com.dinohatchery.feature.start.startScreen
@@ -108,11 +109,14 @@ fun DinoNavHost(
             onGoHatchery = { navController.navigateToTopLevel(TopLevelDestination.HATCHERY) },
             focusRequest = { shopFocusRequest.value },
             onFocusHandled = { shopFocusRequest.value = null },
-            onOpenExpeditionSetup = { destinationId ->
-                navController.navigateToExpeditionSetup(destinationId) { popUpTo<ShopRoute>() }
+        )
+        // 4.2 탐험 탭(결정 D-266). [탐험 보내기] → 탐험 준비(탐험 탭 백스택 위에 쌓는다).
+        expeditionScreen(
+            onOpenSetup = { destinationId ->
+                navController.navigateToExpeditionSetup(destinationId) { popUpTo<ExpeditionRoute>() }
             },
         )
-        // 4.2.1 탐험 준비: 출발하거나 뒤로 가면 상점 탭의 [탐험] 세그먼트로 돌아간다.
+        // 4.2.1 탐험 준비: 출발하거나 뒤로 가면 탐험 탭으로 돌아간다.
         expeditionSetupScreen(onBackClick = { navController.navigateUp() })
         // navigateUp 은 시작 화면에서 더 뒤로 가지 않아 뒤로 가기 연타에도 안전하다.
         settingsScreen(

@@ -12,21 +12,16 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -38,8 +33,6 @@ import androidx.navigation.compose.composable
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
-import com.dinohatchery.core.sound.SoundKey
-import com.dinohatchery.core.sound.withUiSound
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
@@ -50,18 +43,13 @@ import com.dinohatchery.feature.shop.component.BoostItemCard
 import com.dinohatchery.feature.shop.component.EggBoxCard
 import com.dinohatchery.feature.shop.component.HatchHammerNoteCard
 import com.dinohatchery.feature.shop.component.HatchOddsSheet
-import com.dinohatchery.feature.expedition.ExpeditionContent
-import com.dinohatchery.feature.expedition.ExpeditionScreen
 import com.dinohatchery.core.designsystem.dino.DinoSprites
-import com.dinohatchery.feature.expedition.ExpeditionUiState
-import com.dinohatchery.feature.expedition.DestinationCardUi
 import com.dinohatchery.feature.shop.component.ShopDialogHost
 import kotlinx.serialization.Serializable
 
 /**
  * 4.0 상점 / 탐험 (하단 탭 4).
- * 결정(D-011): [상점][탐험] 세그먼트는 이 화면 내부 상태로 전환한다(탐험 UI 는 feature/expedition 에 둔다).
- * [탐험] 세그먼트는 탐험 화면(ExpeditionScreen, 자체 ViewModel)을 그대로 넣는다.
+ * 결정(D-266): 탐험은 하단 탭으로 옮겼다(예전 D-011 의 [상점][탐험] 세그먼트는 없앴다). 이 화면은 상점만 보여 준다.
  */
 @Serializable
 data object ShopRoute
@@ -71,7 +59,6 @@ data object ShopRoute
  * @param onGoHatchery 산 알을 부화대에 올린 뒤 / 아이템 구매 후 [부화장에 가기] → 부화장 탭으로.
  * @param focusRequest 다른 화면이 요청한 "바로 보여 줄 곳"(예: 가속 아이템). 읽을 때마다 최신 값.
  * @param onFocusHandled 요청한 곳으로 옮긴 뒤 부른다(같은 요청을 두 번 처리하지 않게).
- * @param onOpenExpeditionSetup 탐험지 카드의 [탐험 보내기] → 탐험 준비 화면.
  * @param onGoMissions 다이아 부족 팝업의 [미션 보러 가기] → 6.0 일일 미션.
  */
 fun NavGraphBuilder.shopScreen(
@@ -80,7 +67,6 @@ fun NavGraphBuilder.shopScreen(
     onGoHatchery: () -> Unit,
     focusRequest: () -> ShopFocus? = { null },
     onFocusHandled: () -> Unit = {},
-    onOpenExpeditionSetup: (destinationId: String) -> Unit = {},
 ) {
     composable<ShopRoute> {
         ShopScreen(
@@ -88,7 +74,6 @@ fun NavGraphBuilder.shopScreen(
             onGoHatchery = onGoHatchery,
             focus = focusRequest(),
             onFocusHandled = onFocusHandled,
-            onOpenExpeditionSetup = onOpenExpeditionSetup,
             onGoMissions = onGoMissions,
         )
     }
@@ -101,20 +86,16 @@ fun ShopScreen(
     modifier: Modifier = Modifier,
     focus: ShopFocus? = null,
     onFocusHandled: () -> Unit = {},
-    onOpenExpeditionSetup: (destinationId: String) -> Unit = {},
     onGoMissions: () -> Unit = {},
     viewModel: ShopViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // 세그먼트는 화면에만 의미 있는 상태라 ViewModel 에 두지 않는다. 탐험 준비에 다녀와도 rememberSaveable 로 [탐험] 이 유지된다.
-    var segment by rememberSaveable { mutableStateOf(ShopSegment.SHOP) }
     val listState = rememberLazyListState()
 
     // FN-MAIN-004: 부화장 "상점에서 구매할까요?" → [상점에 가기] 로 오면 가속 아이템 목록을 바로 보여 준다.
     val currentOnFocusHandled by rememberUpdatedState(onFocusHandled)
     LaunchedEffect(focus) {
         if (focus == null) return@LaunchedEffect
-        segment = ShopSegment.SHOP
         when (focus) {
             ShopFocus.BOOST_ITEMS -> listState.scrollToItem(ShopListIndex.boostItemsHeader(uiState.eggBoxes.size))
         }
@@ -135,8 +116,6 @@ fun ShopScreen(
 
     ShopContent(
         uiState = uiState,
-        segment = segment,
-        onSegmentSelected = { segment = it },
         onEvent = viewModel::onEvent,
         onGoMiniGame = {
             viewModel.onEvent(ShopUiEvent.DismissDialog)
@@ -148,43 +127,34 @@ fun ShopScreen(
         },
         listState = listState,
         modifier = modifier,
-        expeditionContent = { contentModifier ->
-            ExpeditionScreen(onOpenSetup = onOpenExpeditionSetup, modifier = contentModifier)
-        },
     )
 }
 
-/** @param expeditionContent [탐험] 세그먼트에 그릴 화면. 미리보기에서는 가짜 상태로 바꿔 끼운다. */
 @Composable
 fun ShopContent(
     uiState: ShopUiState,
-    segment: ShopSegment,
-    onSegmentSelected: (ShopSegment) -> Unit,
     onEvent: (ShopUiEvent) -> Unit,
     onGoMiniGame: () -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
-    expeditionContent: @Composable (Modifier) -> Unit = {},
     onGoMissions: () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        ShopSegmentRow(
-            selected = segment,
-            onSelected = onSegmentSelected,
+        // 다른 탭(부화장·도감·미니게임·탐험)처럼 맨 위에 화면 제목.
+        Text(
+            text = stringResource(R.string.screen_shop),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = DinoDimens.SpaceL, vertical = DinoDimens.SpaceM),
         )
-        when (segment) {
-            ShopSegment.SHOP -> ShopList(
-                uiState = uiState,
-                onEvent = onEvent,
-                listState = listState,
-                modifier = Modifier.weight(1f),
-            )
-            // FN-SHOP-003 탐험대 파견.
-            ShopSegment.EXPEDITION -> expeditionContent(Modifier.weight(1f))
-        }
+        ShopList(
+            uiState = uiState,
+            onEvent = onEvent,
+            listState = listState,
+            modifier = Modifier.weight(1f),
+        )
     }
 
     uiState.openOdds?.let { odds ->
@@ -203,35 +173,6 @@ fun ShopContent(
             onDismiss = { onEvent(ShopUiEvent.DismissDialog) },
             onGoMissions = onGoMissions,
         )
-    }
-}
-
-@Composable
-private fun ShopSegmentRow(
-    selected: ShopSegment,
-    onSelected: (ShopSegment) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    SingleChoiceSegmentedButtonRow(modifier = modifier) {
-        ShopSegment.entries.forEachIndexed { index, item ->
-            SegmentedButton(
-                selected = item == selected,
-                onClick = withUiSound(SoundKey.UI_TAB) { onSelected(item) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = ShopSegment.entries.size),
-                modifier = Modifier.heightIn(min = DinoDimens.MinTouchTarget),
-                label = {
-                    Text(
-                        text = stringResource(
-                            when (item) {
-                                ShopSegment.SHOP -> R.string.shop_segment_shop
-                                ShopSegment.EXPEDITION -> R.string.shop_segment_expedition
-                            },
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                },
-            )
-        }
     }
 }
 
@@ -329,12 +270,10 @@ private val PreviewOdds: Map<EggGrade, HatchOddsUi> = EggGrade.entries.associate
 }
 
 @Composable
-private fun ShopPreview(uiState: ShopUiState, segment: ShopSegment = ShopSegment.SHOP) {
+private fun ShopPreview(uiState: ShopUiState) {
     DinoTheme {
         ShopContent(
             uiState = uiState,
-            segment = segment,
-            onSegmentSelected = {},
             onEvent = {},
             onGoMiniGame = {},
         )
@@ -379,40 +318,9 @@ private fun ShopBoostItemsPreview() {
                 odds = PreviewOdds,
                 items = mapOf(ItemType.AUTO_HAMMER to 0, ItemType.POTION to 1, ItemType.HATCH_HAMMER to 2),
             ),
-            segment = ShopSegment.SHOP,
-            onSegmentSelected = {},
             onEvent = {},
             onGoMiniGame = {},
             listState = listState,
-        )
-    }
-}
-
-@Preview(showBackground = true, widthDp = 360, heightDp = 720)
-@Composable
-private fun ShopExpeditionPreview() {
-    DinoTheme {
-        ShopContent(
-            uiState = ShopUiState(wallet = Wallet(gold = 1_000, diamond = 50)),
-            segment = ShopSegment.EXPEDITION,
-            onSegmentSelected = {},
-            onEvent = {},
-            onGoMiniGame = {},
-            expeditionContent = { contentModifier ->
-                ExpeditionContent(
-                    uiState = ExpeditionUiState(
-                        isLoading = false,
-                        cards = listOf(
-                            DestinationCardUi.Idle("volcano"),
-                            DestinationCardUi.Idle("ancient_forest"),
-                            DestinationCardUi.Idle("coastal_cliff"),
-                        ),
-                    ),
-                    onEvent = {},
-                    onOpenSetup = {},
-                    modifier = contentModifier,
-                )
-            },
         )
     }
 }

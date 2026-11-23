@@ -37,6 +37,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DestinationStyle
 import com.dinohatchery.core.designsystem.DinoDimens
@@ -51,14 +53,24 @@ import com.dinohatchery.core.designsystem.remainingTimeText
 import com.dinohatchery.core.sound.PopupSound
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.Reward
+import kotlinx.serialization.Serializable
 
 /** 테스트에서 탐험지 카드·버튼을 찾을 때 쓰는 태그. */
 fun expeditionCardTag(destinationId: String): String = "expedition_card_$destinationId"
 fun expeditionSendTag(destinationId: String): String = "expedition_send_$destinationId"
 fun expeditionClaimTag(destinationId: String): String = "expedition_claim_$destinationId"
 
+/** 4.2 탐험하기 — 하단 탭 (결정 D-266: 상점의 세그먼트에서 탭으로 옮김). */
+@Serializable
+data object ExpeditionRoute
+
+/** @param onOpenSetup 탐험지 카드의 [탐험 보내기] → 그 탐험지의 탐험 준비 화면. */
+fun NavGraphBuilder.expeditionScreen(onOpenSetup: (destinationId: String) -> Unit) {
+    composable<ExpeditionRoute> { ExpeditionScreen(onOpenSetup = onOpenSetup) }
+}
+
 /**
- * 4.2 탐험하기 (상점 탭의 [탐험] 세그먼트 안). ViewModel 을 연결하고 상태 없는 [ExpeditionContent] 에 넘긴다.
+ * 4.2 탐험하기. ViewModel 을 연결하고 상태 없는 [ExpeditionContent] 에 넘긴다.
  * @param onOpenSetup [탐험 보내기] → 그 탐험지의 탐험 준비 화면.
  */
 @Composable
@@ -71,7 +83,7 @@ fun ExpeditionScreen(
     ExpeditionContent(uiState = uiState, onEvent = viewModel::onEvent, onOpenSetup = onOpenSetup, modifier = modifier)
 }
 
-/** 안내 → 탐험지 카드 3장(GameConfig 순서) → 돌아온 선물 팝업. */
+/** 제목·안내 → 탐험지 카드 3장(GameConfig 순서) → 돌아온 선물 팝업. */
 @Composable
 fun ExpeditionContent(
     uiState: ExpeditionUiState,
@@ -81,9 +93,23 @@ fun ExpeditionContent(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(start = DinoDimens.SpaceL, end = DinoDimens.SpaceL, bottom = DinoDimens.SpaceXL),
+        contentPadding = PaddingValues(
+            start = DinoDimens.SpaceL,
+            end = DinoDimens.SpaceL,
+            top = DinoDimens.SpaceM,
+            bottom = DinoDimens.SpaceXL,
+        ),
         verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceL),
     ) {
+        // 다른 탭(부화장·도감·미니게임)처럼 맨 위에 화면 제목.
+        item(key = "#title") {
+            Text(
+                text = stringResource(R.string.screen_expedition),
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         item(key = "#guide") {
             Text(
                 text = stringResource(R.string.expedition_board_guide),
@@ -148,7 +174,7 @@ private fun DestinationCard(
                 is DestinationCardUi.Idle -> DinoPrimaryButton(
                     text = stringResource(R.string.action_send_expedition),
                     onClick = onSend,
-                    iconRes = R.drawable.ic_tab_shop,
+                    iconRes = R.drawable.ic_tab_expedition,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(expeditionSendTag(card.destinationId)),

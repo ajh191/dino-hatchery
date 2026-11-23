@@ -47,7 +47,7 @@ class DinoAppNavigationTest {
     }
 
     @Test
-    fun 하단_탭_4개를_전환할_수_있다() {
+    fun 하단_탭_5개를_전환할_수_있다() {
         tab(R.string.tab_dex).performClick()
         tab(R.string.tab_dex).assertIsSelected()
         assertScreen(R.string.screen_dex)
@@ -56,8 +56,14 @@ class DinoAppNavigationTest {
         tab(R.string.tab_minigame).assertIsSelected()
         assertScreen(R.string.screen_minigame)
 
+        // 결정(D-266): 탐험은 상점 안 세그먼트가 아니라 따로 탭.
+        tab(R.string.tab_expedition).performClick()
+        tab(R.string.tab_expedition).assertIsSelected()
+        assertScreen(R.string.screen_expedition)
+
         tab(R.string.tab_shop).performClick()
         tab(R.string.tab_shop).assertIsSelected()
+        assertScreen(R.string.screen_shop)
 
         tab(R.string.tab_hatchery).performClick()
         tab(R.string.tab_hatchery).assertIsSelected()

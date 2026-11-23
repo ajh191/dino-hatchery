@@ -5,12 +5,14 @@
     <string name="tab_hatchery">부화장</string>
     <string name="tab_dex">도감</string>
     <string name="tab_minigame">미니게임</string>
+    <string name="tab_expedition">탐험</string>
     <string name="tab_shop">상점</string>
 
     <!-- 화면 제목 -->
     <string name="screen_hatchery">알 부화장</string>
     <string name="screen_dex">공룡 도감</string>
     <string name="screen_minigame">미니게임 센터</string>
+    <string name="screen_expedition">공룡 탐험대</string>
     <string name="screen_shop">상점</string>
     <string name="screen_settings">설정</string>
     <string name="screen_coming_soon">곧 만나요!</string>
@@ -283,8 +285,6 @@
     <string name="action_to_lobby">로비로</string>
 
     <!-- 4.0 상점 / 탐험 세그먼트 -->
-    <string name="shop_segment_shop">상점</string>
-    <string name="shop_segment_expedition">탐험</string>
 
     <!-- 4.1.1 알 상자 -->
     <string name="shop_egg_section_title">알 상자</string>

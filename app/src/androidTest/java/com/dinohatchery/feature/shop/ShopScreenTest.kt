@@ -52,8 +52,6 @@ class ShopScreenTest {
             DinoTheme {
                 ShopContent(
                     uiState = uiState,
-                    segment = ShopSegment.SHOP,
-                    onSegmentSelected = {},
                     onEvent = { events += it },
                     onGoMiniGame = { goMiniGameCount++ },
                 )

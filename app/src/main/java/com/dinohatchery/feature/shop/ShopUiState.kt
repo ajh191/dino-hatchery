@@ -86,9 +86,6 @@ sealed interface ShopDialog {
     data object PurchaseFailed : ShopDialog
 }
 
-/** 4.0 상점 위쪽 세그먼트. 결정(D-011): 별도 라우트가 아니라 화면 안에서 바꾼다. */
-enum class ShopSegment { SHOP, EXPEDITION }
-
 /** 4.1 상점 화면 상태. */
 data class ShopUiState(
     /** null 이면 아직 재화를 불러오는 중. */

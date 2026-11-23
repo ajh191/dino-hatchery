@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 탐험 탭: 나침반 (둥근 테 + 비스듬한 바늘) -->
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M12,2a10,10 0,1 1,0 20a10,10 0,1 1,0 -20Z M12,4.2a7.8,7.8 0,1 0,0 15.6a7.8,7.8 0,1 0,0 -15.6Z M16.6,7.4L13.6,13.6L7.4,16.6L10.4,10.4Z" />
+</vector>
