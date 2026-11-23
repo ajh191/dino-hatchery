@@ -61,7 +61,10 @@ PY tools/soundgen/build.py --check          # 만들지 않고 검사·문서 �
 ```
 
 - 검사가 하나라도 실패하면 `✗ 키: 이유` 가 나오고 종료 코드가 1 이에요.
-- `! 앱이 쓰는 'tap' 는 명세 14절 키가 아니에요` 같은 **경고**는 앱 코드가 아직 옛 이름을 써서 나와요. SoundKey 단계에서 없어져요.
+- 앱의 `app/src/main/java/com/dinohatchery/core/sound/SoundKey.kt` enum 과 명세 키가 하나라도 다르면
+  `✗ 앱 SoundKey 에 없는 키예요: …` 처럼 **실패**해요. 새 소리를 넣을 때는 `catalog.py` · 레시피 · `SoundKey.kt` 세 곳을 함께 고쳐요.
+- 같은 실행에서 `app/src/main/assets/voices.json`(공룡별 목소리 그룹·피치, roar 를 못 불러올 때 쓰는 값)도
+  `recipes/roars.toml` 로 다시 만들어요. 울음 레시피의 음높이를 고치면 이 파일도 함께 바뀌어요.
 
 ### 자동 검사 (check.py)
 | 항목 | 기준 |

@@ -156,6 +156,27 @@ class RunnerAbilityIntegrationTest {
         assertFalse(e.isOver)
         assertEquals(Cfg.STOMP_COINS, e.coinsCollected)
         assertEquals(ObstacleState.KNOCKED, e.obstacles.firstOrNull()?.state ?: ObstacleState.KNOCKED)
+        val events = e.drainEvents()
+        assertTrue("밟기 소리", RunnerEvent.STOMP in events)
+        assertFalse("밟아 부순 것은 SMASH 가 아니라 STOMP", RunnerEvent.SMASH in events)
+    }
+
+    @Test
+    fun `2단 점프는 공중 점프 이벤트로 알린다`() {
+        val e = engine(ability(DOUBLE_JUMP))
+        e.jump()
+        e.run(0.3)
+        e.jump()
+        e.run(0.05)
+        assertEquals(listOf(RunnerEvent.JUMP, RunnerEvent.DOUBLE_JUMP), e.drainEvents())
+    }
+
+    @Test
+    fun `활공을 시작하는 순간에만 활공 이벤트`() {
+        val e = engine(ability(GLIDE))
+        e.jump()
+        e.run(3.0)
+        assertEquals(1, e.drainEvents().count { it == RunnerEvent.GLIDE })
     }
 
     @Test
@@ -450,7 +471,9 @@ class RunnerAbilityIntegrationTest {
         e.placeBonusItem(BonusItemKind.LEAF, e.ahead(1.0), Size.BONUS_ITEM_Y)
         e.run(1.0)
         assertEquals(1, e.abilities.shields)
-        assertTrue(RunnerEvent.BONUS_ITEM in e.drainEvents())
+        val events = e.drainEvents()
+        assertTrue(RunnerEvent.BONUS_ITEM in events)
+        assertTrue("보호막이 생기는 소리", RunnerEvent.SHIELD_ON in events)
     }
 
     @Test

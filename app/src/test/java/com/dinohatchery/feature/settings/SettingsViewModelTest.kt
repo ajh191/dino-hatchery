@@ -1,6 +1,6 @@
 package com.dinohatchery.feature.settings
 
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.model.GameSettings
 import com.dinohatchery.domain.usecase.UpdateSettingUseCase
 import com.dinohatchery.testutil.FakeNotificationPermissionChecker
@@ -48,7 +48,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `기본값은 전부 켜짐이고 음량은 70퍼센트다`() = runTest {
+    fun `기본값은 전부 켜짐이고 음량은 BGM 60퍼센트, 효과음 80퍼센트다`() = runTest {
         val vm = newViewModel()
         subscribe(vm)
 
@@ -56,7 +56,8 @@ class SettingsViewModelTest {
         assertEquals(GameSettings(), state.settings)
         assertTrue(state.settings!!.bgmEnabled && state.settings!!.sfxEnabled)
         assertTrue(state.settings!!.vibrationEnabled && state.settings!!.notificationEnabled)
-        assertEquals(0.7f, state.bgmVolume, 0f)
+        assertEquals(0.6f, state.bgmVolume, 0f)
+        assertEquals(0.8f, state.settings!!.sfxVolume, 0f)
         assertFalse(state.notificationBlocked)
     }
 
@@ -85,7 +86,7 @@ class SettingsViewModelTest {
         vm.onEvent(SettingsUiEvent.BgmVolumeChanged(0.4f))
         vm.onEvent(SettingsUiEvent.BgmVolumeChanged(0.3f))
         assertEquals(0.3f, vm.uiState.value.bgmVolume, 0f)
-        assertEquals(0.7f, settings.state.value.bgmVolume, 0f) // 아직 저장 전
+        assertEquals(0.6f, settings.state.value.bgmVolume, 0f) // 아직 저장 전
 
         vm.onEvent(SettingsUiEvent.BgmVolumeChangeFinished)
 
@@ -102,7 +103,7 @@ class SettingsViewModelTest {
         vm.onEvent(SettingsUiEvent.SfxVolumeChanged(0.2f))
         vm.onEvent(SettingsUiEvent.SfxVolumeChangeFinished)
 
-        assertEquals(listOf(SoundEffect.Tap to 0.2f), sound.previewed)
+        assertEquals(listOf(SoundKey.UI_TAP to 0.2f), sound.previewed)
         assertEquals(0.2f, settings.state.value.sfxVolume, 0f)
     }
 

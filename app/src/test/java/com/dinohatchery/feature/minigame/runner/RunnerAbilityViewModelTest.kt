@@ -3,7 +3,7 @@ package com.dinohatchery.feature.minigame.runner
 import androidx.lifecycle.SavedStateHandle
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.designsystem.dino.GridDinoFrameBounds
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.ability.RunnerAbilityType
 import com.dinohatchery.domain.logic.RunnerRewardCalculator
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
@@ -12,8 +12,8 @@ import com.dinohatchery.testutil.FakeAbilityCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeHapticManager
 import com.dinohatchery.testutil.FakePlayCharacterRepository
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newObservePlayCharacter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,7 +40,8 @@ class RunnerAbilityViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val data = FakeGameData().seedNewUser() // 벨로키랍토르만 보유
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher)
+    private val sound = sounds.sound
     private val abilityTips = com.dinohatchery.testutil.FakeAbilityTipRepository()
 
     /** [debugSpeciesId] 를 주면 디버그 메뉴에서 그 공룡을 고른 것과 같다. */
@@ -57,12 +58,11 @@ class RunnerAbilityViewModelTest {
         miniGameRecordRepository = data.miniGameRecordRepository,
         abilityCatalog = FakeAbilityCatalogRepository(),
         abilityTips = abilityTips,
-        soundManager = sound,
         hapticManager = FakeHapticManager(),
         frameBounds = GridDinoFrameBounds,
         random = Random(SEED),
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
-        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
+        gameEventBus = sounds.bus,
         savedStateHandle = SavedStateHandle(
             debugSpeciesId?.let { mapOf(RunnerRoute.DEBUG_SPECIES_ID_KEY to it) } ?: emptyMap(),
         ),
@@ -136,8 +136,9 @@ class RunnerAbilityViewModelTest {
         vm.frames(0.2)
 
         assertTrue(vm.world.player.isOnGround)
-        assertTrue(SoundEffect.Jump !in sound.played)
-        assertTrue(SoundEffect.AbilityUse in sound.played)
+        assertTrue(SoundKey.RUN_JUMP !in sound.played)
+        // 알로사우루스 = 돌진(CHARGE) → 전용 소리.
+        assertTrue(SoundKey.ABILITY_CHARGE in sound.played)
         assertEquals(RunnerAbilityType.CHARGE, vm.world.abilities.runningType)
         assertFalse(vm.state.abilityReady)
         assertTrue(vm.state.abilityRunning)
@@ -190,7 +191,7 @@ class RunnerAbilityViewModelTest {
 
         assertEquals(RunnerPhase.Playing, vm.state.phase)
         assertEquals(0, vm.state.shields)
-        assertTrue(SoundEffect.ShieldBreak in sound.played)
+        assertTrue(SoundKey.SHIELD_BREAK in sound.played)
     }
 
     @Test

@@ -2,9 +2,7 @@ package com.dinohatchery.feature.dex
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.designsystem.ability.toSummaryUi
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.domain.mission.GameEvent
 import com.dinohatchery.domain.mission.GameEventBus
@@ -29,8 +27,7 @@ class DexDetailViewModel @AssistedInject constructor(
     @Assisted speciesId: String,
     observeDex: ObserveDexUseCase,
     abilityCatalog: AbilityCatalogRepository,
-    private val soundManager: SoundManager,
-    gameEventBus: GameEventBus,
+    private val gameEventBus: GameEventBus,
 ) : ViewModel() {
 
     init {
@@ -57,10 +54,10 @@ class DexDetailViewModel @AssistedInject constructor(
         }
     }
 
-    /** 효과음 OFF 면 SoundManager 가 재생하지 않는다. 결정: 미획득 공룡은 울음소리도 비밀이다(시대만 공개). */
+    /** 울음소리는 SoundEffectsListener 가 낸다(효과음 OFF 면 안 남). 결정: 미획득 공룡은 울음소리도 비밀이다(시대만 공개). */
     private fun roar() {
         val state = uiState.value as? DexDetailUiState.Discovered ?: return
-        soundManager.play(SoundEffect.Roar(state.species.soundRes))
+        gameEventBus.send(GameEvent.DinoTouched(state.species.id))
     }
 
     @AssistedFactory

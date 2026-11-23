@@ -155,31 +155,21 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 
 > **20단계부터 소리는 `tools/soundgen` 으로 직접 합성한다(명세 14-7).** 명세 14절 키 전체 목록·길이·크기·느낌·검토 상태는
 > 자동으로 만들어지는 [`docs/SOUND_LIST.md`](SOUND_LIST.md) 가 기준이고, 듣기는 [`docs/sound_preview.html`](sound_preview.html) 로 한다.
-> 아래 표는 지금 앱 코드(SoundManager)가 부르는 이름이다. `tap`·`crack`·`hatch`·`coin`·`jump`·`fail`·`smash`·`bgm_game` 은
-> 명세 14절 이름이 아니라서 파일이 없다 → SoundKey 단계에서 14절 키(egg_tap_1~3, egg_crack_1/2, run_coin_1~3 …)로 바꾼다(D-246).
+> 22단계부터 앱은 **`core/sound/SoundKey.kt` enum 하나**로 모든 소리를 부른다(파일 이름 문자열을 코드에 쓰지 않음).
+> SoundKey ↔ `res/raw` 파일 이름은 단위 테스트(`SoundKeyResourceTest`)와 `tools/soundgen/build.py` 가 함께 검사한다(빠지거나 남으면 실패).
 
-| 키 | 파일 | 쓰는 곳 | 비고 |
-|---|---|---|---|
-| tap | `res/raw/tap.ogg` | 알 탭, 운석 탭, 자동 망치 켤 때, 설정의 효과음 음량 미리 듣기 | 아주 짧게(100ms 이하). 초당 10번까지 겹쳐 재생된다. 자동 망치가 칠 때는 소리를 내지 않는다 |
-| crack | `res/raw/crack.ogg` | 알·운석 균열 단계가 바뀔 때, 부화 탭, 부화 물약·부화 망치 사용 | |
-| hatch | `res/raw/hatch.ogg` | 부화 결과 | |
-| coin | `res/raw/coin.ogg` | 공룡 러닝 코인 먹기, 상점 구매(알·가속 아이템), 도감 보상·탐험 보상 받기 | 아주 짧게. 코인 줄을 먹으면 빠르게 이어서 난다 |
-| jump | `res/raw/jump.ogg` | 공룡 러닝 점프, 탐험 출발 | |
-| fail | `res/raw/fail.ogg` | 공룡 러닝 부딪힘(게임 끝), 운석 부수기 시간 끝 | 무섭지 않은 "뿅" 같은 소리 권장(아동 대상) |
-| smash | `res/raw/smash.ogg` | 운석 부수기에서 운석이 부서질 때, 공룡 러닝에서 능력으로 장애물을 부술 때(돌진·꼬리 가시·포효·밟기 등) | 신나는 "쾅!" + 반짝 소리. 1초 이내 |
-| ability_ready | `res/raw/ability_ready.ogg` | 공룡 러닝 능력 버튼의 쿨타임이 다 찼을 때(버튼이 반짝) | 짧고 맑은 "띵!" (명세 12-2) |
-| ability_use | `res/raw/ability_use.ogg` | 공룡 러닝 능력 버튼으로 능력을 쓸 때 | 0.5초 안팎 "슝!" |
-| shield_break | `res/raw/shield_break.ogg` | 보호막(START_SHIELD·나뭇잎)이 충돌을 막고 깨질 때 | 유리가 아니라 비눗방울 터지는 듯한 부드러운 소리(아동 대상) |
-| revive | `res/raw/revive.ogg` | 부활(REVIVE, 물방울 거품)로 다시 달릴 때 | 보글보글 + 올라가는 음 |
-| quiz_correct | `res/raw/quiz_correct.ogg` | 오늘의 퀴즈 정답 (FN-ECON-001) | 밝게 |
-| quiz_wrong | `res/raw/quiz_wrong.ogg` | 오늘의 퀴즈 오답 | 짧고 부드럽게, 실망스럽지 않게 |
-| reward_claim | `res/raw/reward_claim.ogg` | 일일 미션·보너스 [받기] (FN-ECON-002) | 반짝이는 소리 |
-| jingle_milestone | `res/raw/jingle_milestone.ogg` | 러닝 결과 팝업의 "기록 달성!" (FN-ECON-003) | 1~3초 짧은 축하 음악 |
-| roar_{id} | `res/raw/roar_{id}.ogg` | 도감 상세에서 보유한 공룡 그림 터치, 탐험 준비에서 함께 갈 공룡 고르기 | `{id}` 는 공룡 id. 공룡이 튀는 0.9초 동안은 다시 재생하지 않으므로 1초 안팎 권장 |
-| bgm_main | `res/raw/bgm_main.ogg` | 부화장·도감·로비·상점·설정 화면 | MediaPlayer 반복 재생. 처음과 끝이 자연스럽게 이어지게(루프) |
-| bgm_game | `res/raw/bgm_game.ogg` | 미니게임 플레이 화면(공룡 러닝·운석 부수기) | MediaPlayer 반복 재생 |
+| 구분 | 키(파일) | 연결 방식 |
+|---|---|---|
+| 공통 UI | ui_tap · ui_back · ui_tab · ui_popup · ui_toggle · ui_soft_error | 디자인 시스템 컴포넌트(큰 버튼, 팝업, 뒤로 가기 바, 하단 탭, 설정 스위치)가 `LocalUiSound` 로 직접 낸다 |
+| 그 밖의 효과음·징글·울음 | 명세 14-3·14-4·14-5 전부 | 기능 코드는 `GameEventBus` 로 이벤트만 보내고 `SoundEffectsListener` 가 키를 고른다 |
+| 골드·다이아 받기 | coin_get · diamond_get | 리스너가 지갑이 늘어난 것을 보고 낸다(보상이 어디서 왔든 같은 소리) |
+| BGM | bgm_main · bgm_runner · bgm_meteor · bgm_quiz | 화면 → `SoundScene`(MAIN·QUIZ·RUNNER·METEOR) → `BgmPlayer` 0.5초 크로스페이드 |
+| 목소리 그룹 | voice_chirp · raptor · big · hum · grunt · honk | roar_{id} 를 불러오지 못하면 `assets/voices.json` 의 공룡별 피치로 대신 낸다 |
 
-- 형식: OGG(Vorbis) 권장, 효과음 44.1kHz 모노, 1초 이내. 배경 음악은 스테레오 가능, 1~2분 루프 권장(용량).
-- 배경 음악은 설정의 BGM ON/OFF·음량을 따르고, 앱이 화면 밖으로 가면 멈췄다가 돌아오면 이어서 튼다.
-- 파일이 없으면 SoundManager 가 조용히 무시한다(앱이 멈추지 않음).
+- 변형 파일: `egg_tap_1~3`·`meteor_hit_1~3` 은 번갈아 + 피치 ±5%, `run_coin_1~3` 은 연속으로 주운 순서(3번째부터 피치가 조금씩 오름).
+- `assets/voices.json` 은 `tools/soundgen/build.py` 가 `recipes/roars.toml` 로 만든다(손으로 고치지 않음).
+- 형식·길이·크기 규칙은 명세 14-1 / 자동 검사(`tools/soundgen/check.py`)를 따른다.
+- 배경 음악은 설정의 BGM ON/OFF·음량을 즉시 따르고, 앱이 화면 밖으로 가면 멈췄다가 돌아오면 같은 자리에서 이어서 튼다.
+- 파일이 없으면 SoundManager 가 조용히 넘어간다(디버그 빌드에서만 logcat `SoundManager`/`BgmPlayer` 로그). 앱은 멈추지 않는다.
+- 디버그 빌드: 설정 맨 아래 [사운드 테스트] 에서 모든 키·공룡 30종 울음·BGM 전환을 들어 볼 수 있고, 빠진 파일 목록도 보인다.
 - 파일 이름은 소문자·숫자·밑줄만 쓸 수 있다(Android 리소스 규칙).

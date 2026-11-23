@@ -8,6 +8,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.dinohatchery.debug.debugMenuScreen
 import com.dinohatchery.debug.navigateToDebugMenu
+import com.dinohatchery.debug.navigateToSoundTest
+import com.dinohatchery.debug.soundTestScreen
 import com.dinohatchery.feature.dex.dexDetailScreen
 import com.dinohatchery.feature.dex.dexScreen
 import com.dinohatchery.feature.dex.navigateToDexDetail
@@ -116,7 +118,10 @@ fun DinoNavHost(
         settingsScreen(
             onBackClick = { navController.navigateUp() },
             onOpenDebugMenu = navController::navigateToDebugMenu,
+            onOpenSoundTest = navController::navigateToSoundTest,
         )
+        // 디버그 빌드에만 있는 사운드 테스트(명세 14-7).
+        soundTestScreen(onBackClick = { navController.navigateUp() })
         // 디버그 빌드에만 있는 디버그 메뉴(결정 D-223): 공룡을 골라 그 공룡으로 러닝 게임을 연다.
         debugMenuScreen(
             onBackClick = { navController.navigateUp() },

@@ -1,13 +1,13 @@
 package com.dinohatchery.feature.expedition
 
 import com.dinohatchery.core.config.GameConfig
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.model.Reward
 import com.dinohatchery.testutil.FakeExpeditionScheduler
 import com.dinohatchery.testutil.FakeGameData
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newClaimExpeditionReward
 import com.dinohatchery.testutil.newObserveExpeditionBoard
 import com.dinohatchery.testutil.newStartExpedition
@@ -35,13 +35,14 @@ class ExpeditionViewModelTest {
     private val hour = GameConfig.Expedition.HOUR_MILLIS
     private val data = FakeGameData().seedNewUser().own("eoraptor", "triceratops")
     private val scheduler = FakeExpeditionScheduler()
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher)
+    private val sound = sounds.sound
 
     private fun newViewModel() = ExpeditionViewModel(
         observeBoard = newObserveExpeditionBoard(data),
         claimExpeditionReward = newClaimExpeditionReward(data, scheduler, FixedRandom(99)),
         clock = data.clock,
-        soundManager = sound,
+        gameEventBus = sounds.bus,
     )
 
     private fun TestScope.subscribe(vm: ExpeditionViewModel) {
@@ -99,7 +100,7 @@ class ExpeditionViewModelTest {
         )
         assertEquals(1_000L + 360L, data.walletState.value.gold)
         assertEquals(DestinationCardUi.Idle("ancient_forest"), vm.card("ancient_forest"))
-        assertEquals(listOf<SoundEffect>(SoundEffect.Coin), sound.played)
+        assertEquals(listOf(SoundKey.REWARD_CLAIM, SoundKey.EXPEDITION_BACK), sound.played)
 
         vm.onEvent(ExpeditionUiEvent.DismissDialog)
         assertNull(vm.uiState.value.dialog)

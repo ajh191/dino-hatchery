@@ -24,6 +24,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.withUiSound
 
 private val ButtonContentPadding = PaddingValues(
     horizontal = DinoDimens.SpaceXL,
@@ -46,7 +48,7 @@ fun DinoPrimaryButton(
     enabled: Boolean = true,
 ) {
     Button(
-        onClick = onClick,
+        onClick = withUiSound(SoundKey.UI_TAP, onClick),
         modifier = modifier.heightIn(min = DinoDimens.MinTouchTarget),
         enabled = enabled,
         shape = MaterialTheme.shapes.large,
@@ -66,7 +68,7 @@ fun DinoSecondaryButton(
     enabled: Boolean = true,
 ) {
     FilledTonalButton(
-        onClick = onClick,
+        onClick = withUiSound(SoundKey.UI_TAP, onClick),
         modifier = modifier.heightIn(min = DinoDimens.MinTouchTarget),
         enabled = enabled,
         shape = MaterialTheme.shapes.large,

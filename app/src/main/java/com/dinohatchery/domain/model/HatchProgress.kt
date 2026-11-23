@@ -38,4 +38,7 @@ data class TapOutcome(
      * 결정: 같은 탭에서 부화까지 했으면 부화 연출이 우선이라 false.
      */
     val crackStageChanged: Boolean get() = !hatched && after.crackStage != before.crackStage
+
+    /** 이번 적용으로 들어선 균열 단계(균열 소리 egg_crack_1·2 를 고른다). 안 바뀌었으면 null. */
+    fun newCrackStage(): CrackStage? = if (crackStageChanged) after.crackStage else null
 }

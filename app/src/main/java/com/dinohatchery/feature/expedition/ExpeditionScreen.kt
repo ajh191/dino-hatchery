@@ -48,6 +48,7 @@ import com.dinohatchery.core.designsystem.dino.DinoImage
 import com.dinohatchery.core.designsystem.component.RewardList
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.remainingTimeText
+import com.dinohatchery.core.sound.PopupSound
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.Reward
 
@@ -303,6 +304,8 @@ private fun ExpeditionDialogHost(dialog: ExpeditionDialog, onDismiss: () -> Unit
             confirmText = stringResource(R.string.action_ok),
             onConfirm = onDismiss,
             onDismissRequest = onDismiss,
+            // 받는 순간 reward_claim + expedition_back 이 난다.
+            sound = PopupSound.NONE,
         ) {
             RewardList(rewards = dialog.rewards)
             if (dialog.rewards.any { it is Reward.Egg }) {

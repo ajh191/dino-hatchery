@@ -74,7 +74,7 @@ class RunnerEngineTest {
 
         assertEquals(1.59, apex, 0.05)
         assertEquals(0.7, airSeconds, 0.03)
-        assertEquals(listOf(RunnerEvent.JUMP), e.drainEvents())
+        assertEquals(listOf(RunnerEvent.JUMP, RunnerEvent.LAND), e.drainEvents())
     }
 
     @Test
@@ -85,7 +85,7 @@ class RunnerEngineTest {
         e.jump() // 착지까지 0.5초 남음 → 기억했다가 잊어버린다
         e.run(1.0)
 
-        assertEquals(listOf(RunnerEvent.JUMP), e.drainEvents())
+        assertEquals(listOf(RunnerEvent.JUMP, RunnerEvent.LAND), e.drainEvents())
         assertTrue(e.player.isOnGround)
     }
 
@@ -97,7 +97,7 @@ class RunnerEngineTest {
         e.jump()
         e.run(0.15)
 
-        assertEquals(listOf(RunnerEvent.JUMP, RunnerEvent.JUMP), e.drainEvents())
+        assertEquals(listOf(RunnerEvent.JUMP, RunnerEvent.LAND, RunnerEvent.JUMP), e.drainEvents())
         assertFalse(e.player.isOnGround)
     }
 
@@ -115,6 +115,15 @@ class RunnerEngineTest {
         e.run(0.1)
         assertFalse(e.player.isSliding)
         assertTrue(e.player.pose == RunnerPose.RUN_A || e.player.pose == RunnerPose.RUN_B)
+        assertEquals("슬라이딩 소리는 시작할 때 한 번", listOf(RunnerEvent.SLIDE), e.drainEvents())
+    }
+
+    @Test
+    fun `꾹 누르고 있는 동안 슬라이딩 소리는 한 번만 난다`() {
+        val e = engine()
+        e.pressSlide()
+        e.run(2.0)
+        assertEquals(listOf(RunnerEvent.SLIDE), e.drainEvents())
     }
 
     @Test
@@ -174,6 +183,7 @@ class RunnerEngineTest {
 
         assertTrue("보통 착지(0.55초 뒤)보다 빨라야 해요: $fallSeconds", fallSeconds < 0.3)
         assertTrue(e.player.isSliding)
+        assertEquals(listOf(RunnerEvent.JUMP, RunnerEvent.LAND, RunnerEvent.SLIDE), e.drainEvents())
     }
 
     // ─── 충돌 ───

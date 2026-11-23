@@ -2,7 +2,7 @@ package com.dinohatchery.feature.minigame.meteor
 
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.haptic.HapticType
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.model.CrackStage
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.MiniGameType
@@ -12,9 +12,9 @@ import com.dinohatchery.domain.usecase.SettleMeteorGameUseCase
 import com.dinohatchery.testutil.FakeAbilityCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakePlayCharacterRepository
+import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newObservePlayCharacter
 import com.dinohatchery.testutil.FakeHapticManager
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +47,8 @@ class MeteorViewModelTest {
 
     private val data = FakeGameData().seedNewUser() // 골드 1,000 / 부화 망치 0
     private val clock = data.clock
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher, clock)
+    private val sound = sounds.sound
     private val haptic = FakeHapticManager()
     private val effects = mutableListOf<MeteorEffect>()
 
@@ -64,7 +65,7 @@ class MeteorViewModelTest {
         observePlayCharacter = newObservePlayCharacter(data, FakePlayCharacterRepository()),
         // 보너스 없는 기본 운석 부수기(15초·탭 1)를 시험한다. 보너스는 MeteorBonusViewModelTest.
         abilityCatalog = FakeAbilityCatalogRepository(emptyMap()),
-        soundManager = sound,
+        gameEventBus = sounds.bus,
         hapticManager = haptic,
         clock = clock,
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
@@ -130,7 +131,7 @@ class MeteorViewModelTest {
 
         assertEquals(MeteorScreenPhase.Playing, vm.state.phase)
         assertEquals(119, vm.state.remainingDurability)
-        assertEquals(listOf<SoundEffect>(SoundEffect.Tap), sound.played)
+        assertEquals(listOf(SoundKey.METEOR_HIT), sound.played)
         assertEquals(listOf(HapticType.TAP), haptic.performed)
         assertEquals(listOf<MeteorEffect>(MeteorEffect.Hit(x = 10f, y = 20f, strong = false)), effects)
 
@@ -159,14 +160,14 @@ class MeteorViewModelTest {
         vm.tapRhythm(40)
 
         assertEquals(CrackStage.CRACK_1, vm.state.crackStage)
-        assertEquals(1, sound.played.count { it == SoundEffect.Crack })
-        assertEquals(SoundEffect.Crack, sound.played.last())
+        assertEquals(1, sound.played.count { it == SoundKey.METEOR_CRACK })
+        assertEquals(SoundKey.METEOR_CRACK, sound.played.last())
         assertEquals(HapticType.CRACK, haptic.performed.last())
         assertEquals(MeteorEffect.Hit(x = 10f, y = 20f, strong = true), effects.last())
 
         vm.tapRhythm(40)
         assertEquals(CrackStage.CRACK_2, vm.state.crackStage)
-        assertEquals(2, sound.played.count { it == SoundEffect.Crack })
+        assertEquals(2, sound.played.count { it == SoundKey.METEOR_CRACK })
     }
 
     @Test
@@ -178,7 +179,7 @@ class MeteorViewModelTest {
 
         assertEquals(MeteorScreenPhase.Finishing(broken = true), vm.state.phase)
         assertEquals(0, vm.state.remainingDurability)
-        assertEquals(SoundEffect.Smash, sound.played.last())
+        assertEquals(SoundKey.METEOR_BREAK, sound.played.last())
         assertEquals(HapticType.HATCH, haptic.performed.last())
         assertEquals(MeteorEffect.Broken, effects.last())
         assertTrue(vm.state.isBroken)
@@ -222,7 +223,9 @@ class MeteorViewModelTest {
 
         assertEquals(MeteorScreenPhase.Finishing(broken = false), vm.state.phase)
         assertEquals(0, vm.state.secondsLeft)
-        assertEquals(SoundEffect.Fail, sound.played.last())
+        // 시간 끝: 부서지는 소리 없이, 마지막 3초는 1초마다 째깍 → 결과 팝업에서 "다시 해 볼까?" 징글.
+        assertTrue(SoundKey.METEOR_BREAK !in sound.played)
+        assertEquals(3, sound.played.count { it == SoundKey.TIMER_TICK })
         assertEquals(HapticType.BUMP, haptic.performed.last())
         assertEquals(MeteorEffect.TimeUp, effects.last())
 
@@ -231,6 +234,7 @@ class MeteorViewModelTest {
         val result = vm.state.phase as MeteorScreenPhase.Result
         assertFalse(result.run.broken)
         assertEquals(70, result.run.remainingDurability)
+        assertEquals(SoundKey.JINGLE_RESULT_TRY, sound.played.last())
         assertEquals(Reward.Gold(30), result.settlement!!.reward.base)
         assertNull(result.settlement!!.reward.bonus)
         assertEquals(GameConfig.NewUser.GOLD + 30, gold)
@@ -324,7 +328,7 @@ class MeteorViewModelTest {
         assertTrue(vm.state.phase is MeteorScreenPhase.Result)
         assertEquals(GameConfig.NewUser.GOLD + 200, gold)
         assertEquals(1, hammers)
-        assertEquals(1, sound.played.count { it == SoundEffect.Smash })
+        assertEquals(1, sound.played.count { it == SoundKey.METEOR_BREAK })
     }
 
     @Test

@@ -2,8 +2,8 @@ package com.dinohatchery.feature.minigame.runner
 
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.haptic.HapticType
-import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.core.designsystem.dino.GridDinoFrameBounds
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.logic.RunnerRewardCalculator
 import com.dinohatchery.domain.logic.runner.RunnerEngine
 import com.dinohatchery.domain.logic.runner.RunnerPose
@@ -15,8 +15,8 @@ import com.dinohatchery.testutil.FakeAbilityCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeHapticManager
 import com.dinohatchery.testutil.FakePlayCharacterRepository
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newObservePlayCharacter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,7 +47,8 @@ class RunnerViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val data = FakeGameData().seedNewUser() // 골드 1,000
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher)
+    private val sound = sounds.sound
     private val haptic = FakeHapticManager()
     private val playCharacter = FakePlayCharacterRepository()
     private val abilityTips = com.dinohatchery.testutil.FakeAbilityTipRepository()
@@ -65,12 +66,11 @@ class RunnerViewModelTest {
         miniGameRecordRepository = data.miniGameRecordRepository,
         abilityCatalog = FakeAbilityCatalogRepository(),
         abilityTips = abilityTips,
-        soundManager = sound,
         hapticManager = haptic,
         frameBounds = GridDinoFrameBounds,
         random = Random(SEED),
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
-        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
+        gameEventBus = sounds.bus,
     )
 
     private fun TestScope.subscribe(vm: RunnerViewModel) {
@@ -111,7 +111,7 @@ class RunnerViewModelTest {
 
         assertEquals(RunnerPhase.Playing, vm.phase)
         assertTrue(vm.world.player.isOnGround)
-        assertTrue(SoundEffect.Jump !in sound.played)
+        assertTrue(SoundKey.RUN_JUMP !in sound.played)
     }
 
     @Test
@@ -148,7 +148,7 @@ class RunnerViewModelTest {
         vm.frames(0.1)
 
         assertTrue(vm.world.player.y > 0)
-        assertEquals(listOf<SoundEffect>(SoundEffect.Jump), sound.played)
+        assertEquals(listOf(SoundKey.RUN_JUMP), sound.played)
     }
 
     @Test
@@ -273,7 +273,8 @@ class RunnerViewModelTest {
         assertEquals(GameConfig.NewUser.GOLD + expected.totalGold, gold)
         assertEquals(result.run.score, data.recordsState.value[MiniGameType.RUNNER])
         assertTrue(settlement.isNewBest)
-        assertTrue(SoundEffect.Fail in sound.played)
+        assertTrue(SoundKey.RUN_HIT in sound.played)
+        assertEquals(SoundKey.JINGLE_RESULT_GOOD, sound.played.last())
         assertEquals(listOf(HapticType.BUMP), haptic.performed)
     }
 
@@ -308,7 +309,7 @@ class RunnerViewModelTest {
         assertEquals(vm.world.distanceMeters, result.run.distanceMeters)
         assertNull(vm.world.crashedObstacleId)
         assertEquals(GameConfig.NewUser.GOLD + result.settlement!!.reward.totalGold, gold)
-        assertTrue(SoundEffect.Fail !in sound.played)
+        assertTrue(SoundKey.RUN_HIT !in sound.played)
     }
 
     @Test

@@ -41,6 +41,8 @@ import com.dinohatchery.core.designsystem.description
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.iconRes
 import com.dinohatchery.core.designsystem.labelRes
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.withUiSound
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.feature.shop.BoostItemShopUi
@@ -192,7 +194,7 @@ private fun ItemPriceButton(
         formatAmount(item.price.amount),
     )
     Button(
-        onClick = onClick,
+        onClick = withUiSound(SoundKey.UI_TAP, onClick),
         modifier = modifier
             .heightIn(min = DinoDimens.MinTouchTarget)
             .semantics { contentDescription = description },

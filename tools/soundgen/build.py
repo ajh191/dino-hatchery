@@ -8,8 +8,10 @@
 """
 
 import argparse
+import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -24,8 +26,11 @@ import render  # noqa: E402
 import soundlist  # noqa: E402
 from synth import SR  # noqa: E402
 
-SOUND_MANAGER = render.REPO / "app" / "src" / "main" / "java" / "com" / "dinohatchery" / "core" / "sound" / "SoundManager.kt"
-_APP_KEY_RE = re.compile(r'SoundEffect\("([a-z][a-z0-9_]*)"\)|\b[A-Z][A-Z_]*\("(bgm_[a-z0-9_]+)"\)')
+SOUND_KEY_KT = render.REPO / "app" / "src" / "main" / "java" / "com" / "dinohatchery" / "core" / "sound" / "SoundKey.kt"
+VOICES_JSON = render.REPO / "app" / "src" / "main" / "assets" / "voices.json"
+# enum 항목 한 줄: `    EGG_TAP("egg_tap", SoundKind.SFX, SoundBundle.HATCHERY, variants = 3, ...),`
+_ENUM_LINE_RE = re.compile(r'^\s{4}[A-Z][A-Z0-9_]*\("([a-z][a-z0-9_]*)"(.*)\),?\s*$')
+_VARIANTS_RE = re.compile(r"\bvariants\s*=\s*(\d+)")
 
 
 def validate_keys(recipes: dict[str, render.Recipe]) -> list[str]:
@@ -36,13 +41,59 @@ def validate_keys(recipes: dict[str, render.Recipe]) -> list[str]:
     return errors
 
 
-def app_key_warnings() -> list[str]:
-    """앱 코드(SoundManager.kt)가 쓰는 키 중 명세 목록에 없는 것 (옛 이름). SoundKey 단계 전까지는 경고만."""
-    if not SOUND_MANAGER.exists():
-        return []
-    used = {a or b for a, b in _APP_KEY_RE.findall(SOUND_MANAGER.read_text(encoding="utf-8"))}
-    cat = catalog.by_key()
-    return [f"앱이 쓰는 '{k}' 는 명세 14절 키가 아니에요 → SoundKey 단계에서 14절 이름으로 바꿔요" for k in sorted(used - set(cat))]
+def app_keys(text: str | None = None) -> set[str]:
+    """앱 SoundKey enum 이 가리키는 res/raw 파일 이름들. variants = N 이면 이름_1..이름_N."""
+    if text is None:
+        text = SOUND_KEY_KT.read_text(encoding="utf-8")
+    keys: set[str] = set()
+    for line in text.splitlines():
+        m = _ENUM_LINE_RE.match(line)
+        if not m:
+            continue
+        base, rest = m.group(1), m.group(2)
+        v = _VARIANTS_RE.search(rest)
+        n = int(v.group(1)) if v else 1
+        keys |= {base} if n == 1 else {f"{base}_{i}" for i in range(1, n + 1)}
+    return keys
+
+
+def validate_app_keys() -> list[str]:
+    """명세 목록 ↔ 앱 SoundKey enum (명세 14-7: 빠지거나 남는 키가 있으면 build 실패). 결정(D-261): 경고에서 실패로 바꿈."""
+    if not SOUND_KEY_KT.exists():
+        return [f"{SOUND_KEY_KT.relative_to(render.REPO).as_posix()} 가 없어요"]
+    app = app_keys()
+    cat = {k for k, e in catalog.by_key().items() if not e.planned}
+    errors = [f"앱 SoundKey 에 없는 키예요: {k}" for k in sorted(cat - app)]
+    errors += [f"명세 목록에 없는 앱 SoundKey 예요: {k}" for k in sorted(app - cat)]
+    return errors
+
+
+def voices_json() -> str:
+    """assets/voices.json 내용: 공룡마다 목소리 그룹 + 피치 (roar 를 못 불러올 때 voice_* 를 이 재생 속도로, 명세 14-5).
+    rate = 그 공룡 울음의 기본 음높이 ÷ 그룹 목소리 파일의 기본 음높이 (render.resolve_voice 와 같은 계산). 결정(D-257)."""
+    data = tomllib.loads((render.RECIPES / "roars.toml").read_text(encoding="utf-8"))
+    groups = data["groups"]
+    lengths = render.species_lengths()
+    voices = {}
+    for sid, sp in data["species"].items():
+        g = sp["group"]
+        f0 = render.resolve_voice(groups[g], sp, lengths[sid])["f0"]
+        base = render.resolve_voice(groups[g], None, float(groups[g]["voice_length"]))["f0"]
+        voices[sid] = {"group": g, "rate": round(f0 / base, 3)}
+    doc = {
+        "_comment": "tools/soundgen/build.py 가 recipes/roars.toml 로 만든 파일이에요. 손으로 고치지 말고 레시피를 고친 뒤 다시 만들어요.",
+        "voices": voices,
+    }
+    return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+
+
+def write_voices_json() -> bool:
+    """내용이 바뀌었을 때만 쓴다. 썼으면 True."""
+    text = voices_json()
+    if VOICES_JSON.exists() and VOICES_JSON.read_text(encoding="utf-8") == text:
+        return False
+    VOICES_JSON.write_text(text, encoding="utf-8", newline="\n")
+    return True
 
 
 def select(recipes: dict[str, render.Recipe], only: list[str] | None) -> list[render.Recipe]:
@@ -89,11 +140,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     recipes = render.load_all()
-    key_errors = validate_keys(recipes)
+    key_errors = validate_keys(recipes) + validate_app_keys()
     for e in key_errors:
         print(f"  ✗ {e}")
-    for w in app_key_warnings():
-        print(f"  ! {w}")
+    if not key_errors and write_voices_json():
+        print(f"목소리 피치: {VOICES_JSON.relative_to(render.REPO).as_posix()} 를 새로 썼어요")
 
     if not args.check and not key_errors:
         check.RAW_DIR.mkdir(parents=True, exist_ok=True)

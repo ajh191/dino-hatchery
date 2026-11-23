@@ -752,9 +752,72 @@ object GameConfig {
         const val VIBRATION_ENABLED = true
         const val NOTIFICATION_ENABLED = true
 
-        /** 결정: 명세에 음량 기본값이 없어 0.7(70%)로 정함. 범위 0.0~1.0. */
-        const val BGM_VOLUME = 0.7f
-        const val SFX_VOLUME = 0.7f
+        /** 명세 14-1: 어린이 귀를 위해 BGM 60%, 효과음 80% 로 시작한다. 범위 0.0~1.0. */
+        const val BGM_VOLUME = 0.6f
+        const val SFX_VOLUME = 0.8f
+    }
+
+    /** 명세 14절 사운드 재생 규칙 (SoundManager · SoundEffectsListener). */
+    object Sound {
+        /** 효과음 동시 재생 최대 수 (14-6). */
+        const val MAX_STREAMS = 8
+
+        /** 같은 효과음은 이 시간 안에 겹쳐 재생하지 않는다 (14-6, 알 연타·코인 연속 획득 때 소리 뭉침 방지). */
+        const val DEDUPE_MILLIS = 50L
+
+        /** 반복 효과음 재생 속도 랜덤 폭 ±5% (14-1). */
+        const val PITCH_JITTER = 0.05f
+
+        /** SoundPool 이 받는 재생 속도 범위. 목소리 그룹의 공룡별 피치도 이 안으로 자른다. */
+        const val MIN_RATE = 0.5f
+        const val MAX_RATE = 2.0f
+
+        /** 화면이 바뀌어 BGM 이 바뀔 때 크로스페이드 (14-2). */
+        const val CROSSFADE_MILLIS = 500L
+
+        /** 앱으로 돌아왔을 때 BGM 을 이어 틀며 살짝 올리는 시간. 결정(D-256): 갑자기 크게 나오지 않게. */
+        const val RESUME_FADE_MILLIS = 300L
+
+        /** 징글이 나올 때 BGM 을 이 비율로 줄인다 (14-6). */
+        const val JINGLE_DUCK = 0.3f
+
+        /** BGM 을 줄이고 되돌리는 데 걸리는 시간. 결정(D-256): 뚝 끊기지 않게 짧게 미끄러지듯. */
+        const val DUCK_RAMP_MILLIS = 150L
+
+        /** 징글 길이를 알 수 없을 때(파일 정보를 못 읽음) BGM 을 줄여 두는 시간. */
+        const val JINGLE_FALLBACK_MILLIS = 2_000L
+
+        /** 다른 앱이 잠깐 소리를 낼 때(오디오 포커스 duck) BGM 비율. */
+        const val FOCUS_DUCK = 0.2f
+
+        /** 볼륨 페이드 한 걸음 간격. */
+        const val FADE_STEP_MILLIS = 25L
+
+        /** 코인 연속 줍기: 이 시간 안에 다음 코인을 주우면 "연속" (14-4 run_coin, 끊기면 처음으로). */
+        const val COIN_STREAK_WINDOW_MILLIS = 900L
+
+        /** 코인 연속 3번째부터 한 번 더 이어질 때마다 올리는 재생 속도, 최대치. */
+        const val COIN_STREAK_PITCH_STEP = 0.03f
+        const val COIN_STREAK_PITCH_MAX = 1.3f
+
+        /** 자동 망치 작동 중 반복 소리: 음량 비율, 최소 간격 (14-4 "동작 중에는 작은 소리로 반복"). */
+        const val AUTO_HAMMER_LOOP_VOLUME = 0.35f
+        const val AUTO_HAMMER_LOOP_MILLIS = 400L
+
+        /** 미니게임 중 미션 완료 소리 음량 비율 (14-4 "게임 중이면 아주 작게"). */
+        const val MISSION_DONE_IN_GAME_VOLUME = 0.25f
+
+        /** 착지 소리 음량 비율 (14-4 "아주 작게"). 파일 자체도 작게 만들었다(D-247). */
+        const val RUN_LAND_VOLUME = 0.6f
+
+        /** 부화: 알이 깨지는 소리 뒤 등급 징글까지 쉬는 시간. 그다음 울음소리, [NEW!] 징글이 이어진다. */
+        const val HATCH_JINGLE_DELAY_MILLIS = 350L
+
+        /** 징글·울음소리를 이어 붙일 때 사이에 두는 쉼. */
+        const val SEQUENCE_GAP_MILLIS = 120L
+
+        /** 보상 받기 소리 뒤 골드·다이아 소리까지 쉬는 시간(겹쳐서 뭉개지지 않게). */
+        const val CURRENCY_AFTER_CLAIM_MILLIS = 180L
     }
 
     /** 명세 6절: 신규 유저 초기 상태. */

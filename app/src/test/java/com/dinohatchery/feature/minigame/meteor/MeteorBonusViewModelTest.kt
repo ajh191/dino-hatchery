@@ -1,7 +1,7 @@
 package com.dinohatchery.feature.minigame.meteor
 
 import com.dinohatchery.core.config.GameConfig
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.ability.MeteorBonusType
 import com.dinohatchery.domain.model.Reward
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
@@ -10,9 +10,9 @@ import com.dinohatchery.testutil.FakeAbilityCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeHapticManager
 import com.dinohatchery.testutil.FakePlayCharacterRepository
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newObservePlayCharacter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +38,8 @@ class MeteorBonusViewModelTest {
 
     private val data = FakeGameData().seedNewUser()
     private val clock = data.clock
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher, clock)
+    private val sound = sounds.sound
     private val effects = mutableListOf<MeteorEffect>()
 
     /** [speciesId] 를 보유시키고 플레이 공룡으로 고른 상태. */
@@ -55,7 +56,7 @@ class MeteorBonusViewModelTest {
             miniGameRecordRepository = data.miniGameRecordRepository,
             observePlayCharacter = newObservePlayCharacter(data, FakePlayCharacterRepository(speciesId)),
             abilityCatalog = FakeAbilityCatalogRepository(),
-            soundManager = sound,
+            gameEventBus = sounds.bus,
             hapticManager = FakeHapticManager(),
             clock = clock,
             applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
@@ -156,7 +157,7 @@ class MeteorBonusViewModelTest {
 
         assertEquals(3, effects.count { it is MeteorEffect.HelperHit })
         assertEquals(GameConfig.Meteor.DURABILITY - 1 - 3, vm.uiState.value.remainingDurability)
-        assertTrue(SoundEffect.Tap in sound.played)
+        assertTrue(SoundKey.HELPER_TAP in sound.played)
     }
 
     @Test
@@ -192,7 +193,7 @@ class MeteorBonusViewModelTest {
             miniGameRecordRepository = data.miniGameRecordRepository,
             observePlayCharacter = newObservePlayCharacter(data, FakePlayCharacterRepository()),
             abilityCatalog = FakeAbilityCatalogRepository(),
-            soundManager = sound,
+            gameEventBus = sounds.bus,
             hapticManager = FakeHapticManager(),
             clock = clock,
             applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),

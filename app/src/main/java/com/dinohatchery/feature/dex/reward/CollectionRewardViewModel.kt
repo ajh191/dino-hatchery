@@ -2,8 +2,9 @@ package com.dinohatchery.feature.dex.reward
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dinohatchery.core.sound.SoundEffect
-import com.dinohatchery.core.sound.SoundManager
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
+import com.dinohatchery.domain.mission.RewardSource
 import com.dinohatchery.domain.model.ClaimCollectionResult
 import com.dinohatchery.domain.usecase.ClaimCollectionRewardUseCase
 import com.dinohatchery.domain.usecase.ObserveCollectionRewardsUseCase
@@ -27,7 +28,7 @@ import javax.inject.Inject
 class CollectionRewardViewModel @Inject constructor(
     observeCollectionRewards: ObserveCollectionRewardsUseCase,
     private val claimCollectionReward: ClaimCollectionRewardUseCase,
-    private val soundManager: SoundManager,
+    private val gameEventBus: GameEventBus,
 ) : ViewModel() {
 
     private data class ScreenState(
@@ -65,7 +66,7 @@ class CollectionRewardViewModel @Inject constructor(
             val dialog = try {
                 when (val result = claimCollectionReward(rewardId)) {
                     is ClaimCollectionResult.Claimed -> {
-                        soundManager.play(SoundEffect.Coin)
+                        gameEventBus.send(GameEvent.RewardClaimed(RewardSource.COLLECTION))
                         CollectionRewardDialog.Claimed(rewardId, result.reward)
                     }
                     // 이미 받았으면 카드가 곧 "받았어요" 로 바뀐다. 따로 알리지 않는다.

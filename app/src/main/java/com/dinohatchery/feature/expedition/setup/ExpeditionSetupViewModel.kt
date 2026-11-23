@@ -3,9 +3,9 @@ package com.dinohatchery.feature.expedition.setup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dinohatchery.core.config.GameConfig
-import com.dinohatchery.core.sound.SoundEffect
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.domain.logic.ExpeditionRules
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.model.ExpeditionBoard
 import com.dinohatchery.domain.model.StartExpeditionResult
 import com.dinohatchery.domain.usecase.ObserveExpeditionBoardUseCase
@@ -42,7 +42,7 @@ class ExpeditionSetupViewModel @AssistedInject constructor(
     observeBoard: ObserveExpeditionBoardUseCase,
     private val startExpedition: StartExpeditionUseCase,
     private val shouldAskNotificationPermission: ShouldAskNotificationPermissionUseCase,
-    private val soundManager: SoundManager,
+    private val gameEventBus: GameEventBus,
 ) : ViewModel() {
 
     private data class Selection(
@@ -105,7 +105,7 @@ class ExpeditionSetupViewModel @AssistedInject constructor(
         selection.update { it.copy(selectedIds = updated) }
         if (speciesId in updated) {
             current.dinos.firstOrNull { it.species.id == speciesId }
-                ?.let { soundManager.play(SoundEffect.Roar(it.species.soundRes)) }
+                ?.let { gameEventBus.send(GameEvent.DinoTouched(it.species.id)) }
         }
     }
 
@@ -124,7 +124,6 @@ class ExpeditionSetupViewModel @AssistedInject constructor(
             }
             when (result) {
                 is StartExpeditionResult.Started -> {
-                    soundManager.play(SoundEffect.Jump)
                     // FN-SYS-002: 처음 알림이 필요한 순간(탐험 출발)에 한 번만 묻는다(자동 망치와 같은 기록을 쓴다).
                     val ask = runCatching { shouldAskNotificationPermission() }.getOrDefault(false)
                     // 돌아갈 때까지 출발 직전 화면을 그대로 두고 [탐험 출발!] 은 계속 눌리지 않는다.

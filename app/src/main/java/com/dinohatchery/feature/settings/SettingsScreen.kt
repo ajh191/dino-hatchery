@@ -53,6 +53,9 @@ import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoBackTopBar
+import com.dinohatchery.core.sound.LocalUiSound
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.debug.SoundTestEntry
 import com.dinohatchery.domain.model.GameSettings
 import com.dinohatchery.feature.settings.account.AccountEffect
 import com.dinohatchery.debug.DebugMenu
@@ -73,8 +76,14 @@ data object SettingsRoute
 fun NavController.navigateToSettings() =
     navigate(SettingsRoute) { launchSingleTop = true }
 
-fun NavGraphBuilder.settingsScreen(onBackClick: () -> Unit, onOpenDebugMenu: () -> Unit = {}) {
-    composable<SettingsRoute> { SettingsScreen(onBackClick = onBackClick, onOpenDebugMenu = onOpenDebugMenu) }
+fun NavGraphBuilder.settingsScreen(
+    onBackClick: () -> Unit,
+    onOpenDebugMenu: () -> Unit = {},
+    onOpenSoundTest: () -> Unit = {},
+) {
+    composable<SettingsRoute> {
+        SettingsScreen(onBackClick = onBackClick, onOpenDebugMenu = onOpenDebugMenu, onOpenSoundTest = onOpenSoundTest)
+    }
 }
 
 /** 테스트에서 설정 스위치를 찾을 때 쓰는 태그. */
@@ -96,6 +105,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     accountViewModel: AccountViewModel = hiltViewModel(),
     onOpenDebugMenu: () -> Unit = {},
+    onOpenSoundTest: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val accountUiState by accountViewModel.uiState.collectAsStateWithLifecycle()
@@ -139,6 +149,7 @@ fun SettingsScreen(
         accountUiState = accountUiState,
         onAccountEvent = accountViewModel::onEvent,
         onOpenDebugMenu = onOpenDebugMenu,
+        onOpenSoundTest = onOpenSoundTest,
     )
 }
 
@@ -151,6 +162,7 @@ fun SettingsContent(
     accountUiState: AccountUiState = AccountUiState(),
     onAccountEvent: (AccountUiEvent) -> Unit = {},
     onOpenDebugMenu: () -> Unit = {},
+    onOpenSoundTest: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -248,6 +260,8 @@ fun SettingsContent(
             // 디버그 빌드에만 보인다(결정 D-223). 릴리스 빌드의 DebugMenuEntry 는 아무것도 그리지 않는다.
             if (DebugMenu.ENABLED) {
                 DebugMenuEntry(onClick = onOpenDebugMenu, modifier = Modifier.padding(top = DinoDimens.SpaceL))
+                // 명세 14-7: 디버그 빌드 전용 사운드 테스트(모든 소리 키·공룡 울음·BGM 전환).
+                SoundTestEntry(onClick = onOpenSoundTest, modifier = Modifier.padding(top = DinoDimens.SpaceS))
             }
         }
     }
@@ -276,6 +290,7 @@ private fun SettingCard(
     description: String? = null,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
+    val uiSound = LocalUiSound.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -290,7 +305,10 @@ private fun SettingCard(
                     .fillMaxWidth()
                     .heightIn(min = DinoDimens.MinTouchTarget)
                     .testTag(tag)
-                    .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+                    .toggleable(value = checked, role = Role.Switch) {
+                        uiSound.play(SoundKey.UI_TOGGLE)
+                        onCheckedChange(it)
+                    },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
             ) {

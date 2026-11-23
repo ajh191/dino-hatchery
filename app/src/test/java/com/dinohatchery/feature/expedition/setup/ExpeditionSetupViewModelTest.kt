@@ -11,7 +11,6 @@ import com.dinohatchery.testutil.FakeExpeditionScheduler
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeNotificationPermissionChecker
 import com.dinohatchery.testutil.FakeSettingsRepository
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.MainDispatcherRule
 import com.dinohatchery.testutil.newObserveExpeditionBoard
 import com.dinohatchery.testutil.newStartExpedition
@@ -43,7 +42,7 @@ class ExpeditionSetupViewModelTest {
         observeBoard = newObserveExpeditionBoard(data),
         startExpedition = newStartExpedition(data, scheduler),
         shouldAskNotificationPermission = ShouldAskNotificationPermissionUseCase(permission, settings),
-        soundManager = FakeSoundManager(),
+        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
     )
 
     private fun TestScope.subscribe(vm: ExpeditionSetupViewModel) {
@@ -122,7 +121,7 @@ class ExpeditionSetupViewModelTest {
             observeBoard = newObserveExpeditionBoard(solo),
             startExpedition = newStartExpedition(solo, scheduler),
             shouldAskNotificationPermission = ShouldAskNotificationPermissionUseCase(permission, settings),
-            soundManager = FakeSoundManager(),
+            gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
         )
         subscribe(vm)
 
@@ -192,7 +191,7 @@ class ExpeditionSetupViewModelTest {
                 gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
             ),
             shouldAskNotificationPermission = ShouldAskNotificationPermissionUseCase(permission, settings),
-            soundManager = FakeSoundManager(),
+            gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
         )
         subscribe(vm)
         vm.onEvent(ExpeditionSetupUiEvent.DinoClicked("eoraptor"))

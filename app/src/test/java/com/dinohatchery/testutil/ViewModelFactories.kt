@@ -4,7 +4,6 @@ import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.notification.ExpeditionNotificationScheduler
 import com.dinohatchery.core.notification.HatchReadyNotificationScheduler
 import com.dinohatchery.core.notification.NotificationPermissionChecker
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.domain.mission.GameEventBus
@@ -63,7 +62,6 @@ fun newHatcheryViewModel(
     applicationScope: CoroutineScope,
     catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
     random: Random = FixedRandom(0),
-    sound: SoundManager = FakeSoundManager(),
     haptic: HapticManager = FakeHapticManager(),
     settings: FakeSettingsRepository = FakeSettingsRepository(),
     scheduler: HatchReadyNotificationScheduler = FakeHatchReadyScheduler(),
@@ -93,7 +91,6 @@ fun newHatcheryViewModel(
         useBoostItem = UseBoostItemUseCase(data.transactionRunner, data.incubatorRepository, data.itemRepository, clock),
         scheduleHatchReadyNotification = ScheduleHatchReadyNotificationUseCase(scheduler, settings, clock),
         shouldAskNotificationPermission = ShouldAskNotificationPermissionUseCase(permissionChecker, settings),
-        soundManager = sound,
         hapticManager = haptic,
         applicationScope = applicationScope,
         gameEventBus = gameEventBus,

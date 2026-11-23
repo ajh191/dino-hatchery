@@ -2,8 +2,6 @@ package com.dinohatchery.feature.quiz
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dinohatchery.core.sound.SoundEffect
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.domain.ability.DinoAbilities
@@ -36,7 +34,6 @@ class QuizViewModel @Inject constructor(
     catalogRepository: DinosaurCatalogRepository,
     abilityCatalog: AbilityCatalogRepository,
     private val answerQuiz: AnswerQuizUseCase,
-    private val soundManager: SoundManager,
 ) : ViewModel() {
 
     private data class Feedback(val dateKey: String, val questionIndex: Int, val ui: QuizFeedbackUi)
@@ -95,7 +92,6 @@ class QuizViewModel @Inject constructor(
             session.update { s ->
                 when (result) {
                     is AnswerQuizResult.Answered -> {
-                        soundManager.play(if (result.correct) SoundEffect.QuizCorrect else SoundEffect.QuizWrong)
                         s.copy(
                             isAnswering = false,
                             feedback = Feedback(

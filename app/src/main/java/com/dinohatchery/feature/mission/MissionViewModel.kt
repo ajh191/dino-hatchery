@@ -2,9 +2,10 @@ package com.dinohatchery.feature.mission
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dinohatchery.core.sound.SoundEffect
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.WalletRepository
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
+import com.dinohatchery.domain.mission.RewardSource
 import com.dinohatchery.domain.model.ClaimMissionResult
 import com.dinohatchery.domain.model.DailyMissionBoard
 import com.dinohatchery.domain.model.Wallet
@@ -39,7 +40,7 @@ class MissionViewModel @Inject constructor(
     walletRepository: WalletRepository,
     private val claimMission: ClaimMissionUseCase,
     private val claimDailyBonus: ClaimDailyBonusUseCase,
-    private val soundManager: SoundManager,
+    private val gameEventBus: GameEventBus,
 ) : ViewModel() {
 
     private data class ScreenState(val claimingKey: Int? = null, val dialog: MissionDialog? = null)
@@ -100,7 +101,8 @@ class MissionViewModel @Inject constructor(
             }
             when (result) {
                 is ClaimMissionResult.Claimed -> {
-                    soundManager.play(SoundEffect.RewardClaim)
+                    val source = if (key == MissionUiState.BONUS_KEY) RewardSource.MISSION_BONUS else RewardSource.MISSION
+                    gameEventBus.send(GameEvent.RewardClaimed(source))
                     _effects.tryEmit(MissionClaimEffect(key = key, diamonds = result.diamonds))
                 }
                 ClaimMissionResult.DayChanged -> screen.update { it.copy(dialog = MissionDialog.DayChanged) }

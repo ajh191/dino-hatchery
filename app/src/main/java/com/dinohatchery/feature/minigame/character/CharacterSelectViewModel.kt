@@ -4,9 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
-import com.dinohatchery.core.sound.SoundEffect
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.AbilityCatalogRepository
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.model.SelectCharacterResult
 import com.dinohatchery.domain.usecase.ObserveCharacterRosterUseCase
 import com.dinohatchery.domain.usecase.SelectPlayCharacterUseCase
@@ -30,7 +30,7 @@ class CharacterSelectViewModel @Inject constructor(
     observeRoster: ObserveCharacterRosterUseCase,
     abilityCatalog: AbilityCatalogRepository,
     private val selectPlayCharacter: SelectPlayCharacterUseCase,
-    private val soundManager: SoundManager,
+    private val gameEventBus: GameEventBus,
     private val hapticManager: HapticManager,
 ) : ViewModel() {
 
@@ -58,7 +58,7 @@ class CharacterSelectViewModel @Inject constructor(
         if (card.isOnExpedition) return
         viewModelScope.launch {
             if (selectPlayCharacter(speciesId) == SelectCharacterResult.SELECTED) {
-                soundManager.play(SoundEffect.Roar(card.soundRes))
+                gameEventBus.send(GameEvent.DinoTouched(speciesId))
                 hapticManager.perform(HapticType.TAP)
             }
         }

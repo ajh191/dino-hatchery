@@ -12,4 +12,21 @@
     <string name="debug_sim_hint">30종이 같은 장애물 순서·같은 시드로 자동 플레이해요. 평균 거리·평균 골드를 표로 보여 줘요(수십 초 걸려요).</string>
     <string name="debug_sim_run">시뮬레이터 돌리기</string>
     <string name="debug_sim_running">돌리는 중…</string>
+    <string name="debug_sound_entry">사운드 테스트</string>
+    <string name="debug_sound_title">사운드 테스트</string>
+    <string name="debug_sound_settings">설정: BGM %1$s %2$d%% · 효과음 %3$s %4$d%% (꺼져 있으면 설정에서 켜 주세요)</string>
+    <string name="debug_sound_all_files">res/raw 에 모든 소리 파일이 있어요.</string>
+    <string name="debug_sound_missing_files">res/raw 에 없는 파일: %1$s</string>
+    <string name="debug_sound_bgm_section">배경 음악</string>
+    <string name="debug_sound_bgm_hint">장면을 바꾸면 0.5초 크로스페이드로 곡이 바뀌어요. 같은 곡이면 끊기지 않아요. 이 화면을 나가면 메인 곡으로 돌아가요.</string>
+    <string name="debug_sound_sequence_section">이어지는 소리</string>
+    <string name="debug_sound_sequence_hint" formatted="false">부화 공개: 알 깨짐 → 등급 징글(BGM 이 30%로 줄었다가 돌아와요) → 울음 → [NEW!] 징글. 코인: 이어 주울수록 높아져요.</string>
+    <string name="debug_sound_hatch_common">부화 일반 + NEW</string>
+    <string name="debug_sound_hatch_rare">부화 희귀 + NEW</string>
+    <string name="debug_sound_hatch_legendary">부화 전설 + NEW</string>
+    <string name="debug_sound_coin_streak">코인 연속 8개</string>
+    <string name="debug_sound_roar_section">공룡 울음소리</string>
+    <string name="debug_sound_roar_hint">[울음] = roar 파일. [대신] = roar 를 못 불러왔을 때 나는 목소리 그룹 소리(공룡별 피치).</string>
+    <string name="debug_sound_roar">울음</string>
+    <string name="debug_sound_voice">대신</string>
 </resources>

@@ -6,8 +6,6 @@ import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.coroutine.ApplicationScope
 import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
-import com.dinohatchery.core.sound.SoundEffect
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.EggRepository
 import com.dinohatchery.data.repository.IncubatorRepository
 import com.dinohatchery.data.repository.ItemRepository
@@ -80,7 +78,6 @@ class HatcheryViewModel @Inject constructor(
     private val useBoostItem: UseBoostItemUseCase,
     private val scheduleHatchReadyNotification: ScheduleHatchReadyNotificationUseCase,
     private val shouldAskNotificationPermission: ShouldAskNotificationPermissionUseCase,
-    private val soundManager: SoundManager,
     private val hapticManager: HapticManager,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
     private val gameEventBus: GameEventBus,
@@ -172,7 +169,10 @@ class HatcheryViewModel @Inject constructor(
             HatcheryUiEvent.OpenEggSheet -> screen.update { it.copy(isEggSheetOpen = true) }
             HatcheryUiEvent.DismissEggSheet -> screen.update { it.copy(isEggSheetOpen = false) }
             is HatcheryUiEvent.PlaceEgg -> onPlaceEgg(event.eggId)
-            HatcheryUiEvent.DismissHatchResult -> screen.update { it.copy(hatchResult = null) }
+            HatcheryUiEvent.DismissHatchResult -> {
+                if (screen.value.hatchResult != null) gameEventBus.send(GameEvent.HatchRevealClosed)
+                screen.update { it.copy(hatchResult = null) }
+            }
             is HatcheryUiEvent.ItemClicked -> onItemClicked(event.type)
             HatcheryUiEvent.ConfirmUseItem -> onConfirmUseItem()
             HatcheryUiEvent.DismissDialog -> screen.update { it.copy(dialog = null) }
@@ -244,7 +244,7 @@ class HatcheryViewModel @Inject constructor(
 
     private fun playTapFeedback(outcome: TapOutcome, x: Float, y: Float) {
         val strong = outcome.crackStageChanged || outcome.hatched
-        soundManager.play(if (strong) SoundEffect.Crack else SoundEffect.Tap)
+        gameEventBus.send(GameEvent.EggHit(byAutoHammer = false, newCrackStage = outcome.newCrackStage()))
         hapticManager.perform(if (strong) HapticType.CRACK else HapticType.TAP)
         _effects.tryEmit(HatcheryEffect.TapAccepted(x = x, y = y, strong = strong))
     }
@@ -278,12 +278,10 @@ class HatcheryViewModel @Inject constructor(
         egg.value = current.copy(state = tick.after)
         val outcome = tick.outcome
         if (outcome.appliedTaps > 0) {
-            // 결정: 자동 망치는 눈으로만 보여 준다(초당 5번 효과음·진동은 시끄럽다). 균열이 바뀌는 순간만 소리·진동.
+            // 결정: 자동 망치 진동은 균열이 바뀌는 순간만(초당 5번 진동은 시끄럽다). 소리는 SoundEffectsListener 가 작게·간격을 두고 낸다.
             val strong = outcome.crackStageChanged || outcome.hatched
-            if (strong) {
-                soundManager.play(SoundEffect.Crack)
-                hapticManager.perform(HapticType.CRACK)
-            }
+            gameEventBus.send(GameEvent.EggHit(byAutoHammer = true, newCrackStage = outcome.newCrackStage()))
+            if (strong) hapticManager.perform(HapticType.CRACK)
             _effects.tryEmit(HatcheryEffect.AutoHammerHit(strong = strong))
         }
         when {
@@ -341,16 +339,15 @@ class HatcheryViewModel @Inject constructor(
         val current = egg.value?.takeIf { it.eggId == eggId } ?: return
         val merged = AutoHammerEngine.merge(current.state, result.progress)
         egg.value = current.copy(state = merged)
+        gameEventBus.send(GameEvent.BoostItemUsed(result.type))
         when (result.type) {
             ItemType.AUTO_HAMMER -> {
-                soundManager.play(SoundEffect.Tap)
                 _effects.tryEmit(HatcheryEffect.AutoHammerHit(strong = false))
                 updateTicker()
                 scheduleHatchNotification(eggId, merged)
                 askNotificationPermissionIfNeeded()
             }
             ItemType.POTION, ItemType.HATCH_HAMMER -> {
-                soundManager.play(SoundEffect.Crack)
                 hapticManager.perform(HapticType.CRACK)
                 _effects.tryEmit(HatcheryEffect.BoostApplied)
                 // 자동 망치가 작동 중이면 더 일찍 깨지므로 알림 시각을 당긴다.
@@ -438,7 +435,7 @@ class HatcheryViewModel @Inject constructor(
             }.getOrNull()
             val hatched = result as? HatchResult.Hatched
             if (hatched != null) {
-                soundManager.play(SoundEffect.Hatch)
+                gameEventBus.send(GameEvent.HatchRevealed(hatched.species.grade, hatched.species.id, hatched.isNew))
                 hapticManager.perform(HapticType.HATCH)
             }
             screen.update {
@@ -457,6 +454,7 @@ class HatcheryViewModel @Inject constructor(
         if (egg.value != null || screen.value.isHatching) return
         viewModelScope.launch {
             if (placeEgg(eggId) == PlaceEggResult.PLACED) {
+                gameEventBus.send(GameEvent.EggPlaced)
                 screen.update { it.copy(isEggSheetOpen = false) }
             }
         }

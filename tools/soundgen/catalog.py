@@ -1,7 +1,7 @@
 """명세 14절의 소리 목록 = 레시피가 꼭 가져야 할 키. 쓰이는 곳(SOUND_LIST 의 '쓰이는 곳')과 허용 길이를 함께 둔다.
 
 결정(D-246): 레시피 키 ↔ 이 목록이 하나라도 다르면 build 가 실패한다(빠지거나 남는 키).
-앱 코드(SoundManager.kt)의 키는 아직 옛 이름(tap·crack 등)을 쓰는 곳이 있어서 지금은 경고만 한다 → SoundKey 단계에서 맞춘다.
+앱 SoundKey enum(core/sound/SoundKey.kt)과도 하나라도 다르면 build·pytest 가 실패한다(D-261).
 """
 
 from dataclasses import dataclass

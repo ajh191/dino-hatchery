@@ -2,8 +2,9 @@ package com.dinohatchery.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dinohatchery.core.sound.BgmTrack
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.SoundManager
+import com.dinohatchery.core.sound.SoundScene
 import com.dinohatchery.data.auth.AuthRepository
 import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.domain.model.AccountState
@@ -77,11 +78,16 @@ class DinoAppViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
     /**
-     * 화면이 바뀌었다 → 그 화면의 배경 음악 (FN-SYS-002: 설정의 BGM ON/OFF·음량은 SoundManager 가 따른다).
-     * 결정: 미니게임을 하는 화면은 게임 곡, 나머지(시작·부화장·도감·로비·상점·설정)는 메인 곡.
+     * 화면이 바뀌었다 → 그 화면의 소리 장면: 배경 음악(같은 곡이면 이어서, 다르면 0.5초 크로스페이드) +
+     * 효과음 묶음 미리 불러오기/해제 (명세 14-2, 14-6). 설정의 BGM ON/OFF·음량은 SoundManager 가 따른다.
      */
-    fun onScreenChanged(isMiniGamePlay: Boolean) {
-        soundManager.setBgm(if (isMiniGamePlay) BgmTrack.GAME else BgmTrack.MAIN)
+    fun onSceneChanged(scene: SoundScene) {
+        soundManager.setScene(scene)
+    }
+
+    /** 공통 UI 소리 (버튼·탭·팝업·스위치). 효과음이 꺼져 있으면 SoundManager 가 내지 않는다. */
+    fun playUiSound(key: SoundKey) {
+        soundManager.play(key)
     }
 
     private companion object {

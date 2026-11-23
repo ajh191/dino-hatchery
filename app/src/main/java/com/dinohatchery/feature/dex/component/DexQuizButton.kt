@@ -35,6 +35,8 @@ import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.formatAmount
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.withUiSound
 
 /** 테스트에서 [오늘의 퀴즈] 버튼을 찾을 때 쓰는 태그. */
 const val DEX_QUIZ_BUTTON_TAG = "dex_quiz_button"
@@ -55,6 +57,7 @@ fun DexQuizButton(
     } else {
         stringResource(R.string.cd_quiz_button_done)
     }
+    val tapped = withUiSound(SoundKey.UI_TAP, onClick)
     val buttonModifier = modifier
         .fillMaxWidth()
         .heightIn(min = DinoDimens.MinTouchTarget)
@@ -92,11 +95,11 @@ fun DexQuizButton(
         }
     }
     if (hasRemaining) {
-        Button(onClick = onClick, modifier = buttonModifier, shape = MaterialTheme.shapes.large, contentPadding = ButtonPadding) {
+        Button(onClick = tapped, modifier = buttonModifier, shape = MaterialTheme.shapes.large, contentPadding = ButtonPadding) {
             content()
         }
     } else {
-        FilledTonalButton(onClick = onClick, modifier = buttonModifier, shape = MaterialTheme.shapes.large, contentPadding = ButtonPadding) {
+        FilledTonalButton(onClick = tapped, modifier = buttonModifier, shape = MaterialTheme.shapes.large, contentPadding = ButtonPadding) {
             content()
         }
     }

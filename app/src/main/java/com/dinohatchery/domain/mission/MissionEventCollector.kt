@@ -26,8 +26,10 @@ class MissionEventCollector @Inject constructor(
         if (job?.isActive == true) return
         job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             gameEventBus.events.collect { event ->
+                if (!MissionProgressTracker.counts(event)) return@collect
                 try {
-                    recordGameEvent(event)
+                    // 막 다 한 미션 → 미션 완료 소리(SoundEffectsListener).
+                    repeat(recordGameEvent(event).size) { gameEventBus.send(GameEvent.MissionCompleted) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

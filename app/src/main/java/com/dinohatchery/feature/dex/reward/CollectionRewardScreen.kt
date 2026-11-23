@@ -56,6 +56,7 @@ import com.dinohatchery.core.designsystem.component.RewardPill
 import com.dinohatchery.core.designsystem.component.rewardDescription
 import com.dinohatchery.core.designsystem.description
 import com.dinohatchery.core.designsystem.formatAmount
+import com.dinohatchery.core.sound.PopupSound
 import com.dinohatchery.domain.model.CollectionStatus
 import com.dinohatchery.domain.model.Reward
 import kotlinx.serialization.Serializable
@@ -300,6 +301,8 @@ private fun CollectionRewardDialogHost(dialog: CollectionRewardDialog, onDismiss
             confirmText = stringResource(R.string.action_ok),
             onConfirm = onDismiss,
             onDismissRequest = onDismiss,
+            // 받는 순간 reward_claim + jingle_collection 이 난다.
+            sound = PopupSound.NONE,
         ) {
             RewardList(rewards = listOf(dialog.reward))
             if (dialog.reward is Reward.Egg) {

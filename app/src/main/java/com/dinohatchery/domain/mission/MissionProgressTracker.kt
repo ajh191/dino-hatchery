@@ -25,6 +25,9 @@ object MissionProgressTracker {
         MissionType.ABILITY_USE -> if (event is GameEvent.AbilityUsed) 1 else 0
     }.coerceAtLeast(0)
 
+    /** 미션 진행에 쓰이는 이벤트인지. 소리·연출용 순간 이벤트(탭마다 오는 것 등)는 DB 를 건드리지 않고 건너뛴다. */
+    fun counts(event: GameEvent): Boolean = MissionType.entries.any { increment(it, event) > 0 }
+
     /** [event] 를 반영해 진행이 바뀐 미션만 돌려준다. */
     fun apply(missions: List<DailyMission>, event: GameEvent): List<DailyMission> = missions.mapNotNull { mission ->
         if (mission.claimed || mission.isComplete) return@mapNotNull null

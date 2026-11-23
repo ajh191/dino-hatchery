@@ -9,8 +9,6 @@ import com.dinohatchery.core.coroutine.ApplicationScope
 import com.dinohatchery.core.designsystem.dino.DinoFrameBoundsSource
 import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
-import com.dinohatchery.core.sound.SoundEffect
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.AbilityTipRepository
 import com.dinohatchery.data.repository.MiniGameRecordRepository
@@ -22,6 +20,7 @@ import com.dinohatchery.domain.logic.runner.RunnerEngine
 import com.dinohatchery.domain.logic.runner.RunnerEvent
 import com.dinohatchery.domain.logic.runner.RunnerViewport
 import com.dinohatchery.domain.logic.runner.RunnerWorldView
+import com.dinohatchery.domain.mission.MiniGame
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.RunnerRunResult
 import com.dinohatchery.domain.usecase.ObservePlayCharacterUseCase
@@ -69,7 +68,6 @@ class RunnerViewModel @Inject constructor(
     miniGameRecordRepository: MiniGameRecordRepository,
     private val abilityCatalog: AbilityCatalogRepository,
     private val abilityTips: AbilityTipRepository,
-    private val soundManager: SoundManager,
     private val hapticManager: HapticManager,
     private val frameBounds: DinoFrameBoundsSource,
     private val random: Random,
@@ -276,7 +274,9 @@ class RunnerViewModel @Inject constructor(
             val settled = settlement.await()
             setPhase(RunnerPhase.Result(run, settled))
             // FN-ECON-003 "기록 달성!" 축하 소리(다이아는 정산에서 이미 지급).
-            if (settled?.milestones?.isNotEmpty() == true) soundManager.play(SoundEffect.Milestone)
+            gameEventBus.send(
+                GameEvent.MiniGameResultShown(MiniGame.RUNNER, success = true, milestone = settled?.milestones?.isNotEmpty() == true),
+            )
         }
     }
 
@@ -296,28 +296,14 @@ class RunnerViewModel @Inject constructor(
 
     private fun playEvents() {
         for (event in engine.drainEvents()) {
+            // 소리는 SoundEffectsListener 가 이 이벤트를 보고 낸다(능력 사용은 어떤 능력인지 함께 보낸다).
+            val abilityType = if (event == RunnerEvent.ABILITY_USE) engine.abilities.activeType else null
+            gameEventBus.send(GameEvent.RunnerAction(event, abilityType))
             when (event) {
-                RunnerEvent.JUMP -> soundManager.play(SoundEffect.Jump)
-                RunnerEvent.COIN, RunnerEvent.BONUS_ITEM -> soundManager.play(SoundEffect.Coin)
-                RunnerEvent.CRASH -> {
-                    soundManager.play(SoundEffect.Fail)
-                    hapticManager.perform(HapticType.BUMP)
-                }
-                RunnerEvent.ABILITY_USE -> {
-                    soundManager.play(SoundEffect.AbilityUse)
-                    // FN-ECON-002 "액티브 능력 2번 사용하기".
-                    gameEventBus.send(GameEvent.AbilityUsed)
-                }
-                RunnerEvent.ABILITY_READY -> soundManager.play(SoundEffect.AbilityReady)
-                RunnerEvent.SHIELD_BREAK -> {
-                    soundManager.play(SoundEffect.ShieldBreak)
-                    hapticManager.perform(HapticType.BUMP)
-                }
-                RunnerEvent.REVIVE -> {
-                    soundManager.play(SoundEffect.Revive)
-                    hapticManager.perform(HapticType.BUMP)
-                }
-                RunnerEvent.SMASH -> soundManager.play(SoundEffect.Smash)
+                RunnerEvent.CRASH, RunnerEvent.SHIELD_BREAK, RunnerEvent.REVIVE -> hapticManager.perform(HapticType.BUMP)
+                // FN-ECON-002 "액티브 능력 2번 사용하기".
+                RunnerEvent.ABILITY_USE -> gameEventBus.send(GameEvent.AbilityUsed)
+                else -> Unit
             }
         }
     }

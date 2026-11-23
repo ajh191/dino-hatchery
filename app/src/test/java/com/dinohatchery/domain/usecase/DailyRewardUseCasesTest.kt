@@ -6,6 +6,7 @@ import com.dinohatchery.core.time.GameDay
 import com.dinohatchery.domain.mission.GameEvent
 import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.mission.MissionEventCollector
+import com.dinohatchery.domain.mission.MissionProgressTracker
 import com.dinohatchery.domain.model.ClaimMissionResult
 import com.dinohatchery.domain.model.DailyMission
 import com.dinohatchery.domain.model.MissionType
@@ -25,6 +26,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -178,6 +180,25 @@ class DailyRewardUseCasesTest {
         eventsToFinish(m).forEach { bus.send(it) }
         runCurrent()
         assertTrue(missions().first { it.slot == m.slot }.isComplete)
+    }
+
+    @Test
+    fun `미션을 막 다 하면 미션 완료 이벤트를 한 번 보내고 소리용 순간 이벤트는 미션에 쓰지 않는다`() = runTest {
+        val seen = mutableListOf<GameEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { bus.events.collect { seen += it } }
+        MissionEventCollector(bus, newRecordGameEvent(data)).start(backgroundScope)
+        val m = missions().first()
+
+        bus.send(GameEvent.EggHit(byAutoHammer = false, newCrackStage = null))
+        bus.send(GameEvent.RewardClaimed(com.dinohatchery.domain.mission.RewardSource.MISSION))
+        runCurrent()
+        assertEquals(missions().map { it.progress }, missions().map { 0 })
+
+        eventsToFinish(m).forEach { bus.send(it) }
+        runCurrent()
+        assertEquals(1, seen.count { it == GameEvent.MissionCompleted })
+        assertTrue(MissionProgressTracker.counts(GameEvent.DexDetailViewed))
+        assertFalse(MissionProgressTracker.counts(GameEvent.DinoTouched("eoraptor")))
     }
 
     // ─── 퀴즈 ───

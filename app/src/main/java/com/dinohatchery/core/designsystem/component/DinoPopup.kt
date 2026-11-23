@@ -24,6 +24,8 @@ import androidx.compose.ui.window.Dialog
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
+import com.dinohatchery.core.sound.PlayOnAppear
+import com.dinohatchery.core.sound.PopupSound
 
 /**
  * 공통 팝업. 아이가 읽기 쉬운 큰 제목 + 짧은 설명 + 세로로 쌓인 큰 버튼.
@@ -43,8 +45,11 @@ fun DinoPopup(
     @DrawableRes iconRes: Int? = null,
     dismissText: String? = null,
     onDismiss: () -> Unit = onDismissRequest,
+    /** 열릴 때 소리 (ui_popup, 재화 부족 같은 안내는 ui_soft_error). */
+    sound: PopupSound = PopupSound.OPEN,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
+    PlayOnAppear(sound)
     Dialog(onDismissRequest = onDismissRequest) {
         DinoPopupContent(
             title = title,

@@ -7,8 +7,6 @@ import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.coroutine.ApplicationScope
 import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
-import com.dinohatchery.core.sound.SoundEffect
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.core.time.Clock
 import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
@@ -18,6 +16,9 @@ import com.dinohatchery.domain.ability.MeteorBonusCalculator
 import com.dinohatchery.domain.logic.meteor.MeteorGame
 import com.dinohatchery.domain.logic.meteor.MeteorPhase
 import com.dinohatchery.domain.logic.meteor.MeteorTapResult
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
+import com.dinohatchery.domain.mission.MiniGame
 import com.dinohatchery.domain.model.CrackStage
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.usecase.ObservePlayCharacterUseCase
@@ -59,7 +60,7 @@ class MeteorViewModel @Inject constructor(
     miniGameRecordRepository: MiniGameRecordRepository,
     observePlayCharacter: ObservePlayCharacterUseCase,
     private val abilityCatalog: AbilityCatalogRepository,
-    private val soundManager: SoundManager,
+    private val gameEventBus: GameEventBus,
     private val hapticManager: HapticManager,
     private val clock: Clock,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
@@ -164,13 +165,8 @@ class MeteorViewModel @Inject constructor(
         when (result) {
             MeteorTapResult.Ignored -> Unit
             is MeteorTapResult.Hit -> {
-                if (result.crackStageChanged) {
-                    soundManager.play(SoundEffect.Crack)
-                    hapticManager.perform(HapticType.CRACK)
-                } else {
-                    soundManager.play(SoundEffect.Tap)
-                    hapticManager.perform(HapticType.TAP)
-                }
+                gameEventBus.send(GameEvent.MeteorHit(crackStageChanged = result.crackStageChanged))
+                hapticManager.perform(if (result.crackStageChanged) HapticType.CRACK else HapticType.TAP)
                 _effects.tryEmit(MeteorEffect.Hit(x = x, y = y, strong = result.crackStageChanged))
             }
             MeteorTapResult.Broken -> {
@@ -194,11 +190,11 @@ class MeteorViewModel @Inject constructor(
         val strong = game.crackStage != crackBefore
         repeat(hits) { i -> _effects.tryEmit(MeteorEffect.HelperHit(strong = strong && i == hits - 1)) }
         if (game.phase == MeteorPhase.BROKEN) return
-        soundManager.play(if (strong) SoundEffect.Crack else SoundEffect.Tap)
+        gameEventBus.send(GameEvent.MeteorHit(crackStageChanged = strong, byHelper = true))
     }
 
     private fun broken() {
-        soundManager.play(SoundEffect.Smash)
+        gameEventBus.send(GameEvent.MeteorBroken)
         hapticManager.perform(HapticType.HATCH)
         _effects.tryEmit(MeteorEffect.Broken)
         updateHud()
@@ -206,7 +202,6 @@ class MeteorViewModel @Inject constructor(
     }
 
     private fun timeUp() {
-        soundManager.play(SoundEffect.Fail)
         hapticManager.perform(HapticType.BUMP)
         _effects.tryEmit(MeteorEffect.TimeUp)
         updateHud()
@@ -253,6 +248,7 @@ class MeteorViewModel @Inject constructor(
         viewModelScope.launch {
             delay(GameConfig.Meteor.FINISH_PAUSE_MILLIS)
             setPhase(MeteorScreenPhase.Result(run, settlement.await()))
+            gameEventBus.send(GameEvent.MiniGameResultShown(MiniGame.METEOR, success = run.broken))
         }
     }
 
@@ -279,6 +275,10 @@ class MeteorViewModel @Inject constructor(
         val durability = game.remainingDurability
         val crack = game.crackStage
         val s = session.value
+        // 마지막 3초: 1초마다 째깍 (명세 14-4 timer_tick, FN-GAME-002 타이머 강조와 함께).
+        if (warning && seconds > 0 && (seconds != s.secondsLeft || !s.isTimerWarning)) {
+            gameEventBus.send(GameEvent.MeteorTimerTick(seconds))
+        }
         if (s.secondsLeft != seconds || s.isTimerWarning != warning ||
             s.remainingDurability != durability || s.crackStage != crack
         ) {

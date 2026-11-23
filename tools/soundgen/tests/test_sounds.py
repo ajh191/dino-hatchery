@@ -1,6 +1,7 @@
 """명세 14-7 요구: 같은 시드면 같은 결과 · 모든 키 생성 · 최고점 -3dBFS 이하 · 시작·끝 페이드."""
 
 import io
+import json
 
 import numpy as np
 import pytest
@@ -21,6 +22,26 @@ ALL_KEYS = [e.key for e in catalog.entries() if not e.planned]
 
 def test_recipe_keys_match_spec_list(recipes):
     assert build.validate_keys(recipes) == []
+
+
+def test_app_sound_key_enum_matches_spec_list():
+    assert build.validate_app_keys() == []
+
+
+def test_app_keys_expand_variants():
+    text = (
+        '    EGG_TAP("egg_tap", SoundKind.SFX, SoundBundle.HATCHERY, variants = 3, pitchJitter = true),\n'
+        '    UI_TAP("ui_tap", SoundKind.SFX, SoundBundle.COMMON),\n'
+    )
+    assert build.app_keys(text) == {"egg_tap_1", "egg_tap_2", "egg_tap_3", "ui_tap"}
+
+
+def test_voices_json_is_up_to_date():
+    assert build.VOICES_JSON.read_text(encoding="utf-8") == build.voices_json(), "build.py 를 다시 돌려 voices.json 을 새로 만들어요"
+    voices = json.loads(build.voices_json())["voices"]
+    assert set(voices) == set(catalog.SPECIES)
+    assert all(0.5 <= v["rate"] <= 2.0 for v in voices.values())
+    assert {v["group"] for v in voices.values()} == set(catalog.VOICE_GROUPS)
 
 
 def test_spec_list_has_every_14_4_variant():

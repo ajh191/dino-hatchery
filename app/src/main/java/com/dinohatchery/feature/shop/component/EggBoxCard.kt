@@ -45,6 +45,8 @@ import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.formatPercent
 import com.dinohatchery.core.designsystem.iconRes
 import com.dinohatchery.core.designsystem.labelRes
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.withUiSound
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.EggGrade
@@ -209,7 +211,7 @@ private fun PriceButton(
     modifier: Modifier = Modifier,
 ) {
     Button(
-        onClick = onClick,
+        onClick = withUiSound(SoundKey.UI_TAP, onClick),
         modifier = modifier
             .heightIn(min = DinoDimens.MinTouchTarget)
             .semantics { this.contentDescription = contentDescription },

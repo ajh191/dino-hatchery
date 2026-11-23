@@ -1,14 +1,13 @@
 package com.dinohatchery.feature.minigame.character
 
 import com.dinohatchery.core.haptic.HapticType
-import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.usecase.SelectPlayCharacterUseCase
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeHapticManager
 import com.dinohatchery.testutil.FakePlayCharacterRepository
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newCharacterRoster
 import com.dinohatchery.testutil.newObservePlayCharacter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,14 +33,15 @@ class CharacterSelectViewModelTest {
 
     private val data = FakeGameData().seedNewUser() // 벨로키랍토르 1마리
     private val playCharacter = FakePlayCharacterRepository()
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher)
+    private val sound = sounds.sound
     private val haptic = FakeHapticManager()
 
     private fun newViewModel() = CharacterSelectViewModel(
         observeRoster = newCharacterRoster(data, playCharacter),
         abilityCatalog = com.dinohatchery.testutil.FakeAbilityCatalogRepository(),
         selectPlayCharacter = SelectPlayCharacterUseCase(newCharacterRoster(data, playCharacter), playCharacter),
-        soundManager = sound,
+        gameEventBus = sounds.bus,
         hapticManager = haptic,
     )
 
@@ -93,7 +93,7 @@ class CharacterSelectViewModelTest {
 
         assertEquals("triceratops", playCharacter.state.value)
         assertEquals(listOf("triceratops"), vm.cards.filter { it.isSelected }.map { it.speciesId })
-        assertEquals(listOf<SoundEffect>(SoundEffect.Roar("roar_triceratops")), sound.played)
+        assertEquals(listOf("triceratops"), sound.roars)
         assertEquals(listOf(HapticType.TAP), haptic.performed)
         assertEquals("triceratops", newObservePlayCharacter(data, playCharacter)().first()?.id)
     }
@@ -111,7 +111,7 @@ class CharacterSelectViewModelTest {
         vm.onEvent(CharacterSelectUiEvent.CardClicked("triceratops"))
 
         assertNull(playCharacter.state.value)
-        assertTrue(sound.played.isEmpty())
+        assertTrue(sound.roars.isEmpty())
         assertEquals(listOf("velociraptor"), vm.cards.filter { it.isSelected }.map { it.speciesId })
     }
 

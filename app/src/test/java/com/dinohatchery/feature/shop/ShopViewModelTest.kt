@@ -1,7 +1,7 @@
 package com.dinohatchery.feature.shop
 
 import app.cash.turbine.test
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.EggGrade
@@ -16,9 +16,9 @@ import com.dinohatchery.domain.usecase.GetHatchOddsUseCase
 import com.dinohatchery.domain.usecase.PlaceEggUseCase
 import com.dinohatchery.testutil.FakeCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newHatcheryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,7 +41,8 @@ class ShopViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val data = FakeGameData().seedNewUser() // 골드 1,000 / 다이아 50, 부화대 = 일반 알(eggId 1), 인벤토리 = eggId 2
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher)
+    private val sound = sounds.sound
     private val random = FixedRandom(1)
 
     private fun newViewModel() = ShopViewModel(
@@ -53,7 +54,7 @@ class ShopViewModelTest {
         buyEgg = BuyEggUseCase(data.transactionRunner, data.walletRepository, data.eggRepository, data.clock, random),
         buyItem = BuyItemUseCase(data.transactionRunner, data.walletRepository, data.itemRepository),
         placeEgg = PlaceEggUseCase(data.transactionRunner, data.incubatorRepository, data.eggRepository, data.clock),
-        soundManager = sound,
+        gameEventBus = sounds.bus,
     )
 
     /** uiState 는 구독자가 있어야 흐른다. */
@@ -101,7 +102,7 @@ class ShopViewModelTest {
         assertEquals(EggSource.SHOP, dialog.egg.source)
         assertEquals(Wallet(gold = 500, diamond = 50), vm.uiState.value.wallet)
         assertTrue(data.eggsState.value.contains(dialog.egg))
-        assertEquals(listOf(SoundEffect.Coin), sound.played)
+        assertEquals(listOf(SoundKey.PURCHASE_OK), sound.played)
     }
 
     @Test
@@ -263,7 +264,7 @@ class ShopViewModelTest {
             assertEquals(ShopDialog.ItemPurchased(ItemType.AUTO_HAMMER), vm.uiState.value.dialog)
             assertEquals(200L, data.walletState.value.gold)
             assertEquals(1, vm.uiState.value.items[ItemType.AUTO_HAMMER])
-            assertTrue(SoundEffect.Coin in sound.played)
+            assertTrue(SoundKey.PURCHASE_OK in sound.played)
 
             vm.onEvent(ShopUiEvent.GoHatchery)
             assertEquals(ShopEffect.NavigateToHatchery, awaitItem())

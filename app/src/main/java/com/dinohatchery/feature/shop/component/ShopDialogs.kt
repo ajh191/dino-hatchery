@@ -18,6 +18,7 @@ import com.dinohatchery.core.designsystem.eggLabelRes
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.iconRes
 import com.dinohatchery.core.designsystem.objectLabelRes
+import com.dinohatchery.core.sound.PopupSound
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.Egg
@@ -70,6 +71,8 @@ fun ShopDialogHost(
                 onConfirm = onGoHatchery,
                 dismissText = stringResource(R.string.action_ok),
                 onDismissRequest = onDismiss,
+                // 산 순간 purchase_ok 가 난다.
+                sound = PopupSound.NONE,
             )
         }
 
@@ -99,6 +102,7 @@ fun ShopDialogHost(
                 onConfirm = if (dialog.price.currency == Currency.DIAMOND) onGoMissions else onGoMiniGame,
                 dismissText = stringResource(R.string.action_later),
                 onDismissRequest = onDismiss,
+                sound = PopupSound.SOFT_ERROR,
             )
         }
 
@@ -111,6 +115,7 @@ fun ShopDialogHost(
                 onConfirm = if (isIncubatorEmpty) onPlaceOnIncubator else onDismiss,
                 dismissText = if (isIncubatorEmpty) stringResource(R.string.action_later) else null,
                 onDismissRequest = onDismiss,
+                sound = PopupSound.NONE,
                 content = { PopupEgg(grade = dialog.egg.grade, colorVariant = dialog.egg.colorVariant) },
             )
         }

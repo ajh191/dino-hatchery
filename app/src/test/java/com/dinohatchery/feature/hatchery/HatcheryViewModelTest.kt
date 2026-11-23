@@ -2,16 +2,16 @@ package com.dinohatchery.feature.hatchery
 
 import app.cash.turbine.test
 import com.dinohatchery.core.haptic.HapticType
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.testutil.FakeCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeHapticManager
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.TestCatalog
 import com.dinohatchery.testutil.newHatcheryViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -45,7 +45,8 @@ class HatcheryViewModelTest {
 
     private val data = FakeGameData().seedNewUser() // 부화대 = 일반 알(eggId 1, 100탭), 인벤토리 = eggId 2
     private val clock = data.clock
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher, clock)
+    private val sound = sounds.sound
     private val haptic = FakeHapticManager()
 
     /** 결정해 둔 공룡: 일반 풀 0번 = 에오랍토르(신규). */
@@ -70,14 +71,13 @@ class HatcheryViewModelTest {
         override suspend fun getByGrade(grade: EggGrade): List<DinosaurSpecies> = real.getByGrade(grade)
     }
 
-    private val gameEventBus = com.dinohatchery.domain.mission.GameEventBus()
+    private val gameEventBus = sounds.bus
 
     private fun newViewModel(catalog: DinosaurCatalogRepository = FakeCatalogRepository()) = newHatcheryViewModel(
         data = data,
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
         catalog = catalog,
         random = random,
-        sound = sound,
         haptic = haptic,
         gameEventBus = gameEventBus,
     )
@@ -149,7 +149,7 @@ class HatcheryViewModelTest {
             expectNoEvents()
         }
         assertEquals(90, vm.shownRemaining)
-        assertEquals(10, sound.played.count { it == SoundEffect.Tap })
+        assertEquals(10, sound.played.count { it == SoundKey.EGG_TAP })
         assertEquals(10, haptic.performed.size)
 
         // 1초가 지나면 다시 받는다.
@@ -178,10 +178,12 @@ class HatcheryViewModelTest {
         assertFalse(vm.uiState.value.isHatching)
         assertEquals(listOf(2L), data.eggsState.value.map { it.eggId }) // 깬 알은 사라지고 인벤토리 알은 남는다
 
-        // 연출: 균열 2번(33·66탭) + 부화 탭 1번은 강하게, 부화 효과음·진동 1번
-        assertEquals(3, sound.played.count { it == SoundEffect.Crack })
-        assertEquals(97, sound.played.count { it == SoundEffect.Tap })
-        assertEquals(1, sound.played.count { it == SoundEffect.Hatch })
+        // 연출: 균열 2번(33·66탭)은 균열 소리, 나머지 98탭은 두드리기 소리, 부화 탭 1번은 진동만 강하게, 알 깨짐·등급 징글 1번
+        assertEquals(1, sound.played.count { it == SoundKey.EGG_CRACK_1 })
+        assertEquals(1, sound.played.count { it == SoundKey.EGG_CRACK_2 })
+        assertEquals(98, sound.played.count { it == SoundKey.EGG_TAP })
+        assertEquals(1, sound.played.count { it == SoundKey.EGG_HATCH })
+        assertEquals(1, sound.played.count { it == SoundKey.JINGLE_HATCH_COMMON })
         assertEquals(3, haptic.performed.count { it == HapticType.CRACK })
         assertEquals(1, haptic.performed.count { it == HapticType.HATCH })
     }
@@ -284,7 +286,7 @@ class HatcheryViewModelTest {
         assertNull(state.incubatorEgg)
         assertEquals(1, data.ownedCount("eoraptor"))
         assertEquals(2, catalog.attempts)
-        assertEquals(1, sound.played.count { it == SoundEffect.Hatch })
+        assertEquals(1, sound.played.count { it == SoundKey.EGG_HATCH })
     }
 
     @Test
@@ -340,7 +342,10 @@ class HatcheryViewModelTest {
     @Test
     fun `두드린 횟수는 탭마다가 아니라 저장할 때 모아서 미션 이벤트로 보낸다`() = runTest {
         val events = mutableListOf<com.dinohatchery.domain.mission.GameEvent>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { gameEventBus.events.collect { events += it } }
+        // 탭마다 오는 소리용 순간 이벤트(EggHit)는 빼고 미션 집계용 이벤트만 본다.
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            gameEventBus.events.collect { if (it is com.dinohatchery.domain.mission.GameEvent.EggTapped) events += it }
+        }
         val vm = newViewModel()
         subscribe(vm)
 

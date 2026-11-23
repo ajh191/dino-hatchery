@@ -141,6 +141,18 @@ class RunnerFx internal constructor(val kind: AbilityFx, val x: Double, val y: D
 /** 한 스텝 동안 일어난 일. 화면이 효과음·진동으로 바꾼다. */
 enum class RunnerEvent {
     JUMP,
+
+    /** 공중에서 한 번 더 뛰었다(DOUBLE_JUMP). */
+    DOUBLE_JUMP,
+
+    /** 땅에 내려섰다. */
+    LAND,
+
+    /** 땅에서 슬라이딩을 시작했다(내려오며 예약한 슬라이딩이 땅에서 시작될 때 포함). */
+    SLIDE,
+
+    /** 활공을 시작했다(GLIDE). */
+    GLIDE,
     COIN,
     CRASH,
 
@@ -158,6 +170,12 @@ enum class RunnerEvent {
 
     /** 능력으로 장애물을 부쉈다. */
     SMASH,
+
+    /** 위에서 밟아 장애물을 부쉈다(STOMP). [SMASH] 대신 온다. */
+    STOMP,
+
+    /** 보호막이 생겼다(나뭇잎 아이템). 버튼으로 켜는 보호막(TIMED_SHIELD)은 [ABILITY_USE] 로 온다. */
+    SHIELD_ON,
 
     /** 특별 아이템을 먹었다. */
     BONUS_ITEM,

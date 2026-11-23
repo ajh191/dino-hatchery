@@ -51,6 +51,8 @@ import com.dinohatchery.core.designsystem.DisplayTime
 import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
 import com.dinohatchery.core.designsystem.component.EggImage
 import com.dinohatchery.core.designsystem.component.primaryButtonWidth
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.withUiSound
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.feature.start.component.ChooseSaveDialog
 import com.dinohatchery.feature.start.component.SaveSummaryUi
@@ -190,7 +192,7 @@ fun StartContent(
 @Composable
 private fun GoogleSignInButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     OutlinedButton(
-        onClick = onClick,
+        onClick = withUiSound(SoundKey.UI_TAP, onClick),
         enabled = enabled,
         shape = MaterialTheme.shapes.large,
         border = BorderStroke(ButtonBorder, MaterialTheme.colorScheme.outline),

@@ -1,7 +1,7 @@
 package com.dinohatchery.feature.hatchery
 
 import com.dinohatchery.core.config.GameConfig
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.testutil.FakeGameData
@@ -9,8 +9,8 @@ import com.dinohatchery.testutil.FakeHapticManager
 import com.dinohatchery.testutil.FakeHatchReadyScheduler
 import com.dinohatchery.testutil.FakeNotificationPermissionChecker
 import com.dinohatchery.testutil.FakeSettingsRepository
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newHatcheryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,7 +40,8 @@ class HatcheryBoostItemTest {
 
     private val data = FakeGameData().seedNewUser() // 부화대 = 일반 알(eggId 1, 100탭), 물약 1개
     private val clock = data.clock
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher, clock)
+    private val sound = sounds.sound
     private val haptic = FakeHapticManager()
     private val settings = FakeSettingsRepository()
     private val scheduler = FakeHatchReadyScheduler()
@@ -49,7 +50,7 @@ class HatcheryBoostItemTest {
     private fun newViewModel() = newHatcheryViewModel(
         data = data,
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
-        sound = sound,
+        gameEventBus = sounds.bus,
         haptic = haptic,
         settings = settings,
         scheduler = scheduler,
@@ -146,7 +147,7 @@ class HatcheryBoostItemTest {
         assertEquals(70, dbRemaining)
         assertEquals(0, count(ItemType.POTION))
         assertTrue(HatcheryEffect.BoostApplied in collected.effects)
-        assertTrue(SoundEffect.Crack in sound.played)
+        assertTrue(SoundKey.ITEM_POTION in sound.played)
     }
 
     @Test
@@ -206,8 +207,12 @@ class HatcheryBoostItemTest {
         assertEquals(495, vm.shownRemaining)
         assertEquals(59, vm.uiState.value.incubatorEgg!!.autoHammerSecondsLeft)
         assertEquals(5, collected.effects.count { it is HatcheryEffect.AutoHammerHit } - hitsBefore)
-        // 자동 망치는 눈으로만: 탭 효과음·진동을 내지 않는다(켤 때 한 번만).
-        assertEquals(1, sound.played.count { it == SoundEffect.Tap })
+        // 자동 망치: 켤 때 한 번 크게, 작동 중에는 작은 소리로 간격(0.4초)을 두고 반복. 두드리기 소리·진동은 없다.
+        val hammer = sound.plays.filter { it.key == SoundKey.ITEM_AUTO_HAMMER }
+        assertEquals(1, hammer.count { it.volume == 1f })
+        val loop = hammer.filter { it.volume < 1f }
+        assertTrue("반복 ${loop.size}번", loop.size in 2..3)
+        assertTrue(SoundKey.EGG_TAP !in sound.played)
         assertTrue(haptic.performed.isEmpty())
 
         vm.onEvent(HatcheryUiEvent.ScreenStopped)

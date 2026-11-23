@@ -73,6 +73,8 @@ import com.dinohatchery.core.designsystem.component.DinoBackTopBar
 import com.dinohatchery.core.designsystem.component.DinoPopup
 import com.dinohatchery.core.designsystem.component.DinoSecondaryButton
 import com.dinohatchery.core.designsystem.formatAmount
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.withUiSound
 import com.dinohatchery.domain.model.DailyMission
 import com.dinohatchery.domain.model.DailyMissionBoard
 import com.dinohatchery.domain.model.MissionType
@@ -442,7 +444,7 @@ private fun ClaimButton(claimed: Boolean, enabled: Boolean, onClick: () -> Unit,
         }
     } else {
         Button(
-            onClick = onClick,
+            onClick = withUiSound(SoundKey.UI_TAP, onClick),
             enabled = enabled,
             shape = MaterialTheme.shapes.large,
             modifier = modifier

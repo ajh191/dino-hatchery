@@ -15,6 +15,7 @@ import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.iconRes
 import com.dinohatchery.core.designsystem.objectLabelRes
 import com.dinohatchery.core.designsystem.subjectLabelRes
+import com.dinohatchery.core.sound.PopupSound
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.feature.hatchery.HatcheryDialog
 
@@ -61,6 +62,7 @@ fun HatcheryDialogHost(
                 onConfirm = if (sold) onGoShop else onGoMiniGame,
                 dismissText = stringResource(R.string.action_later),
                 onDismissRequest = onDismiss,
+                sound = PopupSound.SOFT_ERROR,
             )
         }
 

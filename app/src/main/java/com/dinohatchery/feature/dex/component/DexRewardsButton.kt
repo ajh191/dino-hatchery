@@ -34,6 +34,8 @@ import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.formatAmount
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.withUiSound
 
 /** 테스트에서 [도감 보상] 버튼을 찾을 때 쓰는 태그. */
 const val DEX_REWARDS_BUTTON_TAG = "dex_rewards_button"
@@ -53,6 +55,7 @@ fun DexRewardsButton(
     } else {
         stringResource(R.string.cd_dex_rewards_button)
     }
+    val tapped = withUiSound(SoundKey.UI_TAP, onClick)
     val buttonModifier = modifier
         .heightIn(min = DinoDimens.MinTouchTarget)
         .testTag(DEX_REWARDS_BUTTON_TAG)
@@ -76,14 +79,14 @@ fun DexRewardsButton(
     }
     if (claimableCount > 0) {
         Button(
-            onClick = onClick,
+            onClick = tapped,
             modifier = buttonModifier,
             shape = MaterialTheme.shapes.large,
             contentPadding = ButtonPadding,
         ) { content() }
     } else {
         FilledTonalButton(
-            onClick = onClick,
+            onClick = tapped,
             modifier = buttonModifier,
             shape = MaterialTheme.shapes.large,
             contentPadding = ButtonPadding,

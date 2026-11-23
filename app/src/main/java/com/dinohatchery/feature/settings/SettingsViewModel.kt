@@ -3,7 +3,7 @@ package com.dinohatchery.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dinohatchery.core.notification.NotificationPermissionChecker
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.SettingsRepository
 import com.dinohatchery.domain.model.GameSettings
@@ -76,7 +76,7 @@ class SettingsViewModel @Inject constructor(
             is SettingsUiEvent.SfxEnabledChanged -> {
                 save(SettingChange.SfxEnabled(event.enabled))
                 // 켜는 순간 지금 음량으로 한 번 들려준다.
-                if (event.enabled) settings.value?.let { soundManager.preview(SoundEffect.Tap, it.sfxVolume) }
+                if (event.enabled) settings.value?.let { soundManager.preview(SoundKey.UI_TAP, it.sfxVolume) }
             }
             is SettingsUiEvent.SfxVolumeChanged -> drafts.update { it.copy(sfxVolume = event.volume) }
             SettingsUiEvent.SfxVolumeChangeFinished -> commitSfxVolume()
@@ -96,7 +96,7 @@ class SettingsViewModel @Inject constructor(
 
     private fun commitSfxVolume() {
         val volume = drafts.value.sfxVolume ?: return
-        if (settings.value?.sfxEnabled == true) soundManager.preview(SoundEffect.Tap, volume)
+        if (settings.value?.sfxEnabled == true) soundManager.preview(SoundKey.UI_TAP, volume)
         viewModelScope.launch {
             runCatching { updateSetting(SettingChange.SfxVolume(volume)) }
             drafts.update { it.copy(sfxVolume = null) }

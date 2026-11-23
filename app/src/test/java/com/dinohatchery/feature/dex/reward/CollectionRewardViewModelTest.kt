@@ -1,10 +1,10 @@
 package com.dinohatchery.feature.dex.reward
 
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.model.Reward
 import com.dinohatchery.testutil.FakeGameData
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newClaimCollectionReward
 import com.dinohatchery.testutil.newObserveCollectionRewards
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,12 +26,13 @@ class CollectionRewardViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val data = FakeGameData().seedNewUser()
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher)
+    private val sound = sounds.sound
 
     private fun newViewModel() = CollectionRewardViewModel(
         observeCollectionRewards = newObserveCollectionRewards(data),
         claimCollectionReward = newClaimCollectionReward(data),
-        soundManager = sound,
+        gameEventBus = sounds.bus,
     )
 
     private fun TestScope.subscribe(vm: CollectionRewardViewModel) {
@@ -79,7 +80,7 @@ class CollectionRewardViewModelTest {
         )
         assertEquals(CollectionRewardState.CLAIMED, vm.card("korean_dinosaurs").state)
         assertEquals(80L, data.walletState.value.diamond)
-        assertEquals(listOf<SoundEffect>(SoundEffect.Coin), sound.played)
+        assertEquals(listOf(SoundKey.REWARD_CLAIM, SoundKey.JINGLE_COLLECTION), sound.played)
 
         vm.onEvent(CollectionRewardUiEvent.DismissDialog)
         vm.onEvent(CollectionRewardUiEvent.ClaimClicked("korean_dinosaurs"))

@@ -38,6 +38,8 @@ import androidx.navigation.compose.composable
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.withUiSound
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
@@ -214,7 +216,7 @@ private fun ShopSegmentRow(
         ShopSegment.entries.forEachIndexed { index, item ->
             SegmentedButton(
                 selected = item == selected,
-                onClick = { onSelected(item) },
+                onClick = withUiSound(SoundKey.UI_TAB) { onSelected(item) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = ShopSegment.entries.size),
                 modifier = Modifier.heightIn(min = DinoDimens.MinTouchTarget),
                 label = {

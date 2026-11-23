@@ -3,9 +3,9 @@ package com.dinohatchery.testutil
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
-import com.dinohatchery.core.sound.BgmTrack
-import com.dinohatchery.core.sound.SoundEffect
+import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.SoundManager
+import com.dinohatchery.core.sound.SoundScene
 import com.dinohatchery.data.asset.DinosaurCatalogParser
 import com.dinohatchery.data.repository.CollectionRewardRepository
 import com.dinohatchery.data.repository.DailyMissionRepository
@@ -427,23 +427,47 @@ class FixedRandom(private val index: Int) : Random() {
     override fun nextInt(until: Int): Int = index % until
 }
 
+/** 재생 요청을 기록만 하는 가짜. [played] = 키 순서, [plays] = 음량·변형·속도까지. 울음소리는 [roars]. */
 class FakeSoundManager : SoundManager {
-    val played = mutableListOf<SoundEffect>()
-    val previewed = mutableListOf<Pair<SoundEffect, Float>>()
-    var bgm: BgmTrack? = null
-        private set
+    data class Play(val key: SoundKey, val volume: Float, val variant: Int?, val rate: Float?)
 
-    override fun play(effect: SoundEffect) {
-        played += effect
+    val plays = mutableListOf<Play>()
+    val played: List<SoundKey> get() = plays.map { it.key }
+    val roars = mutableListOf<String>()
+    val previewed = mutableListOf<Pair<SoundKey, Float>>()
+    val scenes = mutableListOf<SoundScene>()
+
+    /** 길이를 아는 소리(징글 등). 없으면 null(모름). */
+    val durations = mutableMapOf<SoundKey, Long>()
+
+    /** 지금 장면(테스트가 직접 바꿀 수도 있다). */
+    var currentScene: SoundScene = SoundScene.MAIN
+    override val scene: SoundScene get() = currentScene
+
+    override fun play(key: SoundKey, volume: Float, variant: Int?, rate: Float?) {
+        plays += Play(key, volume, variant, rate)
     }
 
-    override fun preview(effect: SoundEffect, volume: Float) {
-        previewed += effect to volume
+    override fun playRoar(speciesId: String) {
+        roars += speciesId
     }
 
-    override fun setBgm(track: BgmTrack) {
-        bgm = track
+    val prepared = mutableListOf<SoundKey>()
+
+    override fun prepare(key: SoundKey) {
+        prepared += key
     }
+
+    override fun preview(key: SoundKey, volume: Float) {
+        previewed += key to volume
+    }
+
+    override fun setScene(scene: SoundScene) {
+        currentScene = scene
+        scenes += scene
+    }
+
+    override suspend fun durationMillis(key: SoundKey): Long? = durations[key]
 }
 
 class FakeHapticManager : HapticManager {

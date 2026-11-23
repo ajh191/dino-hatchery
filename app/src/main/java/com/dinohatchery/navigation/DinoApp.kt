@@ -13,8 +13,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -32,10 +34,15 @@ import androidx.navigation.compose.rememberNavController
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoMainTopBar
+import com.dinohatchery.core.sound.LocalUiSound
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.SoundScene
+import com.dinohatchery.core.sound.UiSoundPlayer
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.feature.minigame.meteor.MeteorRoute
 import com.dinohatchery.feature.minigame.runner.RunnerRoute
 import com.dinohatchery.feature.mission.navigateToMissions
+import com.dinohatchery.feature.quiz.QuizRoute
 import com.dinohatchery.feature.settings.navigateToSettings
 import com.dinohatchery.feature.start.StartRoute
 
@@ -52,7 +59,11 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         return
     }
-    DinoAppContent(uiState = uiState, startDestination = start, onScreenChanged = viewModel::onScreenChanged)
+    // 공통 UI 소리(버튼·탭·팝업·스위치): 디자인 시스템 컴포넌트가 이 플레이어로 낸다(결정 D-260).
+    val uiSound = remember(viewModel) { UiSoundPlayer(viewModel::playUiSound) }
+    CompositionLocalProvider(LocalUiSound provides uiSound) {
+        DinoAppContent(uiState = uiState, startDestination = start, onSceneChanged = viewModel::onSceneChanged)
+    }
 }
 
 /**
@@ -64,17 +75,18 @@ fun DinoAppContent(
     uiState: DinoAppUiState,
     startDestination: AppStart = AppStart.MAIN,
     navController: NavHostController = rememberNavController(),
-    /** 화면이 바뀔 때 미니게임 플레이 화면인지 알려 준다(배경 음악 곡 선택). */
-    onScreenChanged: (isMiniGamePlay: Boolean) -> Unit = {},
+    /** 화면이 바뀔 때 그 화면의 소리 장면(배경 음악 + 미리 불러 둘 효과음)을 알려 준다. */
+    onSceneChanged: (SoundScene) -> Unit = {},
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val currentTab = currentDestination?.topLevelDestination()
+    val uiSound = LocalUiSound.current
     // 첫 프레임(백스택 준비 전)에도 바가 깜빡이지 않도록 null 이면 첫 화면이 탭 화면인지로 정한다.
     val showAppBars = if (currentDestination == null) startDestination == AppStart.MAIN else currentTab != null
-    val isMiniGamePlay = currentDestination?.let { it.hasRoute(RunnerRoute::class) || it.hasRoute(MeteorRoute::class) } == true
-    val currentOnScreenChanged by rememberUpdatedState(onScreenChanged)
-    LaunchedEffect(isMiniGamePlay) { currentOnScreenChanged(isMiniGamePlay) }
+    val scene = currentDestination?.soundScene() ?: SoundScene.MAIN
+    val currentOnSceneChanged by rememberUpdatedState(onSceneChanged)
+    LaunchedEffect(scene) { currentOnSceneChanged(scene) }
     // FN-SYS-003 로그아웃: 계정이 지워지면(시작 화면 미완료) 어느 화면에 있든 시작 화면으로 간다.
     // 결정(D-177): 설정 화면이 보낸 일회성 이벤트가 아니라 계정 상태를 보고 옮긴다 → 로그아웃 도중 설정을 떠나도 빠짐없이 옮긴다.
     LaunchedEffect(uiState.startScreenDone) {
@@ -99,7 +111,10 @@ fun DinoAppContent(
             if (showAppBars) {
                 DinoBottomBar(
                     currentTab = currentTab ?: TopLevelDestination.HATCHERY,
-                    onTabSelected = navController::navigateToTopLevel,
+                    onTabSelected = { tab ->
+                        if (tab != currentTab) uiSound.play(SoundKey.UI_TAB)
+                        navController.navigateToTopLevel(tab)
+                    },
                 )
             }
         },
@@ -149,6 +164,14 @@ private fun DinoBottomBar(
             )
         }
     }
+}
+
+/** 명세 14-2: 러닝·운석·퀴즈는 전용 곡, 나머지 화면은 메인 곡(같은 곡끼리는 끊지 않고 이어서). */
+private fun NavDestination.soundScene(): SoundScene = when {
+    hasRoute(RunnerRoute::class) -> SoundScene.RUNNER
+    hasRoute(MeteorRoute::class) -> SoundScene.METEOR
+    hasRoute(QuizRoute::class) -> SoundScene.QUIZ
+    else -> SoundScene.MAIN
 }
 
 private fun NavDestination.topLevelDestination(): TopLevelDestination? =

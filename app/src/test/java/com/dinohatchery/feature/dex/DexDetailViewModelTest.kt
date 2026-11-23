@@ -1,11 +1,10 @@
 package com.dinohatchery.feature.dex
 
-import com.dinohatchery.core.sound.SoundEffect
 import com.dinohatchery.domain.usecase.ObserveDexUseCase
 import com.dinohatchery.testutil.FakeCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
-import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.SoundHarness
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -23,14 +22,14 @@ class DexDetailViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val data = FakeGameData().seedNewUser() // 벨로키랍토르 1마리
-    private val sound = FakeSoundManager()
+    private val sounds = SoundHarness(mainDispatcherRule.testDispatcher)
+    private val sound = sounds.sound
 
     private fun newViewModel(speciesId: String) = DexDetailViewModel(
         speciesId = speciesId,
         observeDex = ObserveDexUseCase(FakeCatalogRepository(), data.ownedDinosaurRepository),
         abilityCatalog = com.dinohatchery.testutil.FakeAbilityCatalogRepository(),
-        soundManager = sound,
-        gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
+        gameEventBus = sounds.bus,
     )
 
     private fun TestScope.subscribe(vm: DexDetailViewModel) {
@@ -82,7 +81,7 @@ class DexDetailViewModelTest {
 
         vm.tapImage()
 
-        assertEquals(listOf<SoundEffect>(SoundEffect.Roar("roar_velociraptor")), sound.played)
+        assertEquals(listOf("velociraptor"), sound.roars)
     }
 
     @Test
@@ -92,7 +91,7 @@ class DexDetailViewModelTest {
 
         vm.tapImage()
 
-        assertTrue(sound.played.isEmpty())
+        assertTrue(sound.roars.isEmpty())
     }
 
     @Test
@@ -102,7 +101,7 @@ class DexDetailViewModelTest {
         vm.tapImage()
 
         assertEquals(DexDetailUiState.Loading, vm.uiState.value)
-        assertTrue(sound.played.isEmpty())
+        assertTrue(sound.roars.isEmpty())
     }
 
     @Test

@@ -118,6 +118,9 @@ class RunnerEngine(
     private var plan: SpawnPlan? = null
     private var jumpRequested = false
     private var jumpHeld = false
+
+    /** 지난 스텝에 활공 중이었는지 — 활공을 막 시작한 순간에만 GLIDE 이벤트(바람 소리)를 낸다. */
+    private var wasGliding = false
     private var slideRequested = false
     private var abilityRequested = false
 
@@ -249,7 +252,7 @@ class RunnerEngine(
                 p.vy = jumpVelocity()
                 p.slideQueued = false
                 p.jumpBuffer = 0.0
-                events += RunnerEvent.JUMP
+                events += RunnerEvent.DOUBLE_JUMP
             } else {
                 p.jumpBuffer = Physics.JUMP_BUFFER_SECONDS
             }
@@ -258,6 +261,7 @@ class RunnerEngine(
             slideRequested = false
             p.jumpBuffer = 0.0
             if (p.isOnGround) {
+                if (p.slideLeft <= 0.0) events += RunnerEvent.SLIDE
                 p.slideLeft = slideSeconds()
             } else {
                 p.vy = min(p.vy, -Physics.FAST_FALL_VELOCITY)
@@ -276,6 +280,8 @@ class RunnerEngine(
         val airborne = !p.isOnGround
         // 활공(GLIDE): 떨어지는 중에 점프 버튼을 누르고 있으면 천천히 내려온다.
         val gliding = abilityEngine.glide(dt, wantsGlide = airborne && jumpHeld && p.vy < 0.0 && !p.slideQueued)
+        if (gliding && !wasGliding) events += RunnerEvent.GLIDE
+        wasGliding = gliding
         if (airborne) {
             // 반암시적 오일러: 속도를 먼저 바꾸고 그 속도로 움직인다(고정 스텝에서 안정적).
             p.vy -= Physics.GRAVITY * dt
@@ -285,9 +291,11 @@ class RunnerEngine(
                 p.y = 0.0
                 p.vy = 0.0
                 abilityEngine.onLanded()
+                events += RunnerEvent.LAND
                 if (p.slideQueued) {
                     p.slideQueued = false
                     p.slideLeft = slideSeconds()
+                    events += RunnerEvent.SLIDE
                 }
             }
         } else if (p.slideLeft > 0.0) {
@@ -453,7 +461,7 @@ class RunnerEngine(
             when (val outcome = abilityEngine.onCollision(o.kind, contact)) {
                 CollisionOutcome.Ignore, CollisionOutcome.Revived -> o.state = ObstacleState.PASSED
                 is CollisionOutcome.Break -> {
-                    knock(o)
+                    knock(o, if (outcome.bounce) RunnerEvent.STOMP else RunnerEvent.SMASH)
                     addCoins(outcome.coins)
                     if (outcome.bounce) bounce()
                 }
@@ -477,13 +485,13 @@ class RunnerEngine(
     }
 
     /** 장애물을 부숴(쳐 내) 앞쪽 위로 날린다. 더는 부딪히지 않는다. */
-    private fun knock(o: Obstacle) {
+    private fun knock(o: Obstacle, event: RunnerEvent = RunnerEvent.SMASH) {
         o.state = ObstacleState.KNOCKED
         o.knockedAtSeconds = realSeconds
         o.knockVx = speed + Size.KNOCK_FORWARD_SPEED
         o.knockVy = Size.KNOCK_UP_SPEED
         addFx(AbilityFx.SMASH, o.x + o.kind.width / 2, o.bottom + o.kind.height / 2)
-        events += RunnerEvent.SMASH
+        events += event
     }
 
     /**
@@ -547,7 +555,10 @@ class RunnerEngine(
                     events += RunnerEvent.REVIVE
                     addFxAtPlayer(AbilityFx.BUBBLES)
                 }
-                is AbilityEvent.BonusItemCollected -> events += RunnerEvent.BONUS_ITEM
+                is AbilityEvent.BonusItemCollected -> {
+                    events += RunnerEvent.BONUS_ITEM
+                    if (event.kind == BonusItemKind.LEAF) events += RunnerEvent.SHIELD_ON
+                }
             }
         }
     }

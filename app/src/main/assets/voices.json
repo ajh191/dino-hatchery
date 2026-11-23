@@ -1,0 +1,125 @@
+{
+  "_comment": "tools/soundgen/build.py 가 recipes/roars.toml 로 만든 파일이에요. 손으로 고치지 말고 레시피를 고친 뒤 다시 만들어요.",
+  "voices": {
+    "archaeopteryx": {
+      "group": "chirp",
+      "rate": 1.275
+    },
+    "compsognathus": {
+      "group": "chirp",
+      "rate": 1.0
+    },
+    "eoraptor": {
+      "group": "chirp",
+      "rate": 0.88
+    },
+    "velociraptor": {
+      "group": "chirp",
+      "rate": 0.785
+    },
+    "oviraptor": {
+      "group": "chirp",
+      "rate": 0.785
+    },
+    "gallimimus": {
+      "group": "chirp",
+      "rate": 0.588
+    },
+    "coelophysis": {
+      "group": "raptor",
+      "rate": 1.0
+    },
+    "herrerasaurus": {
+      "group": "raptor",
+      "rate": 0.904
+    },
+    "dilophosaurus": {
+      "group": "raptor",
+      "rate": 0.743
+    },
+    "deinonychus": {
+      "group": "raptor",
+      "rate": 0.861
+    },
+    "allosaurus": {
+      "group": "big",
+      "rate": 1.059
+    },
+    "tyrannosaurus": {
+      "group": "big",
+      "rate": 0.938
+    },
+    "giganotosaurus": {
+      "group": "big",
+      "rate": 0.994
+    },
+    "spinosaurus": {
+      "group": "big",
+      "rate": 0.844
+    },
+    "plateosaurus": {
+      "group": "hum",
+      "rate": 1.625
+    },
+    "diplodocus": {
+      "group": "hum",
+      "rate": 0.925
+    },
+    "mamenchisaurus": {
+      "group": "hum",
+      "rate": 1.12
+    },
+    "brachiosaurus": {
+      "group": "hum",
+      "rate": 1.0
+    },
+    "argentinosaurus": {
+      "group": "hum",
+      "rate": 0.868
+    },
+    "stegosaurus": {
+      "group": "grunt",
+      "rate": 0.916
+    },
+    "kentrosaurus": {
+      "group": "grunt",
+      "rate": 1.226
+    },
+    "ankylosaurus": {
+      "group": "grunt",
+      "rate": 1.0
+    },
+    "triceratops": {
+      "group": "grunt",
+      "rate": 0.954
+    },
+    "protoceratops": {
+      "group": "grunt",
+      "rate": 1.55
+    },
+    "koreaceratops": {
+      "group": "grunt",
+      "rate": 1.641
+    },
+    "pachycephalosaurus": {
+      "group": "grunt",
+      "rate": 1.109
+    },
+    "iguanodon": {
+      "group": "honk",
+      "rate": 0.964
+    },
+    "parasaurolophus": {
+      "group": "honk",
+      "rate": 0.687
+    },
+    "koreanosaurus": {
+      "group": "honk",
+      "rate": 1.693
+    },
+    "therizinosaurus": {
+      "group": "honk",
+      "rate": 0.95
+    }
+  }
+}

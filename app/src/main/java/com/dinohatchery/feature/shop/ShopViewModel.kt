@@ -3,18 +3,19 @@ package com.dinohatchery.feature.shop
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dinohatchery.core.config.GameConfig
-import com.dinohatchery.core.sound.SoundEffect
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.data.repository.IncubatorRepository
 import com.dinohatchery.data.repository.ItemRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
 import com.dinohatchery.data.repository.WalletRepository
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.model.BuyEggResult
 import com.dinohatchery.domain.model.BuyItemResult
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.HatchOdds
 import com.dinohatchery.domain.model.ItemType
+import com.dinohatchery.domain.model.PlaceEggResult
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.domain.usecase.BuyEggUseCase
 import com.dinohatchery.domain.usecase.BuyItemUseCase
@@ -56,7 +57,7 @@ class ShopViewModel @Inject constructor(
     private val buyEgg: BuyEggUseCase,
     private val buyItem: BuyItemUseCase,
     private val placeEgg: PlaceEggUseCase,
-    private val soundManager: SoundManager,
+    private val gameEventBus: GameEventBus,
 ) : ViewModel() {
 
     private data class ScreenState(
@@ -146,7 +147,7 @@ class ShopViewModel @Inject constructor(
         viewModelScope.launch {
             val dialog = when (val result = runCatching { buyItem(confirm.type) }.getOrNull()) {
                 is BuyItemResult.Purchased -> {
-                    soundManager.play(SoundEffect.Coin)
+                    gameEventBus.send(GameEvent.ShopPurchased)
                     ShopDialog.ItemPurchased(result.type)
                 }
                 is BuyItemResult.NotEnough -> ShopDialog.NotEnough(result.price, result.shortfall)
@@ -189,7 +190,7 @@ class ShopViewModel @Inject constructor(
         viewModelScope.launch {
             val dialog = when (val result = runCatching { buyEgg(confirm.grade, confirm.price.currency) }.getOrNull()) {
                 is BuyEggResult.Purchased -> {
-                    soundManager.play(SoundEffect.Coin)
+                    gameEventBus.send(GameEvent.ShopPurchased)
                     ShopDialog.Purchased(result.egg)
                 }
                 // 확인 팝업을 띄운 뒤 잔액이 줄었으면(다른 곳에서 썼다면) 트랜잭션이 막는다.
@@ -208,7 +209,9 @@ class ShopViewModel @Inject constructor(
         screen.update { it.copy(isBusy = true, dialog = null) }
         viewModelScope.launch {
             // 결정: 그 사이 부화대에 다른 알이 올라갔어도(INCUBATOR_BUSY) 부화장으로 간다. 산 알은 보유 알 목록에 있다.
-            runCatching { placeEgg(purchased.egg.eggId) }
+            if (runCatching { placeEgg(purchased.egg.eggId) }.getOrNull() == PlaceEggResult.PLACED) {
+                gameEventBus.send(GameEvent.EggPlaced)
+            }
             screen.update { it.copy(isBusy = false) }
             _effects.send(ShopEffect.NavigateToHatchery)
         }

@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.withUiSound
 
 /** 테스트에서 상단 바 미션 아이콘·빨간 점을 찾을 때 쓰는 태그. */
 const val MISSION_BUTTON_TAG = "mission_button"
@@ -54,7 +56,7 @@ fun DinoMainTopBar(
         },
         actions = {
             IconButton(
-                onClick = onMissionClick,
+                onClick = withUiSound(SoundKey.UI_TAP, onMissionClick),
                 modifier = Modifier
                     .size(DinoDimens.MinTouchTarget)
                     .testTag(MISSION_BUTTON_TAG),
@@ -81,7 +83,7 @@ fun DinoMainTopBar(
                 }
             }
             IconButton(
-                onClick = onSettingsClick,
+                onClick = withUiSound(SoundKey.UI_TAP, onSettingsClick),
                 modifier = Modifier.size(DinoDimens.MinTouchTarget),
             ) {
                 Icon(
@@ -113,7 +115,7 @@ fun DinoBackTopBar(
         title = { Text(text = title, style = MaterialTheme.typography.titleLarge) },
         navigationIcon = {
             IconButton(
-                onClick = onBackClick,
+                onClick = withUiSound(SoundKey.UI_BACK, onBackClick),
                 modifier = Modifier.size(DinoDimens.MinTouchTarget),
             ) {
                 Icon(

@@ -2,9 +2,10 @@ package com.dinohatchery.feature.expedition
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dinohatchery.core.sound.SoundEffect
-import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.core.time.Clock
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
+import com.dinohatchery.domain.mission.RewardSource
 import com.dinohatchery.domain.model.ClaimExpeditionResult
 import com.dinohatchery.domain.usecase.ClaimExpeditionRewardUseCase
 import com.dinohatchery.domain.usecase.ObserveExpeditionBoardUseCase
@@ -34,7 +35,7 @@ class ExpeditionViewModel @Inject constructor(
     observeBoard: ObserveExpeditionBoardUseCase,
     private val claimExpeditionReward: ClaimExpeditionRewardUseCase,
     private val clock: Clock,
-    private val soundManager: SoundManager,
+    private val gameEventBus: GameEventBus,
 ) : ViewModel() {
 
     private data class ScreenState(
@@ -79,7 +80,7 @@ class ExpeditionViewModel @Inject constructor(
             val dialog = try {
                 when (val result = claimExpeditionReward(expeditionId)) {
                     is ClaimExpeditionResult.Claimed -> {
-                        soundManager.play(SoundEffect.Coin)
+                        gameEventBus.send(GameEvent.RewardClaimed(RewardSource.EXPEDITION))
                         ExpeditionDialog.Claimed(result.expedition.destinationId, result.rewards)
                     }
                     // 아직 안 끝났으면(기기 시간을 되돌림) 카드가 다시 남은 시간을 보여 준다. 이미 받았으면 카드가 곧 사라진다.

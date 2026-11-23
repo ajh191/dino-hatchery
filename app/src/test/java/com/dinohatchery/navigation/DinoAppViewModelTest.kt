@@ -1,7 +1,8 @@
 package com.dinohatchery.navigation
 
 import app.cash.turbine.test
-import com.dinohatchery.core.sound.BgmTrack
+import com.dinohatchery.core.sound.SoundKey
+import com.dinohatchery.core.sound.SoundScene
 import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.Wallet
@@ -32,14 +33,17 @@ class DinoAppViewModelTest {
     }
 
     @Test
-    fun `미니게임 플레이 화면이면 게임 배경 음악, 나머지는 메인 배경 음악을 고른다`() {
+    fun `화면 장면이 바뀌면 그 장면을 SoundManager 에 알린다(BGM·효과음 묶음)`() {
         val sound = FakeSoundManager()
         val viewModel = DinoAppViewModel(FakeWalletRepository(), FakeAuthRepository.guest(), missions, sound)
 
-        viewModel.onScreenChanged(isMiniGamePlay = false)
-        assertEquals(BgmTrack.MAIN, sound.bgm)
-        viewModel.onScreenChanged(isMiniGamePlay = true)
-        assertEquals(BgmTrack.GAME, sound.bgm)
+        viewModel.onSceneChanged(SoundScene.RUNNER)
+        viewModel.onSceneChanged(SoundScene.MAIN)
+        assertEquals(listOf(SoundScene.RUNNER, SoundScene.MAIN), sound.scenes)
+        assertEquals(SoundKey.BGM_MAIN, sound.scene.bgm)
+
+        viewModel.playUiSound(SoundKey.UI_TAB)
+        assertEquals(listOf(SoundKey.UI_TAB), sound.played)
     }
 
     @Test
