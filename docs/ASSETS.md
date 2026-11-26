@@ -104,6 +104,22 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 부서져 날아가는 장애물, 경고 느낌표도 Canvas 도트로 그린다(`RunnerAbilityDrawing.kt`). 그림을 바꾸려면 격자 문자열만 고치면 된다.
 공룡별 능력 배정은 `app/src/main/assets/abilities.json`(명세 12-5 표), 기본 수치는 `GameConfig.Ability` 에 있다.
 
+## 앱 아이콘 (명세 15절)
+
+그림 파일을 직접 넣지 않는다. 원본은 32×32 도트 격자 `design/icon/icon_face.txt`(벨로키랍토르가 깨진 알껍데기 위로 얼굴을 내민 모습)이고,
+`python tools/icongen/build.py` 가 아래 파일을 모두 만든다(D-269~D-276). 결과 파일을 고치지 말고 격자를 고쳐 다시 만든다.
+실행 방법·검사 항목은 `tools/icongen/README.md`.
+
+| 파일 | 규격 | 쓰는 곳 |
+|---|---|---|
+| `res/mipmap-anydpi-v26/ic_launcher.xml` · `ic_launcher_round.xml` | 적응형 아이콘 (background · foreground · monochrome) | 홈 화면·앱 서랍 (`android:icon` · `android:roundIcon`) |
+| `res/drawable/ic_launcher_foreground.xml` | 벡터 108×108dp, 1칸 = 2dp, 그림 64dp 가 가운데 지름 66dp 안전 영역 안 | 아이콘 앞 레이어, 앱 시작 화면(스플래시) 아이콘 |
+| `res/drawable/ic_launcher_monochrome.xml` | 같은 크기 한 색 실루엣, 눈·입·알 금은 구멍 | 안드로이드 13+ 테마 아이콘 |
+| `res/values/ic_launcher_background.xml` | 색 `#A8E0F0` | 아이콘 배경, 스플래시 배경, 시작 화면 로고 원 |
+| `res/drawable-nodpi/app_icon_face.png` | 32×32 PNG (투명 배경) | 시작 화면(0.0) 로고 `AppIconLogo` — 정수 배율 · FilterQuality.None |
+| `docs/store/icon_512.png` | 512×512 32비트 PNG, 그림 12배 + 사방 여백 64px | Play 스토어 등록 |
+| `docs/icon_preview.png` | 모양 4가지 × 48·72·108dp × 밝은/어두운 배경, 테마 아이콘, 스토어 아이콘 | 확인용 |
+
 ## 가속 아이템 · 설정 · 알림
 
 직접 그린 벡터(24dp)다. 색 포함 아이콘은 tint 없이, "tint" 표시는 Compose 에서 글자색/포인트색으로 칠한다.

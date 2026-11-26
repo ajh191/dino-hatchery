@@ -58,6 +58,8 @@ ksp {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    // 앱을 켤 때 아이콘 얼굴 + 하늘색 배경 (명세 15-3, D-274).
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

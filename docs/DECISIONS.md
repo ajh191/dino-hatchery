@@ -421,3 +421,16 @@
 | # | 영역 | 결정 | 위치 |
 |---|---|---|---|
 | D-268 | 탐험 보상 | 8시간 탐험 보상에 1% 확률 전설 알 1개를 더했다(D-152 의 8시간 표를 넓힘, 1·4시간은 그대로). 10% 희귀 알과 따로 뽑으므로 둘 다 받을 수도 있다. 공룡 수 보너스는 그대로 골드에만(알 확률은 공룡 수와 상관없음). 탐험 준비 화면 "받을 선물" 에 "1% 확률로 전설 알 1개" 줄이 자동으로 더해진다(확률 공개, 명세 9절). | `GameConfig.Expedition.REWARD_TABLES` |
+
+## 25단계 — 도트 앱 아이콘 (명세 15절, 2026-11-26)
+
+| # | 영역 | 결정 | 위치 |
+|---|---|---|---|
+| D-269 | 아이콘 그림 | 32×32 격자 하나: 벨로키랍토르 얼굴(3/4 방향, 주둥이는 오른쪽 — 러닝 방향과 같게) + 머리 위 주황 깃털 3가닥 + 턱 아래를 감싼 지그재그 알껍데기. 눈은 테두리 + 흰자 + 큰 눈동자(가운데 흰 반짝이 1칸), 볼터치 2칸씩, 주둥이를 따라 끝이 올라간 입선, 이빨·발톱 없음. 크림색 아래턱을 입선 바로 밑에 두면 작게 볼 때 이빨처럼 보여서, 아래턱은 깃털 색으로 두고 크림색(얼굴 아래 B)은 턱 밑 목에만 썼다. 알 안쪽(깨진 틈으로 보이는 곳)은 그림자색 S 로 칠해 머리가 알 속에서 나온 것처럼 보이게 했다. | `design/icon/icon_face.txt` |
+| D-270 | 아이콘 색 | 명세 15-1 "최대 8색 + 공통 색" 대로 공통 색(눈 흰자·눈동자·볼터치)은 빼고 센다 → 7색(O·M·S·B·A·E·G). 알껍데기 외곽선은 따로 만들지 않고 공룡 외곽선(O, 깃털 색 45% 어둡게)을 같이 써서 색을 아끼고 그림을 하나로 묶었다. 알 그림자 G = 알 색(#FFF6E0)을 20% 어둡게(#CCC5B3), 빛은 왼쪽 위 → 알 오른쪽 아래에 초승달 모양. 어둡게 하는 계산은 앱 `DinoPalette.darken`(roundToInt)과 같게 해서 같은 값이 나온다. | `design/icon/icon_face.txt`, `tools/icongen/icongrid.py` |
+| D-271 | 테마 아이콘 | 흑백 레이어는 격자에서 자동으로 만든다: 칠한 칸 전부 + 구멍 = 눈 흰자(W)와 "안쪽 외곽선"(상하좌우가 모두 칠한 칸인 O — 눈 테두리·입·콧구멍·알 금·깃털 사이·턱선). 바깥 테두리는 그대로라 실루엣은 컬러 아이콘과 같다. 따로 그린 두 번째 격자를 두지 않아 그림을 고치면 테마 아이콘도 함께 바뀐다. 구멍을 뚫은 뒤 혼자 떨어진 칸이 생기면 build 실패. | `tools/icongen/icongrid.py` (`monochrome_mask`) |
+| D-272 | 도구·검사 | `tools/icongen`(Python + Pillow, 버전 고정): `build.py` 가 검사 → 15-3 리소스·`app_icon_face.png`·스토어 512·미리보기를 만든다. 안전 영역 판정은 "칠한 칸의 네 꼭짓점이 모두 지름 66dp(16.5칸) 원 안". 명세 검사(크기·문자·색 수·반투명·안전 영역)에 11-1 도트 규칙(고립 픽셀·바깥 테두리 = O·계산 색 값)과 템플릿 아이콘이 남았는지를 더했다. `--check` 는 저장소의 결과 파일이 격자로 새로 만든 것과 같은지도 본다(텍스트는 바이트, PNG 는 픽셀 비교 — zlib 버전 차이로 실패하지 않게). 미리보기는 글꼴에 따라 달라져 비교하지 않는다. 벡터는 명세대로 칸마다 `M x,y h2 v2 h-2 z` 정사각형을 이어 붙였고 path 가 길어 lint `VectorPath` 는 끈다(런처가 한 번 그려 캐시함). | `tools/icongen/*`, `tests/test_icongen.py` |
+| D-273 | 미리보기 | `docs/icon_preview.png`: 런처처럼 108dp 레이어를 아이콘의 1.5배로 그리고 가운데 72dp 를 AOSP 기본 마스크(원·둥근 사각형·스쿼클·물방울)로 잘라 4배로 그린 뒤 줄인다. 크기 48·72·108dp 는 밀도 2배, 48dp 는 1배로 한 번 더(휴대폰에서 보는 크기 느낌). 테마 아이콘은 Material You 기본 파랑 계열 밝은/어두운 색으로 흉내 낸다. 한글 글꼴이 없는 컴퓨터에서는 영어 라벨. | `tools/icongen/preview.py` |
+| D-274 | 시작 화면(스플래시) | `androidx.core:core-splashscreen` 1.2.0, `Theme.DinoHatchery.Starting`(MainActivity 테마): 배경 `@color/ic_launcher_background`, 아이콘 `@drawable/ic_launcher_foreground`(108 뷰포트라 288dp 로 보이면 그림이 약 176dp → 시스템 원 마스크 192dp 안). 첫 화면이 그려지면 바로 `Theme.DinoHatchery` 로 넘어가고 데이터 로딩 동안 붙잡아 두지 않는다(시작이 늦어 보이지 않게). 안드로이드 12 미만도 같은 모습. | `res/values/themes.xml`, `AndroidManifest.xml`, `MainActivity.kt` |
+| D-275 | 시작 화면 로고 | 0.0 시작 화면 위쪽 로고를 전설 알 그림 대신 아이콘 얼굴로 바꿨다: `AppIconLogo` = 아이콘 배경색 원(지름 200dp) + `app_icon_face.png`(32×32, icongen 이 만듦)를 원 지름 × 64/72 칸 안에서 가장 큰 정수 배율·FilterQuality.None 으로(DinoImage 와 같은 `DinoSpriteLayout.place`). Pixel 6a 에서 14배(448px). 앱 이름 글자가 바로 아래 있어 장식용 그림(접근성 설명 없음). | `core/designsystem/component/AppIconLogo.kt`, `feature/start/StartScreen.kt` |
+| D-276 | 리소스 정리 | 템플릿 기본 아이콘 `mipmap-*/ic_launcher*.webp` 10개와 초록 격자 배경 `drawable/ic_launcher_background.xml` 을 지웠다. 배경은 색 리소스 `values/ic_launcher_background.xml` 로 바꿨다(벡터 배경보다 단순, 스플래시와 같은 색). minSdk 26 이라 `mipmap-anydpi-v26` 적응형 아이콘만 있으면 된다. | `res/mipmap-anydpi-v26/`, `res/values/ic_launcher_background.xml` |

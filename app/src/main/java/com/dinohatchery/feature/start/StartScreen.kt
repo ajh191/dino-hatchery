@@ -48,12 +48,11 @@ import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.DisplayTime
+import com.dinohatchery.core.designsystem.component.AppIconLogo
 import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
-import com.dinohatchery.core.designsystem.component.EggImage
 import com.dinohatchery.core.designsystem.component.primaryButtonWidth
 import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.withUiSound
-import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.feature.start.component.ChooseSaveDialog
 import com.dinohatchery.feature.start.component.SaveSummaryUi
 import com.dinohatchery.feature.start.component.SignInFailedDialog
@@ -118,12 +117,11 @@ fun StartContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceL),
         ) {
-            EggImage(
-                grade = EggGrade.LEGENDARY,
-                colorVariant = 0,
+            // 로고: 앱 아이콘과 같은 도트 얼굴(명세 15절, D-275). 예전 전설 알 그림을 대신한다.
+            AppIconLogo(
                 modifier = Modifier
                     .padding(top = DinoDimens.SpaceXL)
-                    .size(width = EggWidth, height = EggHeight),
+                    .size(LogoSize),
             )
             Text(
                 text = stringResource(R.string.app_name),
@@ -219,9 +217,8 @@ private fun ButtonCaption(text: String) {
     )
 }
 
-/** EggImage 가 가장 보기 좋은 가로:세로 4:5 (부화장·상점·부화 연출과 같은 비율). */
-private val EggWidth = 152.dp
-private val EggHeight = 190.dp
+/** 로고 원 지름. 그림은 이 안에서 정수 배율로 커진다(Pixel 6a 기준 14배 = 448px). */
+private val LogoSize = 200.dp
 private val ButtonBorder = 2.dp
 private val ProgressStroke = 3.dp
 

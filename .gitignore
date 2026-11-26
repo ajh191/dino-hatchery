@@ -19,6 +19,8 @@ app/google-services.json
 
 # tools/soundgen (개발용 Python 도구): 가상환경·캐시·그림 출력
 tools/soundgen/.venv/
+# tools/icongen (개발용 Python 도구): 가상환경
+tools/icongen/.venv/
 __pycache__/
 .pytest_cache/
 build/soundgen/
