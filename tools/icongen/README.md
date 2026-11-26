@@ -49,7 +49,7 @@ PY tools/icongen/build.py --check   # 만들지 않고 검사만 + 결과 파일
 
 | 파일 | 내용 |
 |---|---|
-| `app/src/main/res/drawable/ic_launcher_foreground.xml` | 적응형 아이콘 앞 레이어. 벡터(뷰포트 108×108), 색마다 path 1개, 픽셀 1칸 = 2단위 정사각형(좌표는 늘 짝수) |
+| `app/src/main/res/drawable/ic_launcher_foreground.xml` | 적응형 아이콘 앞 레이어. 벡터(108×108dp, 뷰포트 432×432), 색마다 path 1개, 픽셀 1칸 = 7단위(1.75dp) 정사각형(좌표는 늘 정수) |
 | `app/src/main/res/drawable/ic_launcher_monochrome.xml` | 안드로이드 13+ 테마 아이콘. 얼굴+알 실루엣 한 색, 눈 흰자·안쪽 선(눈 테두리·입·콧구멍·알 금·손가락 사이)은 구멍 |
 | `app/src/main/res/values/ic_launcher_background.xml` | 배경색 `ic_launcher_background` (#FFFFFF 흰색). 앱 시작 화면(스플래시) 배경·시작 화면 로고 원도 이 색 |
 | `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml` | `<adaptive-icon>`: background · foreground · monochrome |
@@ -57,8 +57,11 @@ PY tools/icongen/build.py --check   # 만들지 않고 검사만 + 결과 파일
 | `docs/store/icon_512.png` | Play 스토어 512×512 (32비트 PNG). 그림 12배(384×384) + 사방 여백 64px, 배경색 꽉 채움, 모서리·그림자 없음 |
 | `docs/icon_preview.png` | 미리보기 한 장 (아래 3) |
 
-108dp 적응형 아이콘 = 54×54칸(1칸 = 2dp)이고, 32×32 그림을 가운데(11칸 띄움, 그림 칸 64dp)에 놓아요.
-1칸이 mdpi 2px · hdpi 3px · xhdpi 4px · xxhdpi 6px · xxxhdpi 8px 라 어느 밀도에서도 픽셀이 흐려지지 않아요.
+108dp 적응형 아이콘에 32×32 그림을 도트 1칸 = 1.75dp 로 가운데에 놓아요(그림 56dp, 사방 26dp 띄움 →
+런처에 보이는 72dp 원의 약 78%). 벡터 뷰포트는 432×432(1dp = 4단위)라 1칸 = 7단위, 좌표가 늘 정수예요.
+명세 15-2 는 1칸 = 2dp(그림 64dp)였는데, 공룡을 작게 보이게 하려고 칸 크기만 줄였어요(D-280).
+1칸이 xhdpi 3.5px 처럼 소수가 되는 밀도도 있지만, 런처가 어차피 아이콘을 줄여 그려서 눈으로는 차이가 거의 없어요.
+크기를 바꾸려면 `icongrid.py` 의 `DP_PER_PIXEL` 하나만 고치면 돼요(× 4 가 정수여야 해요).
 
 ---
 
@@ -127,7 +130,7 @@ cd tools/icongen
 .venv/Scripts/python.exe -m pytest -q
 ```
 원본이 모든 검사를 통과하는지 · 검사기가 안전 영역 밖·모르는 문자·고립 픽셀·테두리·색 수·반투명·계산 색 위반을 잡는지 ·
-벡터가 짝수 좌표 2단위 정사각형인지 · 스토어 아이콘 배치 · 같은 격자 → 같은 결과 · 저장소 결과 파일이 격자와 같은지 확인해요.
+벡터가 칸 경계에 맞는 7단위 정사각형인지 · 스토어 아이콘 배치 · 같은 격자 → 같은 결과 · 저장소 결과 파일이 격자와 같은지 확인해요.
 
 ---
 

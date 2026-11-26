@@ -107,13 +107,13 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 ## 앱 아이콘 (명세 15절)
 
 그림 파일을 직접 넣지 않는다. 원본은 32×32 도트 격자 `design/icon/icon_face.txt`(티라노사우루스가 깨진 알껍데기 위로 얼굴을 내밀고 짧은 팔로 알을 잡은 모습)이고,
-`python tools/icongen/build.py` 가 아래 파일을 모두 만든다(D-269~D-279). 결과 파일을 고치지 말고 격자를 고쳐 다시 만든다.
+`python tools/icongen/build.py` 가 아래 파일을 모두 만든다(D-269~D-280). 결과 파일을 고치지 말고 격자를 고쳐 다시 만든다.
 실행 방법·검사 항목은 `tools/icongen/README.md`.
 
 | 파일 | 규격 | 쓰는 곳 |
 |---|---|---|
 | `res/mipmap-anydpi-v26/ic_launcher.xml` · `ic_launcher_round.xml` | 적응형 아이콘 (background · foreground · monochrome) | 홈 화면·앱 서랍 (`android:icon` · `android:roundIcon`) |
-| `res/drawable/ic_launcher_foreground.xml` | 벡터 108×108dp, 1칸 = 2dp, 그림 64dp 가 가운데 지름 66dp 안전 영역 안 | 아이콘 앞 레이어, 앱 시작 화면(스플래시) 아이콘 |
+| `res/drawable/ic_launcher_foreground.xml` | 벡터 108×108dp(뷰포트 432), 1칸 = 1.75dp, 그림 56dp 가 가운데 지름 66dp 안전 영역 안 | 아이콘 앞 레이어, 앱 시작 화면(스플래시) 아이콘 |
 | `res/drawable/ic_launcher_monochrome.xml` | 같은 크기 한 색 실루엣, 눈·입·알 금은 구멍 | 안드로이드 13+ 테마 아이콘 |
 | `res/values/ic_launcher_background.xml` | 색 `#FFFFFF` (흰색) | 아이콘 배경, 스플래시 배경, 시작 화면 로고 원 |
 | `res/drawable-nodpi/app_icon_face.png` | 32×32 PNG (투명 배경) | 시작 화면(0.0) 로고 `AppIconLogo` — 정수 배율 · FilterQuality.None |

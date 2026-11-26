@@ -43,11 +43,17 @@ def test_darken_matches_app_rounding():
 
 
 def test_safe_zone_corners():
+    # 1칸 = 1.75dp → 안전 영역 반지름 = 66 / 1.75 / 2 ≈ 18.86칸 (D-280)
     assert not g.in_safe_zone(0, 0)
     assert not g.in_safe_zone(31, 31)
-    assert g.in_safe_zone(0, 12) and g.in_safe_zone(0, 19)   # 가운데 줄은 맨 끝 칸까지 원 안
-    assert not g.in_safe_zone(0, 11)
-    assert g.in_safe_zone(12, 0) and not g.in_safe_zone(11, 0)
+    assert g.in_safe_zone(0, 7) and g.in_safe_zone(0, 24)    # 맨 왼쪽 열은 7~24번째 줄까지 원 안
+    assert not g.in_safe_zone(0, 6) and not g.in_safe_zone(0, 25)
+    assert g.in_safe_zone(7, 0) and not g.in_safe_zone(6, 0)
+
+
+def test_art_scale_is_whole_units():
+    # 108dp 레이어, 뷰포트 432(1dp = 4단위), 1칸 = 7단위 = 1.75dp, 그림 56dp 가 가운데(26dp 띄움)
+    assert (g.VIEWPORT, g.PIXEL_UNITS, g.OFFSET_UNITS, g.ART_DP) == (432, 7, 104, 56)
 
 
 def test_pixel_outside_safe_zone_fails(face):
@@ -102,21 +108,22 @@ def test_parse_rejects_missing_section():
         g.parse("[palette]\nO #000000\n[grid]\n" + ("." * 32 + "\n") * 32)
 
 
-def test_foreground_vector_uses_even_two_unit_squares(face):
+def test_foreground_vector_uses_whole_unit_squares_on_the_grid(face):
     xml = outputs.foreground_xml(face)
     root = ET.fromstring(xml.split("-->", 1)[1])
-    assert root.get(f"{ANDROID}viewportWidth") == "108"
+    assert root.get(f"{ANDROID}width") == "108dp"
+    assert root.get(f"{ANDROID}viewportWidth") == "432"
     paths = root.findall("path")
     used = {c for row in face.grid for c in row if c != g.TRANSPARENT}
     assert len(paths) == len(used)                       # 색마다 path 1개
     total = 0
     for p in paths:
         data = p.get(f"{ANDROID}pathData")
-        squares = re.findall(r"M(\d+),(\d+)h2v2h-2z", data)
-        assert "".join(f"M{x},{y}h2v2h-2z" for x, y in squares) == data
+        squares = re.findall(r"M(\d+),(\d+)h7v7h-7z", data)
+        assert "".join(f"M{x},{y}h7v7h-7z" for x, y in squares) == data
         for x, y in squares:
-            assert int(x) % 2 == 0 and int(y) % 2 == 0
-            assert 22 <= int(x) <= 84 and 22 <= int(y) <= 84
+            assert (int(x) - 104) % 7 == 0 and (int(y) - 104) % 7 == 0   # 칸 경계에 딱 맞음
+            assert 104 <= int(x) <= 104 + 31 * 7 and 104 <= int(y) <= 104 + 31 * 7
         total += len(squares)
     assert total == sum(1 for _ in face.pixels())
 

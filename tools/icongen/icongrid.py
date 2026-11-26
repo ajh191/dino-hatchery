@@ -18,9 +18,16 @@ REPO = Path(__file__).resolve().parents[2]
 SOURCE = REPO / "design" / "icon" / "icon_face.txt"
 
 SIZE = 32                 # 그림 격자 32×32 (15-2)
-CANVAS = 54               # 적응형 아이콘 108dp = 54칸 (1칸 = 2dp)
-OFFSET = (CANVAS - SIZE) // 2   # 그림을 가운데에: 11칸
-DP_PER_PIXEL = 2
+ICON_DP = 108             # 적응형 아이콘 레이어 108×108dp
+# 도트 1칸 = 1.75dp → 그림 56dp (런처에 보이는 72dp 원의 약 78%).
+# 결정(D-280): 사용자 요청으로 공룡을 작게 — 명세 15-2 의 1칸 = 2dp(그림 64dp) 대신. 그림 격자는 그대로 두고 칸 크기만 줄였다.
+DP_PER_PIXEL = 1.75
+UNITS_PER_DP = 4          # 벡터 뷰포트 단위: 1dp = 4단위 → 도트 1칸 = 7단위, 좌표가 늘 정수
+VIEWPORT = ICON_DP * UNITS_PER_DP                     # 432
+PIXEL_UNITS = round(DP_PER_PIXEL * UNITS_PER_DP)      # 7
+OFFSET_UNITS = (VIEWPORT - SIZE * PIXEL_UNITS) // 2   # 그림을 가운데에: 104단위 (26dp)
+ART_DP = SIZE * DP_PER_PIXEL                          # 56dp
+assert PIXEL_UNITS == DP_PER_PIXEL * UNITS_PER_DP and (VIEWPORT - SIZE * PIXEL_UNITS) % 2 == 0
 SAFE_DIAMETER_DP = 66     # 안전 영역: 가운데 지름 66dp 원
 MAX_COLORS = 8            # 공통 색(W·P·K) 빼고 8색 이하 (15-1)
 
@@ -132,7 +139,7 @@ def darken(argb: int, amount: float) -> int:
 
 def in_safe_zone(x: int, y: int) -> bool:
     """격자 칸 (x, y) 의 네 꼭짓점이 모두 안전 영역 원 안에 있는지. 원 중심 = 격자 가운데 (16, 16)."""
-    r = SAFE_DIAMETER_DP / DP_PER_PIXEL / 2          # 16.5칸
+    r = SAFE_DIAMETER_DP / DP_PER_PIXEL / 2          # 66dp ÷ 1.75dp ÷ 2 ≈ 18.9칸
     c = SIZE / 2
     return all((cx - c) ** 2 + (cy - c) ** 2 <= r * r + 1e-9 for cx in (x, x + 1) for cy in (y, y + 1))
 

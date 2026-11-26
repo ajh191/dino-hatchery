@@ -143,21 +143,27 @@ def _mask(kind: str, size: int) -> Image.Image:
 
 # ── 아이콘 그리기 ──────────────────────────────────────────────────────
 
-def _layer_canvas(face: g.IconFace) -> Image.Image:
-    """108dp 레이어를 54×54 칸 이미지로 (배경색 + 가운데 그림)."""
-    canvas = Image.new("RGBA", (g.CANVAS, g.CANVAS), outputs._rgba(face.background))
-    canvas.alpha_composite(outputs.face_image(face), (g.OFFSET, g.OFFSET))
+def _place_art(canvas: Image.Image, art: Image.Image) -> Image.Image:
+    """108dp 레이어를 벡터 뷰포트와 같은 432×432 이미지로: 32×32 그림을 7배(1칸 = 1.75dp) 최근접 확대해 가운데에."""
+    big = art.resize((g.SIZE * g.PIXEL_UNITS,) * 2, Image.Resampling.NEAREST)
+    canvas.alpha_composite(big, (g.OFFSET_UNITS, g.OFFSET_UNITS))
     return canvas
 
 
+def _layer_canvas(face: g.IconFace) -> Image.Image:
+    """108dp 레이어 (배경색 + 가운데 그림)."""
+    canvas = Image.new("RGBA", (g.VIEWPORT, g.VIEWPORT), outputs._rgba(face.background))
+    return _place_art(canvas, outputs.face_image(face))
+
+
 def _mono_canvas(face: g.IconFace, bg, fg) -> Image.Image:
-    canvas = Image.new("RGBA", (g.CANVAS, g.CANVAS), bg + (255,))
+    art = Image.new("RGBA", (g.SIZE, g.SIZE), (0, 0, 0, 0))
     mask = g.monochrome_mask(face)
     for y in range(g.SIZE):
         for x in range(g.SIZE):
             if mask[y][x]:
-                canvas.putpixel((g.OFFSET + x, g.OFFSET + y), fg + (255,))
-    return canvas
+                art.putpixel((x, y), fg + (255,))
+    return _place_art(Image.new("RGBA", (g.VIEWPORT, g.VIEWPORT), bg + (255,)), art)
 
 
 def render_icon(layer: Image.Image, kind: str, px: int) -> Image.Image:
@@ -173,16 +179,18 @@ def render_icon(layer: Image.Image, kind: str, px: int) -> Image.Image:
 
 
 def _grid_view(face: g.IconFace, cell: int) -> Image.Image:
-    """확대한 격자 + 칸 줄 + 안전 영역 원."""
-    size = g.SIZE * cell
+    """확대한 격자 + 칸 줄 + 안전 영역 원. 원이 격자보다 크면 그만큼 둘레를 넓혀 원이 다 보이게 한다."""
+    r = g.SAFE_DIAMETER_DP / g.DP_PER_PIXEL / 2 * cell
+    grid = g.SIZE * cell
+    pad = max(0, math.ceil(r - grid / 2)) + 2
+    size = grid + pad * 2
     img = Image.new("RGBA", (size, size), outputs._rgba(face.background))
-    img.alpha_composite(outputs.face_image(face).resize((size, size), Image.Resampling.NEAREST))
+    img.alpha_composite(outputs.face_image(face).resize((grid, grid), Image.Resampling.NEAREST), (pad, pad))
     d = ImageDraw.Draw(img)
     for i in range(g.SIZE + 1):
-        line = (255, 255, 255, 70)
-        d.line([(i * cell, 0), (i * cell, size)], fill=line)
-        d.line([(0, i * cell), (size, i * cell)], fill=line)
-    r = g.SAFE_DIAMETER_DP / g.DP_PER_PIXEL / 2 * cell
+        line = (120, 120, 130, 60)    # 흰 배경에서도 보이는 옅은 회색 칸 줄
+        d.line([(pad + i * cell, pad), (pad + i * cell, pad + grid)], fill=line)
+        d.line([(pad, pad + i * cell), (pad + grid, pad + i * cell)], fill=line)
     c = size / 2
     d.ellipse([c - r, c - r, c + r, c + r], outline=(230, 40, 40, 255), width=2)
     return img
@@ -201,7 +209,7 @@ def build(face: g.IconFace) -> Image.Image:
     panel_w = label_w + sum(sizes_px) + actual_px + gap * 4
     width = margin * 2 + panel_w * 2 + gap * 2
 
-    grid_cell = 12
+    grid_cell = 10
     grid_img = _grid_view(face, grid_cell)
     store = outputs.store_image(face)
     top_h = max(grid_img.height, store.height) + 64

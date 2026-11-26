@@ -33,7 +33,7 @@ fun AppIconLogo(modifier: Modifier = Modifier) {
     Spacer(
         modifier = modifier.drawBehind {
             drawCircle(color = background)
-            // 그림 칸 = 원 지름 × 64/72: 런처가 보여 주는 72dp 안에서 그림 64dp 가 차지하는 비율과 같다.
+            // 그림 칸 = 원 지름 × 56/72: 런처가 보여 주는 72dp 안에서 그림 56dp 가 차지하는 비율과 같다(D-280).
             val box = (size.minDimension * ART_TO_CIRCLE).toInt()
             val placement = DinoSpriteLayout.place(box, box, face.width)
             val left = ((size.width.toInt() - box) / 2) + placement.left
@@ -50,8 +50,8 @@ fun AppIconLogo(modifier: Modifier = Modifier) {
     )
 }
 
-/** 적응형 아이콘: 그림 64dp ÷ 런처에 보이는 72dp. */
-private const val ART_TO_CIRCLE = 64f / 72f
+/** 적응형 아이콘: 그림 56dp(도트 32칸 × 1.75dp) ÷ 런처에 보이는 72dp. */
+private const val ART_TO_CIRCLE = 56f / 72f
 
 @Preview(showBackground = true)
 @Composable

@@ -35,18 +35,21 @@ def _rgb(argb: int) -> str:
 
 
 def _squares(cells) -> str:
-    """격자 칸들 → 2단위 정사각형 이어 붙이기. 108 뷰포트에서 칸 (x, y) 의 왼쪽 위 = (22 + 2x, 22 + 2y), 늘 짝수."""
+    """격자 칸들 → 정사각형 이어 붙이기. 432 뷰포트(1dp = 4단위)에서 칸 (x, y) 의 왼쪽 위 = (104 + 7x, 104 + 7y), 한 변 7단위(1.75dp).
+    좌표가 늘 정수라 칸끼리 틈이나 겹침이 없다."""
+    u = g.PIXEL_UNITS
     parts = []
     for x, y in cells:
-        px = (g.OFFSET + x) * g.DP_PER_PIXEL
-        py = (g.OFFSET + y) * g.DP_PER_PIXEL
-        parts.append(f"M{px},{py}h2v2h-2z")
+        px = g.OFFSET_UNITS + x * u
+        py = g.OFFSET_UNITS + y * u
+        parts.append(f"M{px},{py}h{u}v{u}h-{u}z")
     return "".join(parts)
 
 
 def _vector(paths: list[tuple[str, str, str]]) -> str:
-    """paths = [(설명, 색, pathData)]. 108×108dp, 뷰포트 108×108."""
-    size = g.CANVAS * g.DP_PER_PIXEL
+    """paths = [(설명, 색, pathData)]. 108×108dp, 뷰포트 432×432 (1dp = 4단위)."""
+    size = g.ICON_DP
+    viewport = g.VIEWPORT
     lines = [
         '<?xml version="1.0" encoding="utf-8"?>',
         _HEADER.rstrip("\n"),
@@ -54,8 +57,8 @@ def _vector(paths: list[tuple[str, str, str]]) -> str:
         '    xmlns:tools="http://schemas.android.com/tools"',
         f'    android:width="{size}dp"',
         f'    android:height="{size}dp"',
-        f'    android:viewportWidth="{size}"',
-        f'    android:viewportHeight="{size}">',
+        f'    android:viewportWidth="{viewport}"',
+        f'    android:viewportHeight="{viewport}">',
     ]
     for label, color, data in paths:
         lines += [
