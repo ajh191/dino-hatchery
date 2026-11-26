@@ -434,3 +434,9 @@
 | D-274 | 시작 화면(스플래시) | `androidx.core:core-splashscreen` 1.2.0, `Theme.DinoHatchery.Starting`(MainActivity 테마): 배경 `@color/ic_launcher_background`, 아이콘 `@drawable/ic_launcher_foreground`(108 뷰포트라 288dp 로 보이면 그림이 약 176dp → 시스템 원 마스크 192dp 안). 첫 화면이 그려지면 바로 `Theme.DinoHatchery` 로 넘어가고 데이터 로딩 동안 붙잡아 두지 않는다(시작이 늦어 보이지 않게). 안드로이드 12 미만도 같은 모습. | `res/values/themes.xml`, `AndroidManifest.xml`, `MainActivity.kt` |
 | D-275 | 시작 화면 로고 | 0.0 시작 화면 위쪽 로고를 전설 알 그림 대신 아이콘 얼굴로 바꿨다: `AppIconLogo` = 아이콘 배경색 원(지름 200dp) + `app_icon_face.png`(32×32, icongen 이 만듦)를 원 지름 × 64/72 칸 안에서 가장 큰 정수 배율·FilterQuality.None 으로(DinoImage 와 같은 `DinoSpriteLayout.place`). Pixel 6a 에서 14배(448px). 앱 이름 글자가 바로 아래 있어 장식용 그림(접근성 설명 없음). | `core/designsystem/component/AppIconLogo.kt`, `feature/start/StartScreen.kt` |
 | D-276 | 리소스 정리 | 템플릿 기본 아이콘 `mipmap-*/ic_launcher*.webp` 10개와 초록 격자 배경 `drawable/ic_launcher_background.xml` 을 지웠다. 배경은 색 리소스 `values/ic_launcher_background.xml` 로 바꿨다(벡터 배경보다 단순, 스플래시와 같은 색). minSdk 26 이라 `mipmap-anydpi-v26` 적응형 아이콘만 있으면 된다. | `res/mipmap-anydpi-v26/`, `res/values/ic_launcher_background.xml` |
+
+## 26단계 — 아이콘 공룡을 티라노사우루스로 (사용자 요청, 2026-11-26)
+
+| # | 영역 | 결정 | 위치 |
+|---|---|---|---|
+| D-277 | 아이콘 그림 | 사용자 요청으로 명세 15-1 의 벨로키랍토르 대신 티라노사우루스 얼굴로 바꿨다(D-269 의 그림·D-270 의 색을 대신함, 구도·알껍데기·배경·도구는 그대로). 색은 11-3 티라노사우루스 그대로: 비늘 #5E7B4A / 배 #EFE6C8 / 등 띠 #3E5530, 외곽선 #344429·그림자 #4B623B 는 계산 색. 티라노답게 크고 네모난 머리와 깊고 뭉툭한 주둥이, 머리 위 깃털 대신 등 띠 색 줄무늬 3줄(11-3: 몸 전체를 깃털로 덮지 않는다), 그리고 두 손가락 짧은 팔 하나가 턱 밑 크림색 목 앞에서 알 가장자리를 잡게 했다(가장 알아보기 쉬운 특징). 이빨·발톱은 그대로 없음. 색 7개(+공통 색), 칠한 칸 662개, 모두 안전 영역 안. | `design/icon/icon_face.txt` |

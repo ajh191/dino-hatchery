@@ -37,6 +37,9 @@ def test_darken_matches_app_rounding():
     # DinoPalette.darken(0xFFB5763E, 0.45) == 0xFF644122, 0.20 → 0xFF915E32 (앱 VelociraptorSprite 와 같은 값)
     assert g.darken(0xFFB5763E, 0.45) == 0xFF644122
     assert g.darken(0xFFB5763E, 0.20) == 0xFF915E32
+    # 티라노사우루스 (TyrannosaurusSprite, 지금 아이콘): 외곽선 #344429, 그림자 #4B623B
+    assert g.darken(0xFF5E7B4A, 0.45) == 0xFF344429
+    assert g.darken(0xFF5E7B4A, 0.20) == 0xFF4B623B
 
 
 def test_safe_zone_corners():

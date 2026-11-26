@@ -106,8 +106,8 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 
 ## 앱 아이콘 (명세 15절)
 
-그림 파일을 직접 넣지 않는다. 원본은 32×32 도트 격자 `design/icon/icon_face.txt`(벨로키랍토르가 깨진 알껍데기 위로 얼굴을 내민 모습)이고,
-`python tools/icongen/build.py` 가 아래 파일을 모두 만든다(D-269~D-276). 결과 파일을 고치지 말고 격자를 고쳐 다시 만든다.
+그림 파일을 직접 넣지 않는다. 원본은 32×32 도트 격자 `design/icon/icon_face.txt`(티라노사우루스가 깨진 알껍데기 위로 얼굴을 내밀고 짧은 팔로 알을 잡은 모습)이고,
+`python tools/icongen/build.py` 가 아래 파일을 모두 만든다(D-269~D-277). 결과 파일을 고치지 말고 격자를 고쳐 다시 만든다.
 실행 방법·검사 항목은 `tools/icongen/README.md`.
 
 | 파일 | 규격 | 쓰는 곳 |

@@ -214,7 +214,7 @@ def check(face: IconFace) -> list[str]:
 def monochrome_mask(face: IconFace) -> list[list[bool]]:
     """흑백 테마 아이콘 모양: 칠한 칸 전부, 단 눈 흰자(W)와 안쪽 외곽선은 구멍.
 
-    안쪽 외곽선 = 상하좌우가 모두 칠한 칸인 'O' (눈 테두리·입·콧구멍·알 금·깃털 사이 선).
+    안쪽 외곽선 = 상하좌우가 모두 칠한 칸인 'O' (눈 테두리·입·콧구멍·알 금·손가락 사이 선).
     바깥 테두리 'O' 는 그대로 칠해서 실루엣 모양은 컬러 아이콘과 같다.
     """
     mask = [[False] * SIZE for _ in range(SIZE)]
