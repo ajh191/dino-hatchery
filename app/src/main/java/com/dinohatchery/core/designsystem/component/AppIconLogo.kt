@@ -21,7 +21,7 @@ import com.dinohatchery.core.designsystem.dino.DinoSpriteLayout
  * 앱 아이콘과 같은 도트 얼굴 로고 (명세 15절). 시작 화면(0.0) 위쪽 로고 자리에 쓴다(D-275).
  * - 그림: res/drawable-nodpi/app_icon_face.png (32×32). tools/icongen 이 design/icon/icon_face.txt 로 만든 결과물이라
  *   직접 고치지 않고 격자를 고쳐 다시 만든다.
- * - 배경: 아이콘과 같은 하늘색 원(@color/ic_launcher_background).
+ * - 배경: 아이콘과 같은 배경색 원(@color/ic_launcher_background, 지금은 흰색 — D-279).
  * - [com.dinohatchery.core.designsystem.dino.DinoImage] 와 같이 흐림 없는 최근접 확대(FilterQuality.None) +
  *   들어가는 가장 큰 정수 배율 + 정수 px 가운데 정렬. 소수 배율은 픽셀 크기가 들쭉날쭉해지므로 쓰지 않는다.
  * - 바로 아래에 앱 이름 글자가 있어 장식용 그림으로 둔다(접근성 설명 없음).

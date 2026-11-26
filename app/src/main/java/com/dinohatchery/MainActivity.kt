@@ -15,7 +15,7 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // 앱 아이콘과 같은 얼굴·하늘색 배경의 시작 화면(Theme.DinoHatchery.Starting, 명세 15-3).
+        // 앱 아이콘과 같은 얼굴·배경색의 시작 화면(Theme.DinoHatchery.Starting, 명세 15-3).
         // 결정(D-274): 첫 화면이 그려지면 바로 넘어간다(데이터 로딩 동안 붙잡아 두지 않음 — 시작이 늦어 보이지 않게).
         installSplashScreen()
         super.onCreate(savedInstanceState)

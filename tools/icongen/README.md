@@ -51,7 +51,7 @@ PY tools/icongen/build.py --check   # 만들지 않고 검사만 + 결과 파일
 |---|---|
 | `app/src/main/res/drawable/ic_launcher_foreground.xml` | 적응형 아이콘 앞 레이어. 벡터(뷰포트 108×108), 색마다 path 1개, 픽셀 1칸 = 2단위 정사각형(좌표는 늘 짝수) |
 | `app/src/main/res/drawable/ic_launcher_monochrome.xml` | 안드로이드 13+ 테마 아이콘. 얼굴+알 실루엣 한 색, 눈 흰자·안쪽 선(눈 테두리·입·콧구멍·알 금·손가락 사이)은 구멍 |
-| `app/src/main/res/values/ic_launcher_background.xml` | 배경색 `ic_launcher_background` (#A8E0F0). 앱 시작 화면(스플래시) 배경도 이 색 |
+| `app/src/main/res/values/ic_launcher_background.xml` | 배경색 `ic_launcher_background` (#FFFFFF 흰색). 앱 시작 화면(스플래시) 배경·시작 화면 로고 원도 이 색 |
 | `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml` | `<adaptive-icon>`: background · foreground · monochrome |
 | `app/src/main/res/drawable-nodpi/app_icon_face.png` | 32×32 얼굴 그림. 시작 화면(0.0) 로고(`AppIconLogo`)가 정수 배율로 크게 그려요 |
 | `docs/store/icon_512.png` | Play 스토어 512×512 (32비트 PNG). 그림 12배(384×384) + 사방 여백 64px, 배경색 꽉 채움, 모서리·그림자 없음 |
@@ -79,7 +79,7 @@ PY tools/icongen/build.py --check   # 만들지 않고 검사만 + 결과 파일
 
 ```
 [background]
-#A8E0F0                      ← 배경색
+#FFFFFF                      ← 배경색
 
 [palette]
 O #644122  외곽선 …          ← 문자 색 이름

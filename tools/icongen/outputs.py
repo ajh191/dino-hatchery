@@ -92,7 +92,7 @@ def background_xml(face: g.IconFace) -> str:
         '<?xml version="1.0" encoding="utf-8"?>\n'
         + _HEADER
         + "<resources>\n"
-        + "    <!-- 앱 아이콘·시작 화면(스플래시) 배경: 밝은 하늘색 단색 (명세 15-1) -->\n"
+        + "    <!-- 앱 아이콘·시작 화면(스플래시) ·시작 화면 로고 원 배경: 단색 (icon_face.txt 의 [background]) -->\n"
         + f'    <color name="ic_launcher_background">{_rgb(face.background)}</color>\n'
         + "</resources>\n"
     )

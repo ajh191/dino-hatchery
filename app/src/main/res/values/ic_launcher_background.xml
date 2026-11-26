@@ -2,6 +2,6 @@
 <!-- 자동 생성 파일: tools/icongen/build.py 가 design/icon/icon_face.txt 로 만들었어요.
      직접 고치지 말고 격자를 고친 뒤 build.py 를 다시 실행해요 (명세 15-4). -->
 <resources>
-    <!-- 앱 아이콘·시작 화면(스플래시) 배경: 밝은 하늘색 단색 (명세 15-1) -->
-    <color name="ic_launcher_background">#A8E0F0</color>
+    <!-- 앱 아이콘·시작 화면(스플래시) ·시작 화면 로고 원 배경: 단색 (icon_face.txt 의 [background]) -->
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>
