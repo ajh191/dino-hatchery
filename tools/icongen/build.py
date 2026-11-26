@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import argparse
 import io
+import os
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -45,6 +47,22 @@ def same_content(path: Path, data: bytes) -> bool:
         return a.size == b.size and a.mode == b.mode and a.tobytes() == b.tobytes()
     except OSError:
         return False
+
+
+def write_file(path: Path, data: bytes, attempts: int = 10) -> None:
+    """임시 파일에 쓴 뒤 바꿔 넣는다. Windows 에서 미리보기 PNG 를 그림 보기 프로그램이 잠깐 잡고 있으면
+    쓰기가 실패하므로(OSError) 잠깐 기다렸다가 다시 해 본다."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(data)
+    for i in range(attempts):
+        try:
+            os.replace(tmp, path)
+            return
+        except OSError:
+            if i == attempts - 1:
+                tmp.unlink(missing_ok=True)
+                raise
+            time.sleep(0.3)
 
 
 def leftovers(repo: Path) -> list[str]:
@@ -93,7 +111,7 @@ def main(argv: list[str] | None = None, repo: Path = g.REPO) -> int:
         if same_content(path, data):
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        write_file(path, data)
         written += 1
         print(f"  씀: {rel}")
     print(f"만들기: {len(files)}개 중 {written}개 새로 씀 (나머지는 내용이 같아 그대로)")
