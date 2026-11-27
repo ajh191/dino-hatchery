@@ -131,7 +131,7 @@ SPECIES = [
 LEGENDARY = {"brachiosaurus", "tyrannosaurus", "spinosaurus", "giganotosaurus", "argentinosaurus"}
 
 _BGM = [
-    ("bgm_main", "시작 화면·부화장·도감·상점·탐험 공용", BGM_RANGE),
+    ("bgm_main", "부화장·도감·상점·탐험 공용(시작 화면은 음악 없음)", BGM_RANGE),
     ("bgm_runner", "공룡 러닝", BGM_RANGE),
     ("bgm_meteor", "운석 부수기", (25.0, 40.0)),
     ("bgm_quiz", "오늘의 퀴즈", BGM_RANGE),

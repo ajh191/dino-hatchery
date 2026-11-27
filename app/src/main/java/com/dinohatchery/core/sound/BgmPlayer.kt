@@ -100,8 +100,9 @@ class BgmPlayer @Inject constructor(
     }
 
     /** 지금 장면의 곡. 같은 곡이면 그대로 이어 튼다. */
-    fun setTrack(key: SoundKey) = onMain {
-        if (key.kind != SoundKind.BGM || track == key) return@onMain
+    /** 틀 곡을 정한다. null 이면 배경 음악 없음 → 틀던 곡을 살짝 줄이며 멈추고 푼다. */
+    fun setTrack(key: SoundKey?) = onMain {
+        if ((key != null && key.kind != SoundKind.BGM) || track == key) return@onMain
         track = key
         update()
     }
@@ -130,6 +131,12 @@ class BgmPlayer @Inject constructor(
     private fun update() {
         val s = settings
         val wanted = track
+        if (wanted == null) {
+            // 배경 음악이 없는 장면(시작 화면): 틀던 곡은 크로스페이드 시간 동안 줄이며 끝낸다.
+            fadeOutCurrent()
+            abandonFocus()
+            return
+        }
         val audible = s != null && s.bgmEnabled && s.bgmVolume > 0f && inForeground && wanted != null && wanted !in missing
         if (!audible) {
             pauseAll()
@@ -142,7 +149,7 @@ class BgmPlayer @Inject constructor(
         }
         val c = current
         if (c == null || c.key != wanted) {
-            crossfadeTo(wanted!!)
+            crossfadeTo(wanted)
             return
         }
         if (!c.player.isPlaying) {
@@ -153,7 +160,8 @@ class BgmPlayer @Inject constructor(
         applyVolumes()
     }
 
-    private fun crossfadeTo(key: SoundKey) {
+    /** 지금 곡을 [GameConfig.Sound.CROSSFADE_MILLIS] 동안 줄이며 끝낸다(멈춰 있던 곡은 바로 푼다). */
+    private fun fadeOutCurrent() {
         current?.let { old ->
             current = null
             if (old.player.isPlaying) {
@@ -163,6 +171,10 @@ class BgmPlayer @Inject constructor(
                 release(old)
             }
         }
+    }
+
+    private fun crossfadeTo(key: SoundKey) {
+        fadeOutCurrent()
         val player = create(key) ?: return
         if (BuildConfig.DEBUG) Log.d(TAG, "♪ ${key.baseName} (크로스페이드 ${GameConfig.Sound.CROSSFADE_MILLIS}ms)")
         val voice = Voice(key, player)

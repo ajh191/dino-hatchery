@@ -89,7 +89,7 @@ class SoundKeyResourceTest {
     @Test
     fun `장면마다 공통 묶음과 그 장면 묶음만 미리 불러온다`() {
         SoundScene.entries.forEach { scene ->
-            assertEquals(SoundKind.BGM, scene.bgm.kind)
+            scene.bgm?.let { assertEquals(SoundKind.BGM, it.kind) }
             scene.preloadKeys.forEach { key ->
                 assertTrue("${scene.name}: ${key.name}", key.bundle == SoundBundle.COMMON || key.bundle in scene.bundles)
             }
@@ -99,5 +99,13 @@ class SoundKeyResourceTest {
         assertTrue(SoundKey.EGG_TAP in SoundScene.MAIN.preloadKeys)
         assertTrue(SoundKey.EGG_TAP !in SoundScene.METEOR.preloadKeys)
         assertTrue(SoundKey.UI_TAP in SoundScene.METEOR.preloadKeys)
+    }
+
+    @Test
+    fun `시작 화면만 배경 음악이 없고 다른 장면은 모두 곡이 있다`() {
+        assertEquals(null, SoundScene.START.bgm)
+        assertEquals(listOf(SoundScene.START), SoundScene.entries.filter { it.bgm == null })
+        // 시작 화면에서 부화장으로 들어갈 때 효과음을 다시 읽지 않는다.
+        assertEquals(SoundScene.MAIN.preloadKeys, SoundScene.START.preloadKeys)
     }
 }

@@ -84,7 +84,9 @@ fun DinoAppContent(
     val uiSound = LocalUiSound.current
     // 첫 프레임(백스택 준비 전)에도 바가 깜빡이지 않도록 null 이면 첫 화면이 탭 화면인지로 정한다.
     val showAppBars = if (currentDestination == null) startDestination == AppStart.MAIN else currentTab != null
-    val scene = currentDestination?.soundScene() ?: SoundScene.MAIN
+    // 첫 프레임(백스택 준비 전)에는 첫 화면으로 정한다 → 시작 화면이면 메인 곡이 잠깐 나왔다 끊기지 않는다.
+    val scene = currentDestination?.soundScene()
+        ?: if (startDestination == AppStart.START) SoundScene.START else SoundScene.MAIN
     val currentOnSceneChanged by rememberUpdatedState(onSceneChanged)
     LaunchedEffect(scene) { currentOnSceneChanged(scene) }
     // FN-SYS-003 로그아웃: 계정이 지워지면(시작 화면 미완료) 어느 화면에 있든 시작 화면으로 간다.
@@ -166,8 +168,12 @@ private fun DinoBottomBar(
     }
 }
 
-/** 명세 14-2: 러닝·운석·퀴즈는 전용 곡, 나머지 화면은 메인 곡(같은 곡끼리는 끊지 않고 이어서). */
+/**
+ * 명세 14-2: 러닝·운석·퀴즈는 전용 곡, 나머지 화면은 메인 곡(같은 곡끼리는 끊지 않고 이어서).
+ * 결정(D-283): 시작 화면(로그인)은 배경 음악 없음.
+ */
 private fun NavDestination.soundScene(): SoundScene = when {
+    hasRoute(StartRoute::class) -> SoundScene.START
     hasRoute(RunnerRoute::class) -> SoundScene.RUNNER
     hasRoute(MeteorRoute::class) -> SoundScene.METEOR
     hasRoute(QuizRoute::class) -> SoundScene.QUIZ

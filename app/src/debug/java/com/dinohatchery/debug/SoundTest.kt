@@ -248,7 +248,7 @@ private fun SoundTestContent(
             item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS)) {
                     SoundScene.entries.forEach { s ->
-                        val label = "${s.name} · ${s.bgm.baseName}"
+                        val label = "${s.name} · ${s.bgm?.baseName ?: "-"}"
                         if (s == scene) {
                             Button(onClick = { onScene(s) }) { Text(label) }
                         } else {

@@ -6,9 +6,17 @@ package com.dinohatchery.core.sound
  *
  * 결정(D-255): 부화장 묶음은 부화장 탭뿐 아니라 메인 곡을 쓰는 화면 전체(도감·상점·로비·설정…)와 퀴즈에서도 들고 있는다.
  * 탭을 오갈 때마다 풀고 다시 읽지 않게 하려는 것이고, 러닝·운석에 들어갈 때만 풀어 그 게임 묶음을 읽는다.
+ *
+ * @param bgm 이 장면의 배경 음악. null 이면 배경 음악 없음(틀던 곡은 살짝 줄이며 멈춘다).
  */
-enum class SoundScene(val bgm: SoundKey, val bundles: Set<SoundBundle>) {
-    /** 시작 화면·부화장·도감·상점·탐험·로비·미션·설정. */
+enum class SoundScene(val bgm: SoundKey?, val bundles: Set<SoundBundle>) {
+    /**
+     * 0.0 시작 화면(로그인 화면). 결정(D-283): 사용자 요청으로 배경 음악 없음.
+     * 효과음은 다음에 들어갈 부화장과 같은 묶음을 미리 읽어 둔다(들어갈 때 다시 읽지 않게).
+     */
+    START(null, setOf(SoundBundle.HATCHERY)),
+
+    /** 부화장·도감·상점·탐험·로비·미션·설정. */
     MAIN(SoundKey.BGM_MAIN, setOf(SoundBundle.HATCHERY)),
 
     /** 오늘의 퀴즈. */
