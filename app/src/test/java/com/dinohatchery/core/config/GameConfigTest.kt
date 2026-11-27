@@ -76,7 +76,6 @@ class GameConfigTest {
             assertEquals(5, GOLD_PER_COIN)
             assertEquals(500, HATCH_HAMMER_BONUS_DISTANCE_METERS)
             assertEquals(Reward.Item(ItemType.HATCH_HAMMER, 1), HATCH_HAMMER_BONUS)
-            assertEquals(600L, SLIDE_DURATION_MILLIS)
             assertEquals(20_000L, EASY_PHASE_MILLIS)
             assertEquals(1, MAX_COLLISIONS)
         }

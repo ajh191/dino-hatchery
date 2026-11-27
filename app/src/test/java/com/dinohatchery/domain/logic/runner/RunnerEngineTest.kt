@@ -102,18 +102,16 @@ class RunnerEngineTest {
     }
 
     @Test
-    fun `슬라이딩 버튼을 짧게 눌러도 0점6초 동안 몸을 낮춘다`() {
+    fun `슬라이딩 버튼을 짧게 눌렀다 떼면 바로 일어난다`() {
         val e = engine()
         e.pressSlide()
         e.step(dt)
-        e.releaseSlide()
         assertTrue(e.player.isSliding)
         assertEquals(RunnerPose.SLIDE, e.player.pose)
 
-        e.run(0.55)
-        assertTrue(e.player.isSliding)
-        e.run(0.1)
-        assertFalse(e.player.isSliding)
+        e.releaseSlide()
+        e.step(dt)
+        assertFalse("떼자마자 일어나요(최소 시간 없음)", e.player.isSliding)
         assertTrue(e.player.pose == RunnerPose.RUN_A || e.player.pose == RunnerPose.RUN_B)
         assertEquals("슬라이딩 소리는 시작할 때 한 번", listOf(RunnerEvent.SLIDE), e.drainEvents())
     }
@@ -131,41 +129,59 @@ class RunnerEngineTest {
         val e = engine()
         e.pressSlide()
 
-        e.run(2.0) // 최소 시간(0.6초)보다 훨씬 오래
+        e.run(2.0)
         assertTrue(e.player.isSliding)
 
         e.releaseSlide()
         e.step(dt)
-        assertFalse("0.6초가 지났으면 떼자마자 일어나요", e.player.isSliding)
+        assertFalse("떼자마자 일어나요", e.player.isSliding)
     }
 
     @Test
-    fun `0점6초 전에 떼면 0점6초까지 채우고 일어난다`() {
+    fun `슬라이딩 중에는 점프할 수 없고 일어난 뒤에 저절로 뛰지도 않는다`() {
         val e = engine()
         e.pressSlide()
         e.run(0.2)
-        e.releaseSlide()
-
-        e.run(0.35) // 누른 지 0.55초
-        assertTrue(e.player.isSliding)
-        e.run(0.1) // 누른 지 0.65초
-        assertFalse(e.player.isSliding)
-    }
-
-    @Test
-    fun `슬라이딩 중에 점프하면 일어나서 뛰고 계속 누르고 있으면 착지한 뒤 다시 숙인다`() {
-        val e = engine()
-        e.pressSlide()
-        e.run(0.2)
+        e.drainEvents()
         e.jump()
         e.step(dt)
 
-        assertFalse("공중에서는 숙이지 않아요", e.player.isSliding)
-        assertTrue(e.player.y > 0)
-
-        e.run(1.0) // 착지(약 0.7초)
+        assertTrue(e.player.isSliding)
         assertTrue(e.player.isOnGround)
-        assertTrue("버튼을 아직 누르고 있으니 다시 숙여요", e.player.isSliding)
+        assertEquals(0.0, e.player.y, 0.0)
+
+        e.releaseSlide()
+        e.run(0.3)
+        assertTrue("슬라이딩 중 누른 점프는 버려져요", e.player.isOnGround)
+        assertTrue(RunnerEvent.JUMP !in e.drainEvents())
+
+        // 일어난 뒤에는 다시 뛸 수 있다.
+        e.jump()
+        e.step(dt)
+        assertFalse(e.player.isOnGround)
+    }
+
+    @Test
+    fun `슬라이딩 버튼과 점프 버튼을 같이 누르면 숙이는 쪽이 이긴다`() {
+        val e = engine()
+        e.jump()
+        e.pressSlide()
+        e.run(0.3)
+        assertTrue(e.player.isSliding)
+        assertTrue(e.player.isOnGround)
+    }
+
+    @Test
+    fun `공중에서 슬라이딩을 눌렀다 착지 전에 떼면 착지해도 숙이지 않는다`() {
+        val e = engine()
+        e.jump()
+        e.run(0.15)
+        e.pressSlide()
+        e.step(dt)
+        e.releaseSlide()
+        e.run(0.6)
+        assertTrue(e.player.isOnGround)
+        assertFalse(e.player.isSliding)
     }
 
     @Test
@@ -173,8 +189,7 @@ class RunnerEngineTest {
         val e = engine()
         e.jump()
         e.run(0.15)
-        e.pressSlide()
-        e.releaseSlide() // 짧게 눌러도 착지 후 0.6초 숙인다
+        e.pressSlide() // 착지할 때까지 누르고 있다
         var fallSeconds = 0.0
         while (!e.player.isOnGround) {
             e.step(dt)

@@ -157,9 +157,6 @@ object GameConfig {
         const val HATCH_HAMMER_BONUS_DISTANCE_METERS = 500
         val HATCH_HAMMER_BONUS: Reward.Item = Reward.Item(ItemType.HATCH_HAMMER, 1)
 
-        /** 슬라이딩 최소 시간: 짧게 눌러도 이만큼 숙인다. 버튼을 누르고 있으면 뗄 때까지 계속 숙인다(D-100). */
-        const val SLIDE_DURATION_MILLIS = 600L
-
         /** 아동 배려: 시작 후 이 시간 동안은 장애물 간격을 넉넉하게. */
         const val EASY_PHASE_MILLIS = 20_000L
 

@@ -28,10 +28,9 @@ import kotlin.random.Random
  * 끝나면 [isOver] 가 true 가 된다.
  *
  * - 점프(중력 적용). 착지 직전 [Physics.JUMP_BUFFER_SECONDS] 안에 누른 점프는 착지하자마자 뛴다.
- * - 슬라이딩: 누르고 있는 동안 계속 숙이고, 떼면 일어난다. 결정: 짧게 눌러도 0.6초
- *   ([Runner.SLIDE_DURATION_MILLIS])는 숙인다 → 아이가 톡 눌러도 익룡 밑을 지나갈 수 있다.
- *   공중에서 누르면 빠르게 내려와 착지하자마자 숙인다.
- * - 슬라이딩 중 점프 = 일어나서 점프. 슬라이딩 버튼을 계속 누르고 있으면 착지한 뒤 다시 숙인다.
+ * - 슬라이딩: 누르고 있는 동안 계속 숙이고, 떼면 바로 일어난다(시간 제한·최소 시간 없음, FN-GAME-001).
+ *   공중에서 누르면 빠르게 내려와, 착지할 때도 누르고 있으면 착지하자마자 숙인다.
+ * - 슬라이딩 중에는 점프할 수 없다(누른 점프는 버린다 — 일어난 뒤 저절로 뛰지 않게). 결정(D-282).
  * - 익룡은 공룡이 뛰면 따라 오르내린다 → 점프로는 못 피하고 슬라이딩으로만 피한다(결정 D-220).
  * - 속도는 시간이 지날수록 빨라진다([Speed]).
  * - 공룡 모양은 [character](도트 프레임의 불투명 픽셀 영역): 땅에서는 RUN_A ↔ RUN_B, 공중은 JUMP, 숙이면 SLIDE 프레임으로
@@ -146,16 +145,17 @@ class RunnerEngine(
         jumpHeld = false
     }
 
-    /** 슬라이딩 버튼을 눌렀다. [releaseSlide] 할 때까지(최소 0.6초) 숙인다. */
+    /** 슬라이딩 버튼을 눌렀다. [releaseSlide] 할 때까지 숙인다. */
     fun pressSlide() {
         if (isOver) return
         slideRequested = true
         _player.slideHeld = true
     }
 
-    /** 슬라이딩 버튼에서 손을 뗐다. 0.6초가 안 됐으면 채운 뒤 일어난다. */
+    /** 슬라이딩 버튼에서 손을 뗐다 → 바로 일어난다. 공중에서 떼면 착지한 뒤에도 숙이지 않는다. */
     fun releaseSlide() {
         _player.slideHeld = false
+        _player.slideQueued = false
     }
 
     /** 능력 버튼. 쿨타임 중이면 다음 스텝에서 능력 엔진이 무시한다. 점프·슬라이딩과 따로 받는다. */
@@ -246,13 +246,14 @@ class RunnerEngine(
 
     private fun jumpVelocity(): Double = Physics.JUMP_VELOCITY * sqrt(abilityEngine.jumpHeightScale())
 
-    private fun slideSeconds(): Double = SLIDE_SECONDS
-
     private fun updatePlayer(dt: Double) {
         val p = _player
         if (jumpRequested) {
             jumpRequested = false
-            if (!p.isOnGround && abilityEngine.canDoubleJump()) {
+            if (p.isSliding) {
+                // 슬라이딩 중에는 점프할 수 없다. 버퍼에도 남기지 않는다.
+                p.jumpBuffer = 0.0
+            } else if (!p.isOnGround && abilityEngine.canDoubleJump()) {
                 // 공중 점프(DOUBLE_JUMP): 빠른 낙하 중이었어도 다시 뛴다.
                 abilityEngine.onAirJump()
                 p.vy = jumpVelocity()
@@ -267,16 +268,16 @@ class RunnerEngine(
             slideRequested = false
             p.jumpBuffer = 0.0
             if (p.isOnGround) {
-                if (p.slideLeft <= 0.0) events += RunnerEvent.SLIDE
-                p.slideLeft = slideSeconds()
+                events += RunnerEvent.SLIDE
             } else {
                 p.vy = min(p.vy, -Physics.FAST_FALL_VELOCITY)
                 p.slideQueued = true
             }
         }
+        // 착지 직전에 누른 점프도 슬라이딩 버튼을 누른 채 내려오면 쓰지 않는다(숙이는 쪽이 이긴다).
+        if (p.jumpBuffer > 0.0 && p.isSliding) p.jumpBuffer = 0.0
         if (p.jumpBuffer > 0.0 && p.isOnGround) {
             p.jumpBuffer = 0.0
-            p.slideLeft = 0.0
             p.slideQueued = false
             p.vy = jumpVelocity()
             events += RunnerEvent.JUMP
@@ -298,14 +299,10 @@ class RunnerEngine(
                 p.vy = 0.0
                 abilityEngine.onLanded()
                 events += RunnerEvent.LAND
-                if (p.slideQueued) {
-                    p.slideQueued = false
-                    p.slideLeft = slideSeconds()
-                    events += RunnerEvent.SLIDE
-                }
+                // 슬라이딩 버튼을 누른 채 내려왔으면 착지하자마자 숙인다(2단 점프 뒤에도).
+                p.slideQueued = false
+                if (p.slideHeld) events += RunnerEvent.SLIDE
             }
-        } else if (p.slideLeft > 0.0) {
-            p.slideLeft = max(0.0, p.slideLeft - dt)
         }
     }
 
@@ -609,8 +606,6 @@ class RunnerEngine(
         override var y = 0.0
         override var prevY = 0.0
         var vy = 0.0
-        /** 짧게 눌렀을 때 채워야 하는 남은 최소 슬라이딩 시간. */
-        var slideLeft = 0.0
         var slideQueued = false
 
         /** 슬라이딩 버튼을 누르고 있다. 땅에 있는 동안 계속 숙인다. */
@@ -622,7 +617,7 @@ class RunnerEngine(
 
         override val isOnGround: Boolean get() = y <= 0.0 && vy <= 0.0
         // 공중에서는 숙이지 않는다(점프 중에 버튼을 누르고 있어도 착지한 뒤에 숙인다).
-        override val isSliding: Boolean get() = isOnGround && (slideLeft > 0.0 || slideHeld)
+        override val isSliding: Boolean get() = isOnGround && slideHeld
         override val pose: RunnerPose
             get() = when {
                 isSliding -> RunnerPose.SLIDE
@@ -636,7 +631,6 @@ class RunnerEngine(
     }
 
     private companion object {
-        const val SLIDE_SECONDS = Runner.SLIDE_DURATION_MILLIS / 1_000.0
         const val MIN_ROW_COINS = 2
         const val RUN_FRAME_COUNT = 2.0
 
