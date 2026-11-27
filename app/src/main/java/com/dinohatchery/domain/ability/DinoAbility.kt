@@ -24,7 +24,8 @@ enum class RunnerAbilityType(val activation: AbilityActivation) {
     REACH(AbilityActivation.PASSIVE),
     IGNORE_OBSTACLE(AbilityActivation.PASSIVE),
     STOMP(AbilityActivation.PASSIVE),
-    SLIDE_PLUS(AbilityActivation.PASSIVE),
+    SAND_SHIELD(AbilityActivation.PASSIVE),
+    SLIDE_COIN(AbilityActivation.PASSIVE),
     DISTANCE_BONUS(AbilityActivation.PASSIVE),
     BONUS_ITEM(AbilityActivation.PASSIVE),
     WARNING(AbilityActivation.PASSIVE),
@@ -98,12 +99,12 @@ data class RunnerAbility(
             else -> 0
         }
 
-    /** REACH·DISTANCE_BONUS·SLIDE_PLUS 의 배율. */
+    /** REACH·DISTANCE_BONUS 의 배율, SLIDE_COIN 은 슬라이딩 중 코인 줍는 범위 배율. */
     val multiplier: Double
         get() = params.multiplier ?: when (type) {
             RunnerAbilityType.REACH -> Cfg.REACH_MULTIPLIER
             RunnerAbilityType.DISTANCE_BONUS -> Cfg.DISTANCE_BONUS_MULTIPLIER
-            RunnerAbilityType.SLIDE_PLUS -> Cfg.SLIDE_PLUS_DURATION_MULTIPLIER
+            RunnerAbilityType.SLIDE_COIN -> Cfg.SLIDE_COIN_PICKUP_MULTIPLIER
             else -> 1.0
         }
 
@@ -135,8 +136,12 @@ data class RunnerAbility(
     /** SLOW_TIME: 늦춘 게임 속도(%). */
     val speedPercent: Int get() = params.speedPercent ?: Cfg.SLOW_TIME_SPEED_PERCENT
 
-    /** CHARGE: 돌진 중 코인 배율. */
-    val coinMultiplier: Double get() = params.coinMultiplier ?: Cfg.CHARGE_COIN_MULTIPLIER
+    /** CHARGE: 돌진 중 코인 배율. SLIDE_COIN: 슬라이딩 중 코인 배율. */
+    val coinMultiplier: Double
+        get() = params.coinMultiplier ?: when (type) {
+            RunnerAbilityType.SLIDE_COIN -> Cfg.SLIDE_COIN_COIN_MULTIPLIER
+            else -> Cfg.CHARGE_COIN_MULTIPLIER
+        }
 
     /** CLEAR_SCREEN: 날려 보낼 장애물. */
     val target: ClearTarget get() = params.target ?: ClearTarget.ALL

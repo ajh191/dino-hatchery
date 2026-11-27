@@ -93,9 +93,9 @@ private fun DexAbilityCardPreview() {
         DexAbilityCard(
             AbilitySummaryUi(
                 name = "물보라 질주",
-                description = "부수며 달리는 동안 코인이 2배! 미끄러질 때도 안 부딪혀요!",
+                description = "부수며 달리는 동안 코인이 2배! 미끄러질 때도 코인이 2배!",
                 trait = "물가에 살며 물고기를 잡아먹었을 것으로 추정돼요.",
-                runnerTypes = listOf(RunnerAbilityType.CHARGE, RunnerAbilityType.SLIDE_PLUS),
+                runnerTypes = listOf(RunnerAbilityType.CHARGE, RunnerAbilityType.SLIDE_COIN),
                 bonusItem = null,
                 meteorBonus = MeteorBonus(MeteorBonusType.BITE, legendary = true),
             ),

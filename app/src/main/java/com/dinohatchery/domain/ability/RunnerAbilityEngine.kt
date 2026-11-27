@@ -8,15 +8,13 @@ import kotlin.random.Random
 
 /** 충돌 순간의 공룡 상태. 위치 계산(위에서 밟았는지 등)은 러닝 엔진이 해서 넘긴다. */
 data class CollisionContact(
-    /** 지금 숙이고 있다(SLIDE_PLUS: 슬라이딩 중 무적). */
-    val isSliding: Boolean = false,
     /** 떨어지면서 장애물 위에 내려앉았다(STOMP). */
     val fromAbove: Boolean = false,
 )
 
 /** [RunnerAbilityEngine.onCollision] 의 답. 러닝 엔진은 능력 종류를 모른 채 이 답대로만 처리한다. */
 sealed interface CollisionOutcome {
-    /** 그냥 통과한다(땅굴, 부활 직후 무적, 슬라이딩 무적). 그 장애물과는 다시 부딪히지 않는다. */
+    /** 그냥 통과한다(땅굴, 부활 직후 무적). 그 장애물과는 다시 부딪히지 않는다. */
     data object Ignore : CollisionOutcome
 
     /** 장애물이 부서져 날아가고 코인을 받는다. [bounce] 면 공룡이 튕겨 오른다(STOMP). */
@@ -71,6 +69,9 @@ sealed interface AbilityEvent {
     data object ShieldBroken : AbilityEvent
     data object Revived : AbilityEvent
     data class BonusItemCollected(val kind: BonusItemKind) : AbilityEvent
+
+    /** 오래 슬라이딩해서 모래 보호막이 생겼다(SAND_SHIELD). */
+    data object SandShieldGained : AbilityEvent
 }
 
 /** 화면(HUD·그리기)이 읽는 능력 상태. */
@@ -79,7 +80,7 @@ interface RunnerAbilityView {
     val activeType: RunnerAbilityType?
     val passiveTypes: List<RunnerAbilityType>
 
-    /** 남은 보호막 수(START_SHIELD·나뭇잎). */
+    /** 남은 보호막 수(START_SHIELD·나뭇잎·모래 보호막). */
     val shields: Int
 
     /** 남은 부활 수. */
@@ -115,8 +116,10 @@ interface RunnerAbilityView {
  * - 시간은 [tick] 으로만 흐른다(게임 루프의 실제 시간, SLOW_TIME 으로 느려지지 않음). [pause] 중에는 멈춘다.
  * - 코인 배율이 여러 개면 곱하지 않고 더한다(+20% 와 2배 → 2.2배, 명세 12-3).
  * - 결정(D-221): 쿨타임은 버튼을 누른 순간부터 센다(지속시간 포함). 판을 시작할 때는 바로 쓸 수 있다.
- * - 결정(D-221): 충돌 판정 순서 = 공룡에게 가장 좋은 쪽부터: 땅굴(통과) → 돌진(부숨) → 부활 무적 → 슬라이딩 무적
+ * - 결정(D-221): 충돌 판정 순서 = 공룡에게 가장 좋은 쪽부터: 땅굴(통과) → 돌진(부숨) → 부활 무적
  *   → 밟기 → 특정 장애물 무시 → 시간 보호막 → 보호막 개수 → 부활 → 게임 오버. 보호막·부활은 다른 방법이 없을 때만 쓴다.
+ * - 결정(D-281): 모래 보호막(SAND_SHIELD)은 보통 보호막보다 먼저 깨진다(다시 생기는 보호막이라 아낄 이유가 없다).
+ *   다시 생기기까지 15초는 깨진 순간부터 센다.
  */
 class RunnerAbilityEngine(
     abilities: List<RunnerAbility> = emptyList(),
@@ -135,8 +138,19 @@ class RunnerAbilityEngine(
     override val activeType: RunnerAbilityType? get() = active?.type
     override val passiveTypes: List<RunnerAbilityType> = this.abilities.filterNot { it.type.isActive }.map { it.type }
 
-    override var shields: Int = min(byType[RunnerAbilityType.START_SHIELD]?.count ?: 0, Cfg.MAX_SHIELDS)
-        private set
+    /** START_SHIELD·나뭇잎 보호막. */
+    private var baseShields: Int = min(byType[RunnerAbilityType.START_SHIELD]?.count ?: 0, Cfg.MAX_SHIELDS)
+
+    /** SAND_SHIELD 로 생긴 모래 보호막(최대 [Cfg.SAND_SHIELD_MAX]). */
+    private var sandShields: Int = 0
+
+    /** 모래 보호막이 다시 생길 수 있기까지 남은 시간. */
+    private var sandRechargeLeft = 0.0
+
+    /** 지금 슬라이딩 중인지([onSlideHeld] 로 받는다). SLIDE_COIN 이 쓴다. */
+    private var sliding = false
+
+    override val shields: Int get() = baseShields + sandShields
     override var revives: Int = byType[RunnerAbilityType.REVIVE]?.count ?: 0
         private set
     override var isPaused: Boolean = false
@@ -183,11 +197,12 @@ class RunnerAbilityEngine(
 
     // ─── 게임 루프가 묻는 질문 ───
 
-    /** 코인 하나의 가치. 배율은 더해서 계산한다: COIN_BONUS +N% + 돌진 중 코인 배율. */
+    /** 코인 하나의 가치. 배율은 더해서 계산한다: COIN_BONUS +N% + 돌진 중 코인 배율 + 슬라이딩 중 코인 배율. */
     fun coinMultiplier(): Double {
         var bonus = 0.0
         byType[RunnerAbilityType.COIN_BONUS]?.let { bonus += it.percent / PERCENT }
         if (isRunning(RunnerAbilityType.CHARGE)) bonus += active!!.coinMultiplier - 1.0
+        if (sliding) byType[RunnerAbilityType.SLIDE_COIN]?.let { bonus += it.coinMultiplier - 1.0 }
         return 1.0 + bonus
     }
 
@@ -237,8 +252,23 @@ class RunnerAbilityEngine(
     /** 거리 보상 배율(DISTANCE_BONUS). */
     fun distanceRewardScale(): Double = byType[RunnerAbilityType.DISTANCE_BONUS]?.multiplier ?: 1.0
 
-    /** 슬라이딩 최소 시간 배율(SLIDE_PLUS). */
-    fun slideDurationScale(): Double = byType[RunnerAbilityType.SLIDE_PLUS]?.multiplier ?: 1.0
+    /** 코인 줍는 상자 배율(SLIDE_COIN: 슬라이딩하는 동안 가운데 기준으로 가로·세로 N배). */
+    fun coinPickupBoxScale(): Double =
+        if (sliding) byType[RunnerAbilityType.SLIDE_COIN]?.multiplier ?: 1.0 else 1.0
+
+    /**
+     * 게임 루프가 스텝마다 알려 준다: 지금까지 [seconds] 초 동안 계속 슬라이딩 중(숙이지 않았으면 0).
+     * SAND_SHIELD: [Cfg.SAND_SHIELD_SLIDE_SECONDS] 를 넘으면 모래 보호막 1개(최대 [Cfg.SAND_SHIELD_MAX], 깨진 뒤 15초 지나야 다시).
+     */
+    fun onSlideHeld(seconds: Double) {
+        if (isPaused) return
+        sliding = seconds > 0.0
+        if (!has(RunnerAbilityType.SAND_SHIELD)) return
+        if (seconds > Cfg.SAND_SHIELD_SLIDE_SECONDS && sandShields < Cfg.SAND_SHIELD_MAX && sandRechargeLeft <= 0.0) {
+            sandShields++
+            events += AbilityEvent.SandShieldGained
+        }
+    }
 
     /** 다음 장애물이 나오기 전에 느낌표로 알려 준다(WARNING). */
     fun showsObstacleWarning(): Boolean = has(RunnerAbilityType.WARNING)
@@ -255,7 +285,7 @@ class RunnerAbilityEngine(
     /** 특별 아이템을 먹었다: 나뭇잎 = 보호막 +1(최대 [Cfg.MAX_SHIELDS]), 알 = 골드 +20. */
     fun onBonusItemCollected(kind: BonusItemKind) {
         when (kind) {
-            BonusItemKind.LEAF -> shields = min(Cfg.MAX_SHIELDS, shields + Cfg.BONUS_LEAF_SHIELDS)
+            BonusItemKind.LEAF -> baseShields = min(Cfg.MAX_SHIELDS, baseShields + Cfg.BONUS_LEAF_SHIELDS)
             BonusItemKind.EGG -> bonusGold += Cfg.BONUS_EGG_GOLD
         }
         events += AbilityEvent.BonusItemCollected(kind)
@@ -266,13 +296,18 @@ class RunnerAbilityEngine(
         isRunning(RunnerAbilityType.DIG) -> CollisionOutcome.Ignore
         isRunning(RunnerAbilityType.CHARGE) -> CollisionOutcome.Break(Cfg.CHARGE_COINS)
         isInvincible -> CollisionOutcome.Ignore
-        has(RunnerAbilityType.SLIDE_PLUS) && contact.isSliding -> CollisionOutcome.Ignore
         has(RunnerAbilityType.STOMP) && contact.fromAbove -> CollisionOutcome.Break(Cfg.STOMP_COINS, bounce = true)
         byType[RunnerAbilityType.IGNORE_OBSTACLE]?.params?.obstacle == obstacle ->
             CollisionOutcome.Break(Cfg.IGNORE_OBSTACLE_COINS)
         isRunning(RunnerAbilityType.TIMED_SHIELD) -> CollisionOutcome.ShieldUsed
-        shields > 0 -> {
-            shields--
+        sandShields > 0 -> {
+            sandShields--
+            sandRechargeLeft = Cfg.SAND_SHIELD_RECHARGE_SECONDS
+            events += AbilityEvent.ShieldBroken
+            CollisionOutcome.ShieldUsed
+        }
+        baseShields > 0 -> {
+            baseShields--
             events += AbilityEvent.ShieldBroken
             CollisionOutcome.ShieldUsed
         }
@@ -324,12 +359,14 @@ class RunnerAbilityEngine(
             }
         }
         invincibleLeft = max(0.0, invincibleLeft - dt)
+        sandRechargeLeft = max(0.0, sandRechargeLeft - dt)
     }
 
     /** 앱이 백그라운드로 가거나 일시정지 → 쿨타임·지속시간·무적 시간이 멈춘다. */
     fun pause() {
         isPaused = true
         isGliding = false
+        sliding = false
     }
 
     fun resume() {

@@ -390,8 +390,20 @@ object GameConfig {
             /** 결정(D-221): "위에서 밟았다" 로 보는 여유(m). 공룡 히트박스 아래가 장애물 히트박스 위보다 이만큼 아래까지 봐준다. */
             const val STOMP_TOLERANCE = 0.3
 
-            /** SLIDE_PLUS: 슬라이딩 최소 시간 배율. 슬라이딩 중에는 무적. */
-            const val SLIDE_PLUS_DURATION_MULTIPLIER = 2.0
+            /** SAND_SHIELD: 이만큼 넘게 계속 슬라이딩하면 모래 보호막 1개가 생긴다. */
+            const val SAND_SHIELD_SLIDE_SECONDS = 2.0
+
+            /** SAND_SHIELD: 모래 보호막을 가질 수 있는 최대 개수. */
+            const val SAND_SHIELD_MAX = 1
+
+            /** SAND_SHIELD: 결정(D-281) 모래 보호막이 깨진 뒤 다시 생길 수 있기까지의 시간. */
+            const val SAND_SHIELD_RECHARGE_SECONDS = 15.0
+
+            /** SLIDE_COIN: 슬라이딩하는 동안 코인 가치 배율(다른 배율과는 더한다: +20% 와 2배 → 2.2배). */
+            const val SLIDE_COIN_COIN_MULTIPLIER = 2.0
+
+            /** SLIDE_COIN: 슬라이딩하는 동안 코인 줍는 범위 배율(줍는 상자를 가운데 기준으로 가로·세로 늘린다). */
+            const val SLIDE_COIN_PICKUP_MULTIPLIER = 1.5
 
             /** DISTANCE_BONUS: 거리 보상 배율. */
             const val DISTANCE_BONUS_MULTIPLIER = 1.5

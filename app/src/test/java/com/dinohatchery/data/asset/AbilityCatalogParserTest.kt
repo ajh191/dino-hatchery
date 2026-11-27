@@ -22,7 +22,8 @@ import com.dinohatchery.domain.ability.RunnerAbilityType.IGNORE_OBSTACLE
 import com.dinohatchery.domain.ability.RunnerAbilityType.MAGNET
 import com.dinohatchery.domain.ability.RunnerAbilityType.REACH
 import com.dinohatchery.domain.ability.RunnerAbilityType.REVIVE
-import com.dinohatchery.domain.ability.RunnerAbilityType.SLIDE_PLUS
+import com.dinohatchery.domain.ability.RunnerAbilityType.SAND_SHIELD
+import com.dinohatchery.domain.ability.RunnerAbilityType.SLIDE_COIN
 import com.dinohatchery.domain.ability.RunnerAbilityType.SLOW_TIME
 import com.dinohatchery.domain.ability.RunnerAbilityType.SMALL_BODY
 import com.dinohatchery.domain.ability.RunnerAbilityType.SMASH_FRONT
@@ -106,7 +107,7 @@ class AbilityCatalogParserTest {
         "brachiosaurus" to (listOf(SLOW_TIME, WARNING) to REWARD),
         "velociraptor" to (listOf(DOUBLE_JUMP) to TIME),
         "iguanodon" to (listOf(SMASH_FRONT) to POWER),
-        "protoceratops" to (listOf(SLIDE_PLUS) to POWER),
+        "protoceratops" to (listOf(SAND_SHIELD) to POWER),
         "oviraptor" to (listOf(BONUS_ITEM) to HELPER),
         "gallimimus" to (listOf(DISTANCE_BONUS) to TIME),
         "pachycephalosaurus" to (listOf(CHARGE) to POWER),
@@ -118,7 +119,7 @@ class AbilityCatalogParserTest {
         "deinonychus" to (listOf(STOMP) to BITE),
         "koreaceratops" to (listOf(REVIVE) to POWER),
         "tyrannosaurus" to (listOf(CLEAR_SCREEN, COIN_BONUS) to BITE),
-        "spinosaurus" to (listOf(CHARGE, SLIDE_PLUS) to BITE),
+        "spinosaurus" to (listOf(CHARGE, SLIDE_COIN) to BITE),
         "giganotosaurus" to (listOf(CLEAR_SCREEN, HIGH_JUMP) to BITE),
         "argentinosaurus" to (listOf(TIMED_SHIELD, REVIVE) to REWARD),
     )

@@ -14,7 +14,8 @@ import com.dinohatchery.domain.ability.RunnerAbilityType.IGNORE_OBSTACLE
 import com.dinohatchery.domain.ability.RunnerAbilityType.MAGNET
 import com.dinohatchery.domain.ability.RunnerAbilityType.REACH
 import com.dinohatchery.domain.ability.RunnerAbilityType.REVIVE
-import com.dinohatchery.domain.ability.RunnerAbilityType.SLIDE_PLUS
+import com.dinohatchery.domain.ability.RunnerAbilityType.SAND_SHIELD
+import com.dinohatchery.domain.ability.RunnerAbilityType.SLIDE_COIN
 import com.dinohatchery.domain.ability.RunnerAbilityType.SLOW_TIME
 import com.dinohatchery.domain.ability.RunnerAbilityType.SMALL_BODY
 import com.dinohatchery.domain.ability.RunnerAbilityType.SMASH_FRONT
@@ -48,7 +49,6 @@ class RunnerAbilityEngineTest {
         repeat((seconds / dt).toInt()) { tick(dt) }
     }
 
-    private val sliding = CollisionContact(isSliding = true)
     private val fromAbove = CollisionContact(fromAbove = true)
 
     // ─── 능력 없음 ───
@@ -62,7 +62,7 @@ class RunnerAbilityEngineTest {
         assertEquals(1.0, e.gameSpeedScale(), 0.0)
         assertEquals(1.0, e.coinPickupRadiusScale(), 0.0)
         assertEquals(1.0, e.distanceRewardScale(), 0.0)
-        assertEquals(1.0, e.slideDurationScale(), 0.0)
+        assertEquals(1.0, e.coinPickupBoxScale(), 0.0)
         assertEquals(0.0, e.coinMagnetRadius(), 0.0)
         assertFalse(e.canDoubleJump())
         assertFalse(e.showsObstacleWarning())
@@ -201,11 +201,63 @@ class RunnerAbilityEngineTest {
     }
 
     @Test
-    fun `SLIDE_PLUS 는 슬라이딩 시간 2배, 슬라이딩 중에는 무적`() {
-        val e = engine(ability(SLIDE_PLUS))
-        assertEquals(2.0, e.slideDurationScale(), 0.0)
-        assertEquals(CollisionOutcome.Ignore, e.onCollision(TREE, sliding))
+    fun `SAND_SHIELD 는 2초 넘게 슬라이딩하면 모래 보호막 1개, 깨지면 15초 뒤에야 다시 생긴다`() {
+        val e = engine(ability(SAND_SHIELD))
+        e.onSlideHeld(Cfg.SAND_SHIELD_SLIDE_SECONDS)
+        assertEquals(0, e.shields) // "넘게" 이므로 딱 2초는 아직
+        e.onSlideHeld(Cfg.SAND_SHIELD_SLIDE_SECONDS + 0.1)
+        assertEquals(1, e.shields)
+        assertEquals(listOf(AbilityEvent.SandShieldGained), e.drainEvents())
+        e.onSlideHeld(5.0)
+        assertEquals(Cfg.SAND_SHIELD_MAX, e.shields) // 최대 1개
+
+        assertEquals(CollisionOutcome.ShieldUsed, e.onCollision(TREE))
+        assertEquals(0, e.shields)
+        e.onSlideHeld(5.0)
+        assertEquals(0, e.shields) // 다시 생기기까지 15초
+        e.run(Cfg.SAND_SHIELD_RECHARGE_SECONDS - 1.0)
+        e.onSlideHeld(5.0)
+        assertEquals(0, e.shields)
+        e.run(1.1)
+        e.onSlideHeld(5.0)
+        assertEquals(1, e.shields)
+    }
+
+    @Test
+    fun `SAND_SHIELD 가 없으면 오래 슬라이딩해도 보호막이 생기지 않고, 슬라이딩은 무적이 아니다`() {
+        val e = engine(ability(SLIDE_COIN))
+        e.onSlideHeld(10.0)
+        assertEquals(0, e.shields)
         assertEquals(CollisionOutcome.GameOver, e.onCollision(TREE))
+    }
+
+    @Test
+    fun `SLIDE_COIN 은 슬라이딩하는 동안만 코인 2배와 줍는 범위 1점5배`() {
+        val e = engine(ability(SLIDE_COIN))
+        assertEquals(1.0, e.coinMultiplier(), 0.0)
+        assertEquals(1.0, e.coinPickupBoxScale(), 0.0)
+        e.onSlideHeld(0.1)
+        assertEquals(2.0, e.coinMultiplier(), 1e-9)
+        assertEquals(1.5, e.coinPickupBoxScale(), 0.0)
+        e.onSlideHeld(0.0)
+        assertEquals(1.0, e.coinMultiplier(), 0.0)
+        assertEquals(1.0, e.coinPickupBoxScale(), 0.0)
+    }
+
+    @Test
+    fun `SLIDE_COIN 은 다른 코인 배율과 더한다 - 20퍼센트와 2배면 2점2배`() {
+        val e = engine(ability(SLIDE_COIN), ability(COIN_BONUS, RunnerAbilityParams(percent = 20)))
+        e.onSlideHeld(0.5)
+        assertEquals(2.2, e.coinMultiplier(), 1e-9)
+    }
+
+    @Test
+    fun `일시정지 중에는 슬라이딩 시간을 받지 않는다`() {
+        val e = engine(ability(SAND_SHIELD), ability(SLIDE_COIN))
+        e.pause()
+        e.onSlideHeld(5.0)
+        assertEquals(0, e.shields)
+        assertEquals(1.0, e.coinMultiplier(), 0.0)
     }
 
     @Test
@@ -424,9 +476,13 @@ class RunnerAbilityEngineTest {
         assertEquals(CollisionOutcome.ShieldUsed, argentino.onCollision(TREE))
         assertEquals(1, argentino.revives)
 
-        // 물보라 질주(스피노): 슬라이딩 무적이면 돌진이 꺼져 있어도 통과.
-        val spino = engine(ability(CHARGE, RunnerAbilityParams(coinMultiplier = 2.0, durationSeconds = 4.0, cooldownSeconds = 20.0)), ability(SLIDE_PLUS))
-        assertEquals(CollisionOutcome.Ignore, spino.onCollision(PTEROSAUR, sliding))
+        // 모래 보호막은 다시 생기는 보호막이라 보통 보호막보다 먼저 쓴다.
+        val sand = engine(ability(START_SHIELD), ability(SAND_SHIELD))
+        sand.onSlideHeld(Cfg.SAND_SHIELD_SLIDE_SECONDS + 0.5)
+        assertEquals(2, sand.shields)
+        assertEquals(CollisionOutcome.ShieldUsed, sand.onCollision(PTEROSAUR))
+        sand.onSlideHeld(Cfg.SAND_SHIELD_SLIDE_SECONDS + 0.5)
+        assertEquals(1, sand.shields) // 모래 보호막이 깨져 아직 다시 생기지 않았다
 
         // 보호막이 있어도 부술 수 있는 장애물이면 보호막을 쓰지 않는다.
         val both = engine(ability(START_SHIELD), ability(IGNORE_OBSTACLE, RunnerAbilityParams(obstacle = METEOR)))

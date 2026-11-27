@@ -299,10 +299,30 @@ object AbilityIcons {
         outline = Color(0xFF2F323A), main = Color(0xFFD9483B), light = Color(0xFFFF9C8F), accent = Color(0xFFC9A27E),
     )
 
-    val SlidePlus = PixelIcon(
+    val SandShield = PixelIcon(
         listOf(
-            "............",
-            "............",
+            "OOOOOOOOOOOO",
+            "OMMMMMMMMMMO",
+            "OMLLMMMAMMMO",
+            "OMLMMMMMMMMO",
+            "OMLMAMMMMAMO",
+            "OMMMMMMAMMMO",
+            ".OMMAMMMMMO.",
+            ".OMMMMMAMMO.",
+            "..OMMMMMMO..",
+            "...OMAMMO...",
+            "....OMMO....",
+            ".....OO.....",
+        ),
+        outline = Color(0xFF8A5A2C), main = Color(0xFFE9C79A), light = Color(0xFFFFF4E6), accent = Color(0xFFB8894F),
+    )
+
+    val SlideCoin = PixelIcon(
+        listOf(
+            "....OOOO....",
+            "...OAAAAO...",
+            "...OALAAO...",
+            "....OOOO....",
             "........O...",
             "........OO..",
             "OOOOOOOOOLO.",
@@ -311,10 +331,8 @@ object AbilityIcons {
             "OOOOOOOOOMO.",
             "........OO..",
             "........O...",
-            "AAAAAAAAAAAA",
-            "............",
         ),
-        outline = Color(0xFF8A5A2C), main = Color(0xFFE9C79A), light = Color(0xFFFFF4E6), accent = Color(0xFFD7B47A),
+        outline = Color(0xFF1F5655), main = Color(0xFF3E9C9A), light = Color(0xFFE1F4F2), accent = Color(0xFFF4B400),
     )
 
     val Flag = PixelIcon(
@@ -527,7 +545,8 @@ object AbilityIcons {
         RunnerAbilityType.REACH -> Reach
         RunnerAbilityType.IGNORE_OBSTACLE -> Horn
         RunnerAbilityType.STOMP -> Stomp
-        RunnerAbilityType.SLIDE_PLUS -> SlidePlus
+        RunnerAbilityType.SAND_SHIELD -> SandShield
+        RunnerAbilityType.SLIDE_COIN -> SlideCoin
         RunnerAbilityType.DISTANCE_BONUS -> Flag
         RunnerAbilityType.BONUS_ITEM -> when (bonusItem) {
             BonusItemKind.LEAF -> Leaf

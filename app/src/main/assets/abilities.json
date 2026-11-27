@@ -138,11 +138,11 @@
       "meteorBonus": { "type": "POWER", "legendary": false }
     },
     "protoceratops": {
-      "name": "모래 구르기",
-      "description": "오래 미끄러지고, 미끄러질 때는 안 부딪혀요!",
+      "name": "모래 보호막",
+      "description": "2초 넘게 미끄러지면 모래 보호막이 생겨요!",
       "trait": "모래가 많은 곳에서 살았어요.",
       "runnerAbilities": [
-        { "type": "SLIDE_PLUS", "params": {} }
+        { "type": "SAND_SHIELD", "params": {} }
       ],
       "meteorBonus": { "type": "POWER", "legendary": false }
     },
@@ -248,11 +248,11 @@
     },
     "spinosaurus": {
       "name": "물보라 질주",
-      "description": "부수며 달리는 동안 코인이 2배! 미끄러질 때도 안 부딪혀요!",
+      "description": "부수며 달리는 동안 코인이 2배! 미끄러질 때도 코인이 2배!",
       "trait": "물가에 살며 물고기를 잡아먹었을 것으로 추정돼요.",
       "runnerAbilities": [
         { "type": "CHARGE", "params": { "durationSeconds": 4, "cooldownSeconds": 20, "coinMultiplier": 2 } },
-        { "type": "SLIDE_PLUS", "params": {} }
+        { "type": "SLIDE_COIN", "params": {} }
       ],
       "meteorBonus": { "type": "BITE", "legendary": true }
     },

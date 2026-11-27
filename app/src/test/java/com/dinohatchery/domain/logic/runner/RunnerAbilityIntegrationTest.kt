@@ -22,7 +22,8 @@ import com.dinohatchery.domain.ability.RunnerAbilityType.IGNORE_OBSTACLE
 import com.dinohatchery.domain.ability.RunnerAbilityType.MAGNET
 import com.dinohatchery.domain.ability.RunnerAbilityType.REACH
 import com.dinohatchery.domain.ability.RunnerAbilityType.REVIVE
-import com.dinohatchery.domain.ability.RunnerAbilityType.SLIDE_PLUS
+import com.dinohatchery.domain.ability.RunnerAbilityType.SAND_SHIELD
+import com.dinohatchery.domain.ability.RunnerAbilityType.SLIDE_COIN
 import com.dinohatchery.domain.ability.RunnerAbilityType.SLOW_TIME
 import com.dinohatchery.domain.ability.RunnerAbilityType.SMALL_BODY
 import com.dinohatchery.domain.ability.RunnerAbilityType.SMASH_FRONT
@@ -202,20 +203,47 @@ class RunnerAbilityIntegrationTest {
     }
 
     @Test
-    fun `모래 구르기 - 슬라이딩 시간이 2배이고 슬라이딩 중에는 나무도 통과한다`() {
-        val e = engine(ability(SLIDE_PLUS))
+    fun `모래 보호막 - 2초 넘게 숙이고 있으면 보호막이 생기고 나무에 부딪혀도 계속 달린다`() {
+        val e = engine(ability(SAND_SHIELD))
         e.pressSlide()
-        e.releaseSlide()
-        e.run(1.0)
-        assertTrue(e.player.isSliding) // 보통은 0.6초면 일어난다
-        e.run(0.3)
-        assertFalse(e.player.isSliding)
+        e.run(1.9)
+        assertEquals(0, e.abilities.shields)
+        e.run(0.2)
+        assertEquals(1, e.abilities.shields)
+        assertTrue(RunnerEvent.SHIELD_ON in e.drainEvents())
 
-        val slider = engine(ability(SLIDE_PLUS))
-        slider.placeObstacle(ObstacleKind.TREE, slider.ahead(1.5))
-        slider.pressSlide()
-        slider.run(1.5)
-        assertFalse(slider.isOver)
+        e.placeObstacle(ObstacleKind.TREE, e.ahead(1.5))
+        e.run(1.5)
+        assertFalse(e.isOver)
+        assertEquals(0, e.abilities.shields)
+
+        // 짧게 끊어 숙이면 생기지 않는다(계속 숙인 시간만 센다).
+        val short = engine(ability(SAND_SHIELD))
+        repeat(3) {
+            short.pressSlide()
+            short.run(1.5)
+            short.releaseSlide()
+            short.run(0.2)
+        }
+        assertEquals(0, short.abilities.shields)
+    }
+
+    @Test
+    fun `물고기 잡기 미끄럼 - 숙이는 동안 코인 2배, 숙이지 않으면 그대로`() {
+        val e = engine(ability(SLIDE_COIN))
+        e.pressSlide()
+        e.step(dt)
+        assertTrue(e.player.isSliding)
+        val midY = (e.player.box.bottom + e.player.box.top) / 2
+        repeat(5) { e.placeCoin(e.ahead(0.5 + it * Size.COIN_SPACING), midY) }
+        e.run(1.0)
+        assertEquals(10, e.coinsCollected)
+
+        val standing = engine(ability(SLIDE_COIN))
+        val standY = (standing.player.box.bottom + standing.player.box.top) / 2
+        repeat(5) { standing.placeCoin(standing.ahead(0.5 + it * Size.COIN_SPACING), standY) }
+        standing.run(1.0)
+        assertEquals(5, standing.coinsCollected)
     }
 
     // ─── 액티브 ───

@@ -124,6 +124,9 @@ class RunnerEngine(
     private var slideRequested = false
     private var abilityRequested = false
 
+    /** 계속 숙이고 있는 시간(실제 초). */
+    private var slideHeldSeconds = 0.0
+
     // ─── 입력 ───
 
     /** 화면이 정한 보이는 땅 길이([RunnerViewport.viewWidthMeters]). 최소 [Size.VIEW_WIDTH]. */
@@ -199,6 +202,9 @@ class RunnerEngine(
         moveObstacles(worldDt, worldDt)
 
         updatePlayer(worldDt)
+        // SAND_SHIELD·SLIDE_COIN: 계속 숙인 시간을 능력 엔진에 알린다(실제 시간, 일어나면 0부터).
+        slideHeldSeconds = if (_player.isSliding) slideHeldSeconds + dt else 0.0
+        abilityEngine.onSlideHeld(slideHeldSeconds)
         followPlayer(worldDt)
         advanceRunCycle(worldDt)
         if (autoSpawn) spawnIfDue()
@@ -240,7 +246,7 @@ class RunnerEngine(
 
     private fun jumpVelocity(): Double = Physics.JUMP_VELOCITY * sqrt(abilityEngine.jumpHeightScale())
 
-    private fun slideSeconds(): Double = SLIDE_SECONDS * abilityEngine.slideDurationScale()
+    private fun slideSeconds(): Double = SLIDE_SECONDS
 
     private fun updatePlayer(dt: Double) {
         val p = _player
@@ -388,9 +394,11 @@ class RunnerEngine(
         events += RunnerEvent.COIN
     }
 
-    /** 코인을 먹는 범위: 공룡 그림 둘레 + REACH 면 위로 그림 높이의 N배까지. */
+    /** 코인을 먹는 범위: 공룡 그림 둘레(SLIDE_COIN 슬라이딩 중이면 가운데 기준 N배) + REACH 면 위로 그림 높이의 N배까지. */
     private fun pickupBox(): Box {
-        val b = player.box.expand(Size.COIN_PICKUP_MARGIN)
+        val boxScale = abilityEngine.coinPickupBoxScale()
+        val around = player.box.expand(Size.COIN_PICKUP_MARGIN)
+        val b = if (boxScale > 1.0) around.scaled(boxScale) else around
         val reach = abilityEngine.coinPickupRadiusScale()
         return if (reach > 1.0) b.copy(top = b.bottom + b.height * reach) else b
     }
@@ -455,7 +463,6 @@ class RunnerEngine(
             val obstacleBox = o.box.shrink(Runner.HITBOX_INSET_PERCENT)
             if (!obstacleBox.intersects(hitbox)) continue
             val contact = CollisionContact(
-                isSliding = p.isSliding,
                 fromAbove = p.vy < 0.0 && prevBottom >= obstacleBox.top - GameConfig.Ability.Runner.STOMP_TOLERANCE,
             )
             when (val outcome = abilityEngine.onCollision(o.kind, contact)) {
@@ -559,6 +566,7 @@ class RunnerEngine(
                     events += RunnerEvent.BONUS_ITEM
                     if (event.kind == BonusItemKind.LEAF) events += RunnerEvent.SHIELD_ON
                 }
+                AbilityEvent.SandShieldGained -> events += RunnerEvent.SHIELD_ON
             }
         }
     }
