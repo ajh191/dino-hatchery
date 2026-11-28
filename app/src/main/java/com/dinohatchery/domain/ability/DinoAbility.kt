@@ -51,7 +51,7 @@ enum class RunnerAbilityType(val activation: AbilityActivation) {
 }
 
 /** 12-4 운석 부수기 보너스 종류. 기본 수치는 GameConfig.Ability.Meteor. */
-enum class MeteorBonusType { POWER, BITE, TIME, REWARD, HELPER }
+enum class MeteorBonusType { WEAK_SPOT, COMBO, FINISHER, BITE, TIME, REWARD, HELPER }
 
 /** BONUS_ITEM 으로 나오는 특별 아이템: 나뭇잎 = 보호막 1개, 알 = 골드 +20. */
 enum class BonusItemKind { LEAF, EGG }

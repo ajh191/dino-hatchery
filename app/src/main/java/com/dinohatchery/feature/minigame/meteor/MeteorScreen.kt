@@ -33,9 +33,14 @@ import androidx.navigation.compose.composable
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
+import com.dinohatchery.core.designsystem.ability.formatDecimal
 import com.dinohatchery.core.designsystem.formatAmount
+import com.dinohatchery.domain.ability.MeteorBonus
+import com.dinohatchery.domain.ability.MeteorBonusCalculator
+import com.dinohatchery.domain.ability.MeteorBonusType
 import com.dinohatchery.domain.model.CrackStage
 import com.dinohatchery.feature.minigame.meteor.component.MeteorBonusBar
+import com.dinohatchery.feature.minigame.meteor.component.MeteorBonusStatus
 import com.dinohatchery.feature.minigame.meteor.component.MeteorFeedbackState
 import com.dinohatchery.feature.minigame.meteor.component.MeteorHelperDino
 import com.dinohatchery.feature.minigame.meteor.component.MeteorHelperState
@@ -98,7 +103,7 @@ fun MeteorScreen(
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.effects.collect { effect ->
                 when (effect) {
-                    is MeteorEffect.Hit -> feedbackState.onHit(effect.x, effect.y, effect.strong)
+                    is MeteorEffect.Hit -> feedbackState.onHit(effect.x, effect.y, effect.strong, golden = effect.weakSpot)
                     MeteorEffect.Broken -> feedbackState.onBroken()
                     MeteorEffect.TimeUp -> feedbackState.onTimeUp()
                     is MeteorEffect.HelperHit -> helperState.onHelperHit(feedbackState, effect.strong)
@@ -177,15 +182,23 @@ fun MeteorContent(
             ) {
                 // 다시하기(runId 변경) → 부서진 운석을 새 판의 둥근 운석으로 다시 그린다.
                 key(uiState.runId) {
+                    val meteorDescription = stringResource(
+                        R.string.cd_meteor,
+                        formatAmount(uiState.remainingDurability.toLong()),
+                    )
+                    val weakSpotDescription = stringResource(R.string.cd_meteor_weak_spot)
                     MeteorView(
                         crackStage = uiState.crackStage,
                         feedbackState = feedbackState,
-                        contentDescription = stringResource(
-                            R.string.cd_meteor,
-                            formatAmount(uiState.remainingDurability.toLong()),
-                        ),
+                        contentDescription = if (uiState.weakSpot != null) {
+                            "$meteorDescription. $weakSpotDescription"
+                        } else {
+                            meteorDescription
+                        },
                         enabled = uiState.canTap,
-                        onTap = { x, y -> onEvent(MeteorUiEvent.MeteorTapped(x, y)) },
+                        onTap = { x, y, fx, fy -> onEvent(MeteorUiEvent.MeteorTapped(x, y, fx, fy)) },
+                        weakSpot = uiState.weakSpot,
+                        finisher = uiState.isFinisherActive,
                         modifier = Modifier
                             .fillMaxWidth(METEOR_WIDTH_FRACTION)
                             .aspectRatio(1f)
@@ -217,6 +230,17 @@ fun MeteorContent(
                         tapsToBreak = uiState.tapsToBreak,
                     )
                     is MeteorScreenPhase.Finishing -> MeteorFinishBanner(broken = phase.broken)
+                    MeteorScreenPhase.Playing -> {
+                        // 운석 보너스 안내 한 줄(명세 12-4): 마무리 구간 / 콤보 / 약점.
+                        val finisherPercent = uiState.meteorBonus?.let { MeteorBonusCalculator(it).finisherPercent }
+                        MeteorBonusStatus(
+                            finisherTimes = finisherPercent
+                                ?.takeIf { uiState.isFinisherActive }
+                                ?.let { formatDecimal(it / PERCENT) },
+                            combo = uiState.combo.takeIf { uiState.showsCombo },
+                            showWeakSpotHint = uiState.weakSpot != null,
+                        )
+                    }
                     else -> Unit
                 }
             }
@@ -240,6 +264,7 @@ fun MeteorContent(
 /** 운석 칸은 화면 폭의 이 비율(정사각형). 아이 손가락이 넉넉히 닿게 크게. */
 private const val METEOR_WIDTH_FRACTION = 0.9f
 private val BottomAreaMinHeight = 150.dp
+private const val PERCENT = 100.0
 
 // ─── 미리보기 (가짜 UiState) ───
 
@@ -288,6 +313,39 @@ private fun MeteorWarningPreview() {
             crackStage = CrackStage.CRACK_2,
             secondsLeft = 3,
             isTimerWarning = true,
+        ),
+    )
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun MeteorWeakSpotPreview() {
+    MeteorPreview(
+        MeteorUiState(
+            phase = MeteorScreenPhase.Playing,
+            remainingDurability = 90,
+            secondsLeft = 11,
+            characterSpeciesId = "triceratops",
+            characterName = "트리케라톱스",
+            meteorBonus = MeteorBonus(MeteorBonusType.WEAK_SPOT),
+            weakSpot = MeteorBonusCalculator(MeteorBonus(MeteorBonusType.WEAK_SPOT)).weakSpotAt(0L),
+        ),
+    )
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun MeteorFinisherPreview() {
+    MeteorPreview(
+        MeteorUiState(
+            phase = MeteorScreenPhase.Playing,
+            remainingDurability = 30,
+            crackStage = CrackStage.CRACK_2,
+            secondsLeft = 6,
+            characterSpeciesId = "ankylosaurus",
+            characterName = "안킬로사우루스",
+            meteorBonus = MeteorBonus(MeteorBonusType.FINISHER),
+            isFinisherActive = true,
         ),
     )
 }

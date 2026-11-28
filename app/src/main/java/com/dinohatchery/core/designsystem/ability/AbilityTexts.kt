@@ -17,11 +17,12 @@ import kotlin.math.roundToLong
 fun meteorBonusText(bonus: MeteorBonus): String {
     val c = MeteorBonusCalculator(bonus)
     return when (bonus.type) {
-        MeteorBonusType.POWER -> stringResource(
-            R.string.meteor_bonus_power,
-            GameConfig.Ability.Meteor.POWER_EVERY_TAPS.toString(),
-            c.powerExtraDamage.toString(),
+        MeteorBonusType.WEAK_SPOT -> stringResource(
+            R.string.meteor_bonus_weak_spot,
+            formatDecimal(c.weakSpotDamage.toDouble() / GameConfig.Meteor.DAMAGE_PER_TAP),
         )
+        MeteorBonusType.COMBO -> stringResource(R.string.meteor_bonus_combo, formatDecimal(c.comboStage2Percent / PERCENT))
+        MeteorBonusType.FINISHER -> stringResource(R.string.meteor_bonus_finisher, formatDecimal(c.finisherPercent / PERCENT))
         MeteorBonusType.BITE -> stringResource(R.string.meteor_bonus_bite, formatDecimal(c.damagePercent / PERCENT))
         MeteorBonusType.TIME -> stringResource(R.string.meteor_bonus_time, formatDecimal(c.extraTimeMillis / MILLIS_PER_SECOND))
         MeteorBonusType.REWARD -> stringResource(R.string.meteor_bonus_reward, c.rewardBonusPercent.toString())

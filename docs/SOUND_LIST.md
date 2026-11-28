@@ -3,7 +3,7 @@
 > 이 파일은 `tools/soundgen/build.py` 가 자동으로 만든다. 손으로 고치지 말고 레시피(`tools/soundgen/recipes`, `songs`)나
 > 검토 기록(`tools/soundgen/review.toml`)을 고친 뒤 `python tools/soundgen/build.py` 를 다시 돌린다.
 
-- 파일: `app/src/main/res/raw/{키}.ogg` (OGG Vorbis 44.1kHz). 만든 소리 105개, 검사 실패 0개.
+- 파일: `app/src/main/res/raw/{키}.ogg` (OGG Vorbis 44.1kHz). 만든 소리 108개, 검사 실패 0개.
 - 출처: 모든 소리는 **tools/soundgen 자체 제작** (코드로 합성·작곡). 외부 사운드 파일·샘플·사운드 팩은 쓰지 않았다.
 - 크기: 최고점(dBFS)과 평균 크기(들리는 부분의 K 가중 평균, dB). 효과음·징글·울음은 모두 같은 목표 크기 ±3dB 로 맞춘다.
 - BGM: 스테레오 끊김 없는 루프(두 바퀴 연주 → 두 번째 바퀴만). 크기는 통합 LUFS(-16 ±1), 비트레이트는 가변(평균 kbps).
@@ -78,6 +78,9 @@
 | `meteor_break` | 운석이 부서짐 (성공) | 0.75초 | 최고점 -8.7 dBFS · 평균 -21.0 dB · 10 KB | '콰르릉~' 부서지고 반짝 '띠리링'. 신나는 성공 | `tools/soundgen/recipes/sfx.toml [meteor_break]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
 | `timer_tick` | 마지막 3초, 1초마다 | 0.03초 | 최고점 -14.5 dBFS · 평균 -24.2 dB · 4 KB | 작고 부드러운 '똑'. 놀라지 않게 | `tools/soundgen/recipes/sfx.toml [timer_tick]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
 | `helper_tap` | HELPER 보너스로 공룡이 대신 두드림 (meteor_hit 보다 작게) | 0.06초 | 최고점 -13.8 dBFS · 평균 -25.7 dB · 4 KB | 공룡이 대신 '통' (운석 두드리기보다 작게) | `tools/soundgen/recipes/sfx.toml [helper_tap]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
+| `meteor_weak_hit` | WEAK_SPOT 약점 명중 (맑고 경쾌하게) | 0.22초 | 최고점 -6.9 dBFS · 평균 -21.1 dB · 5 KB | 약점 명중! 맑고 경쾌한 '팅-띵' | `tools/soundgen/recipes/sfx.toml [meteor_weak_hit]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
+| `meteor_combo` | COMBO 단계가 오를 때 (10번째·20번째 탭) | 0.30초 | 최고점 -10.7 dBFS · 평균 -21.0 dB · 6 KB | 콤보 단계가 올라요! 빠르게 오르는 세 음 '또로링' | `tools/soundgen/recipes/sfx.toml [meteor_combo]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
+| `meteor_finisher` | FINISHER 마무리 구간 시작 (운석이 반짝일 때) | 0.60초 | 최고점 -10.0 dBFS · 평균 -21.0 dB · 9 KB | 운석이 반짝! 마무리 구간을 알리는 부드러운 반짝이 '샤라랑' | `tools/soundgen/recipes/sfx.toml [meteor_finisher]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
 
 ## 특수 능력
 

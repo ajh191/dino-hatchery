@@ -44,7 +44,7 @@
       "runnerAbilities": [
         { "type": "SMASH_FRONT", "params": {} }
       ],
-      "meteorBonus": { "type": "POWER", "legendary": false }
+      "meteorBonus": { "type": "WEAK_SPOT", "legendary": false }
     },
     "archaeopteryx": {
       "name": "날개 활공",
@@ -71,7 +71,7 @@
       "runnerAbilities": [
         { "type": "START_SHIELD", "params": { "count": 1 } }
       ],
-      "meteorBonus": { "type": "POWER", "legendary": false }
+      "meteorBonus": { "type": "WEAK_SPOT", "legendary": false }
     },
     "dilophosaurus": {
       "name": "볏 자랑",
@@ -135,7 +135,7 @@
       "runnerAbilities": [
         { "type": "SMASH_FRONT", "params": {} }
       ],
-      "meteorBonus": { "type": "POWER", "legendary": false }
+      "meteorBonus": { "type": "WEAK_SPOT", "legendary": false }
     },
     "protoceratops": {
       "name": "모래 보호막",
@@ -144,7 +144,7 @@
       "runnerAbilities": [
         { "type": "SAND_SHIELD", "params": {} }
       ],
-      "meteorBonus": { "type": "POWER", "legendary": false }
+      "meteorBonus": { "type": "COMBO", "legendary": false }
     },
     "oviraptor": {
       "name": "알 지킴이",
@@ -171,7 +171,7 @@
       "runnerAbilities": [
         { "type": "CHARGE", "params": { "durationSeconds": 2, "cooldownSeconds": 12 } }
       ],
-      "meteorBonus": { "type": "POWER", "legendary": false }
+      "meteorBonus": { "type": "COMBO", "legendary": false }
     },
     "koreanosaurus": {
       "name": "땅굴 파기",
@@ -189,7 +189,7 @@
       "runnerAbilities": [
         { "type": "IGNORE_OBSTACLE", "params": { "obstacle": "METEOR" } }
       ],
-      "meteorBonus": { "type": "POWER", "legendary": false }
+      "meteorBonus": { "type": "WEAK_SPOT", "legendary": false }
     },
     "ankylosaurus": {
       "name": "단단한 갑옷",
@@ -198,7 +198,7 @@
       "runnerAbilities": [
         { "type": "START_SHIELD", "params": { "count": 2 } }
       ],
-      "meteorBonus": { "type": "POWER", "legendary": false }
+      "meteorBonus": { "type": "FINISHER", "legendary": false }
     },
     "parasaurolophus": {
       "name": "울림 노래",
@@ -234,7 +234,7 @@
       "runnerAbilities": [
         { "type": "REVIVE", "params": { "count": 1 } }
       ],
-      "meteorBonus": { "type": "POWER", "legendary": false }
+      "meteorBonus": { "type": "FINISHER", "legendary": false }
     },
     "tyrannosaurus": {
       "name": "왕의 포효",

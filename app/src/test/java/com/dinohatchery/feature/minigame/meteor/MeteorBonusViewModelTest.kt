@@ -104,9 +104,58 @@ class MeteorBonusViewModelTest {
         with(vm.uiState.value) {
             assertEquals("triceratops", characterSpeciesId)
             assertEquals("트리케라톱스", characterName)
-            assertEquals(MeteorBonusType.POWER, meteorBonus?.type)
-            assertEquals(40, tapsToBreak) // 5탭마다 +10 → 120 단단함에 40탭
+            assertEquals(MeteorBonusType.WEAK_SPOT, meteorBonus?.type)
+            assertEquals(120, tapsToBreak) // 약점은 맞힐지 모르므로 안내에는 세지 않는다
+            assertTrue(weakSpot != null) // 시작 전에도 첫 약점이 보인다
         }
+    }
+
+    @Test
+    fun `WEAK_SPOT 약점을 누르면 5 깎이고 금빛 연출과 약점 효과음, 약점은 사라진다`() = runTest {
+        val vm = newViewModel("stegosaurus")
+        subscribe(vm)
+        val spot = vm.uiState.value.weakSpot!!
+        vm.onEvent(MeteorUiEvent.MeteorTapped(x = 10f, y = 20f, fx = spot.center.x, fy = spot.center.y))
+        assertEquals(GameConfig.Meteor.DURABILITY - 5, vm.uiState.value.remainingDurability)
+        assertTrue(effects.any { it is MeteorEffect.Hit && it.weakSpot && it.strong })
+        assertTrue(SoundKey.METEOR_WEAK_HIT in sound.played)
+        assertEquals(null, vm.uiState.value.weakSpot)
+        vm.frames(3_000)
+        assertEquals(1, vm.uiState.value.weakSpot?.index)
+        vm.frames(1_300)
+        assertEquals(null, vm.uiState.value.weakSpot) // 1.2초 뒤 사라짐
+    }
+
+    @Test
+    fun `COMBO 공룡(파키케팔로)은 쉬지 않고 두드리면 콤보가 쌓이고 67번에 부서진다`() = runTest {
+        val vm = newViewModel("pachycephalosaurus")
+        subscribe(vm)
+        assertEquals(67, vm.uiState.value.tapsToBreak)
+        repeat(12) {
+            vm.tap()
+            vm.frames(TAP_INTERVAL_MILLIS)
+        }
+        assertEquals(12, vm.uiState.value.combo)
+        assertTrue(vm.uiState.value.showsCombo)
+        assertTrue(SoundKey.METEOR_COMBO in sound.played) // 10번째 탭
+        vm.frames(500)
+        assertEquals(0, vm.uiState.value.combo) // 0.4초 넘게 쉬면 사라짐
+    }
+
+    @Test
+    fun `FINISHER 공룡(안킬로)은 30퍼센트 아래에서 반짝이며 알리고 102번에 부서진다`() = runTest {
+        val vm = newViewModel("ankylosaurus")
+        subscribe(vm)
+        assertEquals(102, vm.uiState.value.tapsToBreak)
+        repeat(83) {
+            vm.tap()
+            vm.frames(TAP_INTERVAL_MILLIS)
+        }
+        assertTrue(!vm.uiState.value.isFinisherActive)
+        assertTrue(SoundKey.METEOR_FINISHER !in sound.played)
+        vm.tap()
+        assertTrue(vm.uiState.value.isFinisherActive)
+        assertTrue(SoundKey.METEOR_FINISHER in sound.played)
     }
 
     @Test
@@ -122,10 +171,10 @@ class MeteorBonusViewModelTest {
     }
 
     @Test
-    fun `POWER 공룡은 40번 두드리면 부서진다`() = runTest {
-        val vm = newViewModel("stegosaurus")
+    fun `COMBO 전설 아닌 공룡도 결과까지 이어진다`() = runTest {
+        val vm = newViewModel("protoceratops")
         subscribe(vm)
-        assertEquals(40, vm.tapUntilBroken(maxTaps = 200))
+        assertEquals(67, vm.tapUntilBroken(maxTaps = 200))
         showResult()
         assertTrue((vm.uiState.value.phase as MeteorScreenPhase.Result).run.broken)
     }

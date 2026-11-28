@@ -90,13 +90,18 @@ class SoundEffectsListener @Inject constructor(
             GameEvent.DexDetailViewed -> play(SoundKey.DEX_CARD_OPEN)
             is GameEvent.DinoTouched -> soundManager.playRoar(event.speciesId)
             is GameEvent.RunnerAction -> onRunner(event)
-            is GameEvent.MeteorHit -> play(
-                when {
-                    event.crackStageChanged -> SoundKey.METEOR_CRACK
-                    event.byHelper -> SoundKey.HELPER_TAP
-                    else -> SoundKey.METEOR_HIT
-                },
-            )
+            is GameEvent.MeteorHit -> {
+                play(
+                    when {
+                        event.crackStageChanged -> SoundKey.METEOR_CRACK
+                        event.weakSpot -> SoundKey.METEOR_WEAK_HIT
+                        event.byHelper -> SoundKey.HELPER_TAP
+                        else -> SoundKey.METEOR_HIT
+                    },
+                )
+                if (event.comboStageUp) play(SoundKey.METEOR_COMBO)
+            }
+            GameEvent.MeteorFinisherStarted -> play(SoundKey.METEOR_FINISHER)
             GameEvent.MeteorBroken -> play(SoundKey.METEOR_BREAK)
             is GameEvent.MeteorTimerTick -> play(SoundKey.TIMER_TICK)
             is GameEvent.MiniGameResultShown -> play(

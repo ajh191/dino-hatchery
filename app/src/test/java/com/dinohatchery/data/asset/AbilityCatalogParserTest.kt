@@ -5,9 +5,11 @@ import com.dinohatchery.domain.ability.ClearTarget
 import com.dinohatchery.domain.ability.MeteorBonusType
 import com.dinohatchery.domain.ability.MeteorBonusType.BITE
 import com.dinohatchery.domain.ability.MeteorBonusType.HELPER
-import com.dinohatchery.domain.ability.MeteorBonusType.POWER
+import com.dinohatchery.domain.ability.MeteorBonusType.COMBO
+import com.dinohatchery.domain.ability.MeteorBonusType.FINISHER
 import com.dinohatchery.domain.ability.MeteorBonusType.REWARD
 import com.dinohatchery.domain.ability.MeteorBonusType.TIME
+import com.dinohatchery.domain.ability.MeteorBonusType.WEAK_SPOT
 import com.dinohatchery.domain.ability.RunnerAbilityType
 import com.dinohatchery.domain.ability.RunnerAbilityType.BONUS_ITEM
 import com.dinohatchery.domain.ability.RunnerAbilityType.CHARGE
@@ -96,28 +98,28 @@ class AbilityCatalogParserTest {
         "coelophysis" to (listOf(HIGH_JUMP) to TIME),
         "plateosaurus" to (listOf(BONUS_ITEM) to REWARD),
         "herrerasaurus" to (listOf(MAGNET) to BITE),
-        "stegosaurus" to (listOf(SMASH_FRONT) to POWER),
+        "stegosaurus" to (listOf(SMASH_FRONT) to WEAK_SPOT),
         "archaeopteryx" to (listOf(GLIDE) to TIME),
         "compsognathus" to (listOf(SMALL_BODY) to TIME),
-        "kentrosaurus" to (listOf(START_SHIELD) to POWER),
+        "kentrosaurus" to (listOf(START_SHIELD) to WEAK_SPOT),
         "dilophosaurus" to (listOf(IGNORE_OBSTACLE) to BITE),
         "allosaurus" to (listOf(CHARGE) to BITE),
         "diplodocus" to (listOf(REACH) to REWARD),
         "mamenchisaurus" to (listOf(REACH) to REWARD),
         "brachiosaurus" to (listOf(SLOW_TIME, WARNING) to REWARD),
         "velociraptor" to (listOf(DOUBLE_JUMP) to TIME),
-        "iguanodon" to (listOf(SMASH_FRONT) to POWER),
-        "protoceratops" to (listOf(SAND_SHIELD) to POWER),
+        "iguanodon" to (listOf(SMASH_FRONT) to WEAK_SPOT),
+        "protoceratops" to (listOf(SAND_SHIELD) to COMBO),
         "oviraptor" to (listOf(BONUS_ITEM) to HELPER),
         "gallimimus" to (listOf(DISTANCE_BONUS) to TIME),
-        "pachycephalosaurus" to (listOf(CHARGE) to POWER),
+        "pachycephalosaurus" to (listOf(CHARGE) to COMBO),
         "koreanosaurus" to (listOf(DIG) to HELPER),
-        "triceratops" to (listOf(IGNORE_OBSTACLE) to POWER),
-        "ankylosaurus" to (listOf(START_SHIELD) to POWER),
+        "triceratops" to (listOf(IGNORE_OBSTACLE) to WEAK_SPOT),
+        "ankylosaurus" to (listOf(START_SHIELD) to FINISHER),
         "parasaurolophus" to (listOf(SLOW_TIME) to REWARD),
         "therizinosaurus" to (listOf(IGNORE_OBSTACLE) to HELPER),
         "deinonychus" to (listOf(STOMP) to BITE),
-        "koreaceratops" to (listOf(REVIVE) to POWER),
+        "koreaceratops" to (listOf(REVIVE) to FINISHER),
         "tyrannosaurus" to (listOf(CLEAR_SCREEN, COIN_BONUS) to BITE),
         "spinosaurus" to (listOf(CHARGE, SLIDE_COIN) to BITE),
         "giganotosaurus" to (listOf(CLEAR_SCREEN, HIGH_JUMP) to BITE),
@@ -135,9 +137,9 @@ class AbilityCatalogParserTest {
     }
 
     @Test
-    fun `운석 보너스 분포는 POWER 8 BITE 7 TIME 6 REWARD 6 HELPER 3 이고 전설 5종만 강화`() {
+    fun `운석 보너스 분포는 BITE 7 TIME 6 REWARD 6 WEAK_SPOT 4 HELPER 3 COMBO 2 FINISHER 2 이고 전설 5종만 강화`() {
         val counts = abilities.values.groupingBy { it.meteorBonus.type }.eachCount()
-        assertEquals(mapOf(POWER to 8, BITE to 7, TIME to 6, REWARD to 6, HELPER to 3), counts)
+        assertEquals(mapOf(BITE to 7, TIME to 6, REWARD to 6, WEAK_SPOT to 4, HELPER to 3, COMBO to 2, FINISHER to 2), counts)
         val legendary = dinosaurs.filter { it.grade == EggGrade.LEGENDARY }.map { it.id }.toSet()
         assertEquals(legendary, abilities.filterValues { it.meteorBonus.legendary }.keys)
     }

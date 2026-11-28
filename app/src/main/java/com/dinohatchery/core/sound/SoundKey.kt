@@ -94,6 +94,9 @@ enum class SoundKey(
     METEOR_BREAK("meteor_break", SoundKind.SFX, SoundBundle.METEOR),
     TIMER_TICK("timer_tick", SoundKind.SFX, SoundBundle.METEOR),
     HELPER_TAP("helper_tap", SoundKind.SFX, SoundBundle.METEOR, pitchJitter = true),
+    METEOR_WEAK_HIT("meteor_weak_hit", SoundKind.SFX, SoundBundle.METEOR),
+    METEOR_COMBO("meteor_combo", SoundKind.SFX, SoundBundle.METEOR),
+    METEOR_FINISHER("meteor_finisher", SoundKind.SFX, SoundBundle.METEOR),
 
     // ─── 특수 능력 (12절) ───
     ABILITY_READY("ability_ready", SoundKind.SFX, SoundBundle.RUNNER),

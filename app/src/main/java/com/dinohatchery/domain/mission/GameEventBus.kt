@@ -68,8 +68,19 @@ sealed interface GameEvent {
     /** 러닝 게임 안에서 일어난 일. [abilityType] 은 [RunnerEvent.ABILITY_USE] 일 때 쓴 능력. */
     data class RunnerAction(val event: RunnerEvent, val abilityType: RunnerAbilityType? = null) : GameEvent
 
-    /** 운석을 두드렸다. [byHelper] = HELPER 보너스로 공룡이 대신 두드림. */
-    data class MeteorHit(val crackStageChanged: Boolean, val byHelper: Boolean = false) : GameEvent
+    /**
+     * 운석을 두드렸다. [byHelper] = HELPER 보너스로 공룡이 대신 두드림.
+     * [weakSpot] = 약점을 눌렀다(WEAK_SPOT), [comboStageUp] = 콤보 단계가 올랐다(COMBO 10·20번째 탭).
+     */
+    data class MeteorHit(
+        val crackStageChanged: Boolean,
+        val byHelper: Boolean = false,
+        val weakSpot: Boolean = false,
+        val comboStageUp: Boolean = false,
+    ) : GameEvent
+
+    /** FINISHER 마무리 구간이 시작됐다(운석이 반짝인다). */
+    data object MeteorFinisherStarted : GameEvent
 
     /** 운석이 부서졌다(성공 순간). */
     data object MeteorBroken : GameEvent

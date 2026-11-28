@@ -3,7 +3,11 @@ package com.dinohatchery.feature.minigame.meteor.component
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -41,6 +45,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
+import com.dinohatchery.domain.ability.MeteorWeakSpot
 import com.dinohatchery.domain.model.CrackStage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -63,7 +68,10 @@ const val METEOR_TAG = "meteor"
 /**
  * 두드리는 운석. 손가락이 닿는 순간(down)을 한 번으로 센다(알 D-046 과 같음): 멀티터치는 새로 닿은 손가락마다 한 번.
  * 받아들일지는 ViewModel(1초 20회 제한)이 정하고, 받아들인 탭만 [feedbackState] 로 연출한다.
- * TalkBack 사용자는 접근성 클릭으로 두드린다.
+ * TalkBack 사용자는 접근성 클릭으로 두드린다(약점이 보이면 약점을, 아니면 가운데를 누른 것으로 친다).
+ *
+ * 운석 보너스(명세 12-4) 그림: [weakSpot] = 반짝이는 약점(WEAK_SPOT), [finisher] = 마무리 구간이라 운석이 금빛으로 반짝(FINISHER).
+ * [onTap] 의 fx·fy 는 누른 곳을 운석 칸 한 변에 대한 비율(0..1)로 준다(약점 판정용).
  */
 @Composable
 fun MeteorView(
@@ -71,11 +79,28 @@ fun MeteorView(
     feedbackState: MeteorFeedbackState,
     contentDescription: String,
     enabled: Boolean,
-    onTap: (x: Float, y: Float) -> Unit,
+    onTap: (x: Float, y: Float, fx: Float, fy: Float) -> Unit,
     modifier: Modifier = Modifier,
+    weakSpot: MeteorWeakSpot? = null,
+    finisher: Boolean = false,
 ) {
     val currentOnTap by rememberUpdatedState(onTap)
     val currentStage by rememberUpdatedState(crackStage)
+    val currentWeakSpot by rememberUpdatedState(weakSpot)
+    val currentFinisher by rememberUpdatedState(finisher)
+    // 약점·마무리 반짝임(0 → 1 → 0). 그리기 단계에서만 읽는다.
+    val twinkle = rememberInfiniteTransition(label = "meteorTwinkle").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(TWINKLE_MILLIS), RepeatMode.Reverse),
+        label = "twinkle",
+    )
+    fun tapAt(x: Float, y: Float) {
+        val size = feedbackState.size
+        val fx = if (size.width > 0) x / size.width else HALF
+        val fy = if (size.height > 0) y / size.height else HALF
+        currentOnTap(x, y, fx, fy)
+    }
     Box(
         modifier = modifier
             .testTag(METEOR_TAG)
@@ -85,7 +110,9 @@ fun MeteorView(
                 role = Role.Button
                 if (enabled) {
                     onClick {
-                        currentOnTap(feedbackState.size.width / 2f, feedbackState.size.height / 2f)
+                        val size = feedbackState.size
+                        val spot = currentWeakSpot?.center
+                        tapAt(size.width * (spot?.x ?: HALF), size.height * (spot?.y ?: HALF))
                         true
                     }
                 }
@@ -98,7 +125,7 @@ fun MeteorView(
                         event.changes.forEach { change ->
                             if (change.changedToDown()) {
                                 change.consume()
-                                currentOnTap(change.position.x, change.position.y)
+                                tapAt(change.position.x, change.position.y)
                             }
                         }
                     }
@@ -129,8 +156,11 @@ fun MeteorView(
                                 drawPath(outline, color = Palette.RockOutline, style = Stroke(width = radius * OUTLINE_WIDTH))
                                 drawCraters(center, radius)
                                 drawCracks(currentStage, center, radius, crackPath)
+                                if (currentFinisher) drawFinisherGlow(outline, center, radius, twinkle.value)
                             }
                         }
+                        // 약점은 흔들림과 상관없이 제자리에 그린다(누를 곳이 움직이지 않게).
+                        currentWeakSpot?.let { drawWeakSpot(it, twinkle.value) }
                     } else {
                         drawExplosion(feedbackState.chunks, center, radius, explosion)
                     }
@@ -152,13 +182,14 @@ class MeteorFeedbackState internal constructor(private val scope: CoroutineScope
     /** 운석 영역 크기(px). TalkBack 탭의 위치(가운데)를 정할 때 쓴다. */
     internal var size by mutableStateOf(IntSize.Zero)
 
-    fun onHit(x: Float, y: Float, strong: Boolean) {
+    /** 맞았다. [golden] 이면 약점을 눌러 금빛 반짝이가 튄다(WEAK_SPOT). */
+    fun onHit(x: Float, y: Float, strong: Boolean, golden: Boolean = false) {
         scope.launch {
             scale.snapTo(if (strong) STRONG_PRESSED_SCALE else PRESSED_SCALE)
             scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
         }
         scope.launch { shake(if (strong) STRONG_SHAKE_DEGREES else SHAKE_DEGREES, if (strong) STRONG_SHAKE_SWINGS else 1) }
-        val burst = DebrisBurst(Offset(x, y), strong)
+        val burst = DebrisBurst(Offset(x, y), strong, golden)
         bursts += burst
         if (bursts.size > MAX_BURSTS) bursts.removeAt(0)
         scope.launch {
@@ -210,7 +241,7 @@ fun rememberMeteorFeedbackState(key: Any?): MeteorFeedbackState {
 }
 
 /** 탭 한 번에 튀는 돌 부스러기. 방향·속도는 만들 때 정해 두고 [progress] 로 날아간다. */
-internal class DebrisBurst(val origin: Offset, strong: Boolean) {
+internal class DebrisBurst(val origin: Offset, strong: Boolean, val golden: Boolean = false) {
     val progress = Animatable(0f)
     val particles: List<Debris> = List(if (strong) STRONG_COUNT else COUNT) { i ->
         val count = if (strong) STRONG_COUNT else COUNT
@@ -345,9 +376,45 @@ private fun DrawScope.drawCracks(stage: CrackStage, center: Offset, radius: Floa
     }
 }
 
+/**
+ * WEAK_SPOT 약점: 금빛 원 + 하얀 가운데 + 네 갈래 반짝이. [t] 로 숨 쉬듯 커졌다 작아진다.
+ * 위치·크기는 계산기가 정한 비율 그대로(누르는 곳과 그림이 같다).
+ */
+private fun DrawScope.drawWeakSpot(spot: MeteorWeakSpot, t: Float) {
+    val c = Offset(spot.center.x * size.width, spot.center.y * size.height)
+    val r = spot.radius * size.width
+    drawCircle(color = Palette.WeakGlow.copy(alpha = WEAK_GLOW_MIN_ALPHA + WEAK_GLOW_ALPHA * t), radius = r * (1f + WEAK_GLOW_GROW * t), center = c)
+    drawCircle(color = Palette.WeakSpot, radius = r * WEAK_BODY, center = c)
+    drawCircle(color = Palette.WeakRim, radius = r * WEAK_BODY, center = c, style = Stroke(width = r * WEAK_RIM_WIDTH))
+    drawCircle(color = Color.White, radius = r * WEAK_CORE * (1f + WEAK_CORE_GROW * t), center = c)
+    // 네 갈래 반짝이(＋ 모양)
+    val arm = r * (WEAK_ARM_MIN + WEAK_ARM_GROW * t)
+    val stroke = r * WEAK_ARM_WIDTH
+    drawLine(Color.White, Offset(c.x - arm, c.y), Offset(c.x + arm, c.y), strokeWidth = stroke, cap = StrokeCap.Round)
+    drawLine(Color.White, Offset(c.x, c.y - arm), Offset(c.x, c.y + arm), strokeWidth = stroke, cap = StrokeCap.Round)
+}
+
+/** FINISHER 마무리 구간: 운석 둘레가 금빛으로 반짝이고 둘레에 별이 깜빡인다. */
+private fun DrawScope.drawFinisherGlow(outline: Path, center: Offset, radius: Float, t: Float) {
+    drawPath(
+        outline,
+        color = Palette.FinisherGlow.copy(alpha = FINISHER_MIN_ALPHA + (1f - FINISHER_MIN_ALPHA) * t),
+        style = Stroke(width = radius * FINISHER_WIDTH, join = StrokeJoin.Round),
+    )
+    repeat(FINISHER_SPARKLES) { i ->
+        val angle = (2 * PI * i / FINISHER_SPARKLES + FINISHER_SPARKLE_OFFSET).toFloat()
+        val on = if (i % 2 == 0) t else 1f - t // 번갈아 깜빡
+        drawCircle(
+            color = Palette.Sparkle.copy(alpha = on),
+            radius = radius * FINISHER_SPARKLE_RADIUS,
+            center = Offset(center.x + cos(angle) * radius * FINISHER_SPARKLE_DISTANCE, center.y + sin(angle) * radius * FINISHER_SPARKLE_DISTANCE),
+        )
+    }
+}
+
 private fun DrawScope.drawDebris(bursts: List<DebrisBurst>, radius: Float) {
-    val colors = Palette.DebrisTones
     bursts.forEach { burst ->
+        val colors = if (burst.golden) Palette.GoldenTones else Palette.DebrisTones
         val p = burst.progress.value
         val alpha = 1f - p
         burst.particles.forEach { d ->
@@ -442,6 +509,11 @@ private object Palette {
     val Flash = Color(0xFFFFF3C4)
     val Sparkle = Color(0xFFFFE082)
     val DebrisTones = listOf(Color(0xFF8D6E63), Color(0xFF5D4037), Color(0xFFFFB74D))
+    val GoldenTones = listOf(Color(0xFFFFE066), Color(0xFFFFFFFF), Color(0xFFFFB300))
+    val WeakGlow = Color(0xFFFFF59D)
+    val WeakSpot = Color(0xFFFFD54F)
+    val WeakRim = Color(0xFFFF8F00)
+    val FinisherGlow = Color(0xFFFFE066)
 }
 
 /** 운석 반지름 = 운석 영역 짧은 변 × 이 비율(나머지는 불빛·흔들림 여백). */
@@ -472,3 +544,21 @@ private const val STAR_COUNT = 48
 private const val STAR_RADIUS = 0.004f
 private const val STAR_MIN_SIZE = 0.6f
 private const val STAR_MIN_ALPHA = 0.35f
+private const val HALF = 0.5f
+private const val TWINKLE_MILLIS = 350
+private const val WEAK_GLOW_MIN_ALPHA = 0.35f
+private const val WEAK_GLOW_ALPHA = 0.4f
+private const val WEAK_GLOW_GROW = 0.25f
+private const val WEAK_BODY = 0.8f
+private const val WEAK_RIM_WIDTH = 0.12f
+private const val WEAK_CORE = 0.32f
+private const val WEAK_CORE_GROW = 0.25f
+private const val WEAK_ARM_MIN = 0.55f
+private const val WEAK_ARM_GROW = 0.3f
+private const val WEAK_ARM_WIDTH = 0.12f
+private const val FINISHER_MIN_ALPHA = 0.35f
+private const val FINISHER_WIDTH = 0.07f
+private const val FINISHER_SPARKLES = 6
+private const val FINISHER_SPARKLE_OFFSET = 0.5
+private const val FINISHER_SPARKLE_RADIUS = 0.045f
+private const val FINISHER_SPARKLE_DISTANCE = 1.18f

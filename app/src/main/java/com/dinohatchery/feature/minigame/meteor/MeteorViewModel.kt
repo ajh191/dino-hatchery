@@ -13,6 +13,8 @@ import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.domain.ability.MeteorBonus
 import com.dinohatchery.domain.ability.MeteorBonusCalculator
+import com.dinohatchery.domain.ability.MeteorPoint
+import com.dinohatchery.domain.ability.MeteorWeakSpot
 import com.dinohatchery.domain.logic.meteor.MeteorGame
 import com.dinohatchery.domain.logic.meteor.MeteorPhase
 import com.dinohatchery.domain.logic.meteor.MeteorTapResult
@@ -101,6 +103,9 @@ class MeteorViewModel @Inject constructor(
             meteorBonus = s.meteorBonus,
             timeLimitMillis = s.timeLimitMillis,
             tapsToBreak = s.tapsToBreak,
+            weakSpot = s.weakSpot,
+            combo = s.combo,
+            isFinisherActive = s.isFinisherActive,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -126,7 +131,7 @@ class MeteorViewModel @Inject constructor(
                 }
                 // 아직 첫 탭 전이면 새 보너스로 판을 다시 만든다.
                 if (!game.hasStarted && phase == MeteorScreenPhase.Ready(isResume = false)) {
-                    game = newGame()
+                    game = newGame(session.value.runId)
                     session.update { it.withGame(game) }
                 }
             }
@@ -135,7 +140,7 @@ class MeteorViewModel @Inject constructor(
 
     fun onEvent(event: MeteorUiEvent) {
         when (event) {
-            is MeteorUiEvent.MeteorTapped -> tap(event.x, event.y)
+            is MeteorUiEvent.MeteorTapped -> tap(event)
             MeteorUiEvent.PauseClicked -> pause(userRequested = true)
             MeteorUiEvent.AppPaused -> pause(userRequested = false)
             MeteorUiEvent.ResumeClicked -> resume()
@@ -156,18 +161,25 @@ class MeteorViewModel @Inject constructor(
         }
     }
 
-    private fun tap(x: Float, y: Float) {
+    private fun tap(event: MeteorUiEvent.MeteorTapped) {
         if (phase !is MeteorScreenPhase.Ready && phase != MeteorScreenPhase.Playing) return
         val crackBefore = game.crackStage
-        val result = game.tap(clock.elapsedRealtimeMillis())
+        val result = game.tap(clock.elapsedRealtimeMillis(), MeteorPoint(event.fx, event.fy))
         // 탭 직전 시간을 반영하며 공룡이 두드린 것부터 보여 준다.
         playHelperHits(crackBefore)
         when (result) {
             MeteorTapResult.Ignored -> Unit
             is MeteorTapResult.Hit -> {
-                gameEventBus.send(GameEvent.MeteorHit(crackStageChanged = result.crackStageChanged))
-                hapticManager.perform(if (result.crackStageChanged) HapticType.CRACK else HapticType.TAP)
-                _effects.tryEmit(MeteorEffect.Hit(x = x, y = y, strong = result.crackStageChanged))
+                gameEventBus.send(
+                    GameEvent.MeteorHit(
+                        crackStageChanged = result.crackStageChanged,
+                        weakSpot = result.weakSpotHit,
+                        comboStageUp = result.comboStageUp,
+                    ),
+                )
+                val strong = result.crackStageChanged || result.weakSpotHit
+                hapticManager.perform(if (strong) HapticType.CRACK else HapticType.TAP)
+                _effects.tryEmit(MeteorEffect.Hit(x = event.x, y = event.y, strong = strong, weakSpot = result.weakSpotHit))
             }
             MeteorTapResult.Broken -> {
                 broken()
@@ -252,10 +264,12 @@ class MeteorViewModel @Inject constructor(
         }
     }
 
-    private fun newGame(): MeteorGame = MeteorGame(bonus = MeteorBonusCalculator(bonus))
+    /** 결정(D-285): 약점 위치는 시드 고정 + 판 번호 → 다시하기마다 자리가 바뀌고, 같은 판은 늘 같다(테스트 가능). */
+    private fun newGame(runId: Int = 0): MeteorGame =
+        MeteorGame(bonus = MeteorBonusCalculator(bonus, GameConfig.Ability.Meteor.WEAK_SPOT_SEED + runId))
 
     private fun retry() {
-        game = newGame()
+        game = newGame(session.value.runId + 1)
         session.update {
             Session(
                 runId = it.runId + 1,
@@ -279,11 +293,25 @@ class MeteorViewModel @Inject constructor(
         if (warning && seconds > 0 && (seconds != s.secondsLeft || !s.isTimerWarning)) {
             gameEventBus.send(GameEvent.MeteorTimerTick(seconds))
         }
+        val weakSpot = game.weakSpot
+        val combo = game.combo
+        val finisher = game.isFinisherActive && game.phase != MeteorPhase.BROKEN
+        // FINISHER: 마무리 구간이 시작되는 순간 한 번 알린다(운석 반짝 + 효과음).
+        if (finisher && !s.isFinisherActive) gameEventBus.send(GameEvent.MeteorFinisherStarted)
         if (s.secondsLeft != seconds || s.isTimerWarning != warning ||
-            s.remainingDurability != durability || s.crackStage != crack
+            s.remainingDurability != durability || s.crackStage != crack ||
+            s.weakSpot != weakSpot || s.combo != combo || s.isFinisherActive != finisher
         ) {
             session.update {
-                it.copy(secondsLeft = seconds, isTimerWarning = warning, remainingDurability = durability, crackStage = crack)
+                it.copy(
+                    secondsLeft = seconds,
+                    isTimerWarning = warning,
+                    remainingDurability = durability,
+                    crackStage = crack,
+                    weakSpot = weakSpot,
+                    combo = combo,
+                    isFinisherActive = finisher,
+                )
             }
         }
     }
@@ -296,13 +324,25 @@ class MeteorViewModel @Inject constructor(
         secondsLeft = MeteorUiState.secondsCeil(game.remainingMillis),
         timeLimitMillis = game.timeLimitMillis,
         tapsToBreak = tapsToBreak(game.durability),
+        weakSpot = game.weakSpot,
+        combo = 0,
+        isFinisherActive = false,
     )
 
-    /** 혼자 두드려서 부수는 데 필요한 탭 수(새 계산기로 세어 본다 → POWER·BITE 가 그대로 반영된다). */
+    /**
+     * 혼자 쉬지 않고 두드려서 부수는 데 필요한 탭 수. 새 계산기로 콤보가 이어지는 간격으로 세어 본다
+     * → COMBO·FINISHER·BITE 가 그대로 반영된다. 약점(WEAK_SPOT)은 맞힐지 모르므로 세지 않는다.
+     */
     private fun tapsToBreak(durability: Int): Int {
         val calculator = MeteorBonusCalculator(bonus)
-        var damage = 0
-        while (damage < durability) damage += calculator.damageForTap()
+        var remaining = durability
+        while (remaining > 0) {
+            remaining -= calculator.damageForTap(
+                playedMillis = calculator.tapCount * ESTIMATE_TAP_GAP_MILLIS,
+                remainingDurability = remaining,
+                durability = durability,
+            ).damage
+        }
         return calculator.tapCount
     }
 
@@ -318,10 +358,16 @@ class MeteorViewModel @Inject constructor(
         val meteorBonus: MeteorBonus? = null,
         val timeLimitMillis: Long = GameConfig.Meteor.TIME_LIMIT_MILLIS,
         val tapsToBreak: Int = GameConfig.Meteor.DURABILITY / GameConfig.Meteor.DAMAGE_PER_TAP,
+        val weakSpot: MeteorWeakSpot? = null,
+        val combo: Int = 0,
+        val isFinisherActive: Boolean = false,
     )
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
         const val EFFECT_BUFFER = 16
+
+        /** [tapsToBreak] 를 셀 때의 탭 간격(콤보가 이어지는 0.4초보다 짧게). */
+        const val ESTIMATE_TAP_GAP_MILLIS = GameConfig.Ability.Meteor.COMBO_WINDOW_MILLIS / 2
     }
 }

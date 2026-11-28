@@ -69,7 +69,7 @@ fun MeteorReadyPanel(
             Text(
                 text = stringResource(
                     R.string.meteor_ready_message,
-                    // 공룡 보너스(TIME·POWER·BITE)가 반영된 이 판의 시간·탭 수.
+                    // 공룡 보너스(TIME·COMBO·FINISHER·BITE)가 반영된 이 판의 시간·탭 수.
                     formatAmount(timeLimitMillis / MILLIS_PER_SECOND),
                     formatAmount(tapsToBreak.toLong()),
                 ),
@@ -110,6 +110,44 @@ fun MeteorFinishBanner(broken: Boolean, modifier: Modifier = Modifier) {
 }
 
 /**
+ * 하는 중 운석 아래 한 줄(명세 12-4): 마무리 구간이면 "마무리 한 방! 2배로 세게!"(FINISHER),
+ * 아니면 콤보가 이어지는 동안 "콤보 12!"(COMBO), 약점이 보이면 "반짝이는 약점을 눌러 봐요!"(WEAK_SPOT).
+ * 보여 줄 것이 없으면 아무것도 그리지 않는다. 콤보 숫자는 오를 때마다 통 튄다.
+ *
+ * @param finisherTimes 마무리 구간의 배율 글자(예 "2"). null 이면 마무리 구간이 아니다.
+ * @param combo 보여 줄 콤보 수. null 이면 보여 주지 않는다.
+ */
+@Composable
+fun MeteorBonusStatus(
+    finisherTimes: String?,
+    combo: Int?,
+    showWeakSpotHint: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val (text, color) = when {
+        finisherTimes != null -> stringResource(R.string.meteor_finisher_active, finisherTimes) to BrokenBannerColor
+        combo != null -> stringResource(R.string.meteor_combo, formatAmount(combo.toLong())) to ComboColor
+        showWeakSpotHint -> stringResource(R.string.meteor_weak_spot_hint) to Color.White
+        else -> return
+    }
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(combo, finisherTimes) {
+        scale.snapTo(STATUS_BUMP_SCALE)
+        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+    }
+    Text(
+        text = text,
+        style = if (finisherTimes != null || combo != null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+        color = color,
+        textAlign = TextAlign.Center,
+        modifier = modifier.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        },
+    )
+}
+
+/**
  * 쉬는 팝업. 바깥을 누르거나 뒤로 가기 = 계속하기.
  * 결정: [그만하기] 는 정산 없이 로비로 돌아간다. 운석 부수기 보상은 결과(부숨/시간 끝)에 따라 정해지므로
  * 도중에 그만두면 받을 것이 없고, 실패 보상(골드 30)을 몇 초 만에 받는 일도 막는다. 팝업에 미리 알려 준다.
@@ -132,6 +170,20 @@ private const val PULSE_SCALE = 1.08f
 private const val PULSE_MILLIS = 700
 private const val BANNER_START_SCALE = 0.4f
 private val BrokenBannerColor = Color(0xFFFFE082)
+private val ComboColor = Color(0xFF80DEEA)
+private const val STATUS_BUMP_SCALE = 1.25f
+
+@Preview(showBackground = true, backgroundColor = 0xFF2E2560, widthDp = 360)
+@Composable
+private fun MeteorComboStatusPreview() {
+    DinoTheme { MeteorBonusStatus(finisherTimes = null, combo = 12, showWeakSpotHint = false, modifier = Modifier.padding(DinoDimens.SpaceL)) }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF2E2560, widthDp = 360)
+@Composable
+private fun MeteorFinisherStatusPreview() {
+    DinoTheme { MeteorBonusStatus(finisherTimes = "2", combo = null, showWeakSpotHint = false, modifier = Modifier.padding(DinoDimens.SpaceL)) }
+}
 
 @Preview(showBackground = true, backgroundColor = 0xFF2E2560, widthDp = 360)
 @Composable

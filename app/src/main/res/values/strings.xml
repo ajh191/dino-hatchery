@@ -225,7 +225,13 @@
     <string name="cd_dex_ability_locked">미니게임 능력은 아직 비밀이에요</string>
     <string name="runner_ability_tip">이 친구는 %1$s 능력이 있어요!\n%2$s</string>
     <string name="cd_runner_ability_tip">능력 안내: %1$s. %2$s</string>
-    <string name="meteor_bonus_power">%1$s번째 탭마다 더 세게 쾅! (+%2$s)</string>
+    <string name="meteor_bonus_weak_spot">반짝이는 약점을 누르면 %1$s배로 쾅!</string>
+    <string name="meteor_bonus_combo">쉬지 않고 두드리면 점점 세져요! (최고 %1$s배)</string>
+    <string name="meteor_bonus_finisher">운석이 거의 부서지면 %1$s배로 쾅!</string>
+    <string name="meteor_combo">콤보 %1$s!</string>
+    <string name="meteor_finisher_active">마무리 한 방! %1$s배로 세게!</string>
+    <string name="meteor_weak_spot_hint">반짝이는 약점을 눌러 봐요!</string>
+    <string name="cd_meteor_weak_spot">반짝이는 약점이 있어요</string>
     <string name="meteor_bonus_bite">한 번 두드려도 %1$s배로 세게!</string>
     <string name="meteor_bonus_time">시간이 %1$s초 더 있어요!</string>
     <string name="meteor_bonus_reward">부수면 골드를 %1$s%% 더 받아요!</string>

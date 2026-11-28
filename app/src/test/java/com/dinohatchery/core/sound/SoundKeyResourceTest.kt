@@ -51,9 +51,9 @@ class SoundKeyResourceTest {
     }
 
     @Test
-    fun `명세 14절 소리 수 - 효과음 56 징글 9 목소리 6 울음 30 BGM 4`() {
+    fun `명세 14절 소리 수 - 효과음 59 징글 9 목소리 6 울음 30 BGM 4`() {
         fun files(kind: SoundKind) = SoundKey.entries.filter { it.kind == kind }.sumOf { it.resourceNames.size }
-        assertEquals(56, files(SoundKind.SFX))
+        assertEquals(59, files(SoundKind.SFX))
         assertEquals(9, files(SoundKind.JINGLE))
         assertEquals(6, files(SoundKind.VOICE))
         assertEquals(30, files(SoundKind.ROAR))

@@ -28,7 +28,7 @@ audio { width:100%; height:36px; }
 .missing { color:var(--muted); font-style: italic; margin:0; }
 </style></head><body><main>
 <h1>공룡알 부화장 · 소리 미리듣기</h1>
-<p class="lead">tools/soundgen 으로 직접 합성한 소리 105개. 들어 보고 느낌을 tools/soundgen/review.toml 에 적어 주세요. (이 페이지는 build.py 가 자동으로 만들어요)</p>
+<p class="lead">tools/soundgen 으로 직접 합성한 소리 108개. 들어 보고 느낌을 tools/soundgen/review.toml 에 적어 주세요. (이 페이지는 build.py 가 자동으로 만들어요)</p>
 <p class="lead">배경 음악은 반복 재생돼요. 브라우저가 다시 시작할 때 아주 짧게 끊길 수 있는데, 그건 파일이 아니라 브라우저 때문이에요. 파일 자체의 이음새는 각 곡 아래 '이음새 듣기' 조각으로 확인해 주세요.</p>
 <nav>
 <a href="#ui">공통 UI</a>
@@ -256,6 +256,21 @@ audio { width:100%; height:36px; }
 <p class="feel">공룡이 대신 &#x27;통&#x27; (운석 두드리기보다 작게)</p>
 <p class="meta">HELPER 보너스로 공룡이 대신 두드림 (meteor_hit 보다 작게) · 0.06초</p>
 <audio controls preload="none" src="../app/src/main/res/raw/helper_tap.ogg"></audio>
+</div>
+<div class="card"><div class="key">meteor_weak_hit<span class="badge ok">검사 통과</span></div>
+<p class="feel">약점 명중! 맑고 경쾌한 &#x27;팅-띵&#x27;</p>
+<p class="meta">WEAK_SPOT 약점 명중 (맑고 경쾌하게) · 0.22초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/meteor_weak_hit.ogg"></audio>
+</div>
+<div class="card"><div class="key">meteor_combo<span class="badge ok">검사 통과</span></div>
+<p class="feel">콤보 단계가 올라요! 빠르게 오르는 세 음 &#x27;또로링&#x27;</p>
+<p class="meta">COMBO 단계가 오를 때 (10번째·20번째 탭) · 0.30초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/meteor_combo.ogg"></audio>
+</div>
+<div class="card"><div class="key">meteor_finisher<span class="badge ok">검사 통과</span></div>
+<p class="feel">운석이 반짝! 마무리 구간을 알리는 부드러운 반짝이 &#x27;샤라랑&#x27;</p>
+<p class="meta">FINISHER 마무리 구간 시작 (운석이 반짝일 때) · 0.60초</p>
+<audio controls preload="none" src="../app/src/main/res/raw/meteor_finisher.ogg"></audio>
 </div>
 </div></section>
 <section id="ability"><div class="sec-head"><h2>특수 능력</h2>

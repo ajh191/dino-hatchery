@@ -490,10 +490,40 @@ object GameConfig {
 
         /** 12-4 운석 부수기 보너스 (MeteorBonusType). [LEGENDARY_] 는 전설 5종의 강화 수치. */
         object Meteor {
-            /** POWER: [POWER_EVERY_TAPS] 번째 탭마다 추가 피해. */
-            const val POWER_EVERY_TAPS = 5
-            const val POWER_EXTRA_DAMAGE = 10
-            const val LEGENDARY_POWER_EXTRA_DAMAGE = 20
+            /**
+             * WEAK_SPOT 약점 찌르기: 플레이 시간 0초부터 [WEAK_SPOT_INTERVAL_MILLIS] 마다 약점이 나타나
+             * [WEAK_SPOT_STAY_MILLIS] 동안 머문다. 누르면 피해 [WEAK_SPOT_DAMAGE](보통 탭 대신), 한 번 누르면 사라진다.
+             * 위치·크기는 운석 칸(정사각형) 한 변에 대한 비율. 결정(D-285): 반지름 0.11 → 지름 0.22 —
+             * 운석 칸은 화면 폭의 90% 라 가장 좁은 폰(320dp)에서도 지름 63dp(명세 56dp 이상).
+             * 가운데는 운석 가운데에서 [WEAK_SPOT_MAX_CENTER_DISTANCE] 안(운석 반지름 0.38 − 약점 반지름 − 여유)이라 늘 돌 위에 있다.
+             * 아이 손가락을 배려해 그린 원보다 [WEAK_SPOT_HIT_SLOP_PERCENT]% 넓게 맞은 것으로 친다.
+             */
+            const val WEAK_SPOT_INTERVAL_MILLIS = 3_000L
+            const val WEAK_SPOT_STAY_MILLIS = 1_200L
+            const val WEAK_SPOT_DAMAGE = 5
+            const val LEGENDARY_WEAK_SPOT_DAMAGE = 8
+            const val WEAK_SPOT_RADIUS = 0.11f
+            const val WEAK_SPOT_MAX_CENTER_DISTANCE = 0.24f
+            const val WEAK_SPOT_HIT_SLOP_PERCENT = 125
+            const val WEAK_SPOT_SEED = 20_261_128L
+
+            /**
+             * COMBO 연속 박치기: 직전 탭과 [COMBO_WINDOW_MILLIS] 안에 이어 누르면 콤보 +1, 아니면 1부터.
+             * [COMBO_STAGE_1_TAPS] 번째 탭부터 피해 [COMBO_STAGE_1_PERCENT]%, [COMBO_STAGE_2_TAPS] 번째부터 [COMBO_STAGE_2_PERCENT]%.
+             * 콤보 숫자는 [COMBO_DISPLAY_MIN] 부터 화면에 보인다.
+             */
+            const val COMBO_WINDOW_MILLIS = 400L
+            const val COMBO_STAGE_1_TAPS = 10
+            const val COMBO_STAGE_2_TAPS = 20
+            const val COMBO_STAGE_1_PERCENT = 150
+            const val COMBO_STAGE_2_PERCENT = 200
+            const val LEGENDARY_COMBO_STAGE_2_PERCENT = 250
+            const val COMBO_DISPLAY_MIN = 2
+
+            /** FINISHER 마무리 한 방: 남은 단단함이 [FINISHER_THRESHOLD_PERCENT]% 이하면 탭 피해 배율(%). */
+            const val FINISHER_THRESHOLD_PERCENT = 30
+            const val FINISHER_DAMAGE_PERCENT = 200
+            const val LEGENDARY_FINISHER_DAMAGE_PERCENT = 300
 
             /** BITE: 탭 1번 피해 배율(%). 소수점은 누적했다가 정수가 될 때 적용. */
             const val BITE_DAMAGE_PERCENT = 150
