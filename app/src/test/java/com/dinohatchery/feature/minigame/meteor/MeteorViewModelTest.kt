@@ -36,7 +36,7 @@ import kotlin.random.Random
 
 /**
  * 8단계 완료 기준을 ViewModel 수준에서 확인한다(FN-GAME-002).
- * - 첫 탭에 시작, 1초 10회 제한, 균열 단계 연출, 마지막 3초 강조, 쉬는 동안 시간 정지
+ * - 첫 탭에 시작, 1초 20회 제한, 균열 단계 연출, 마지막 3초 강조, 쉬는 동안 시간 정지
  * - 부숨/시간 끝 → 한 번만 정산 → 지갑·아이템에 보상이 정확히 들어감
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -90,7 +90,7 @@ class MeteorViewModelTest {
         }
     }
 
-    /** 0.1초마다 한 번(제한 1초 10회 그대로) [count] 번 두드린다. */
+    /** 0.1초마다 한 번(제한 1초 20회 아래) [count] 번 두드린다. */
     private fun MeteorViewModel.tapRhythm(count: Int) = repeat(count) {
         tap()
         frames(TAP_INTERVAL_MILLIS)
@@ -141,15 +141,15 @@ class MeteorViewModelTest {
     }
 
     @Test
-    fun `1초에 10번을 넘는 탭은 세지 않고 소리도 연출도 없다`() = runTest {
+    fun `1초에 20번을 넘는 탭은 세지 않고 소리도 연출도 없다`() = runTest {
         val vm = newViewModel()
         subscribe(vm)
 
-        repeat(15) { vm.tap() } // 같은 순간 15번(여러 손가락)
+        repeat(25) { vm.tap() } // 같은 순간 25번(여러 손가락)
 
-        assertEquals(110, vm.state.remainingDurability)
-        assertEquals(10, sound.played.size)
-        assertEquals(10, effects.size)
+        assertEquals(100, vm.state.remainingDurability)
+        assertEquals(20, sound.played.size)
+        assertEquals(20, effects.size)
     }
 
     @Test

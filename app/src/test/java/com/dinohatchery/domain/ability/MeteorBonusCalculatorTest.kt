@@ -207,7 +207,7 @@ class MeteorBonusCalculatorTest {
     }
 
     private companion object {
-        /** 1초 10회 제한에 걸리지 않는 탭 간격. */
+        /** 1초 20회 제한에 걸리지 않는 탭 간격. */
         const val TAP_GAP = 110L
         const val STEP = 16L
     }

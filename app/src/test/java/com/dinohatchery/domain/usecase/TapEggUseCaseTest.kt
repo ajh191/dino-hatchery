@@ -26,11 +26,11 @@ class TapEggUseCaseTest {
     }
 
     @Test
-    fun `같은 순간 15번 두드리면 10번만 차감된다`() {
-        val (after, results) = tapMany(HatchingEngine.newProgress(EggGrade.COMMON), count = 15, intervalMillis = 0)
+    fun `같은 순간 25번 두드리면 20번만 차감된다`() {
+        val (after, results) = tapMany(HatchingEngine.newProgress(EggGrade.COMMON), count = 25, intervalMillis = 0)
 
-        assertEquals(90, after.remainingTaps)
-        assertEquals(10, results.count { it is TapResult.Applied })
+        assertEquals(80, after.remainingTaps)
+        assertEquals(20, results.count { it is TapResult.Applied })
         assertEquals(5, results.count { it == TapResult.RateLimited })
     }
 
@@ -49,8 +49,8 @@ class TapEggUseCaseTest {
         val complete = HatchProgress(totalTaps = 100, remainingTaps = 0)
         repeat(20) { assertEquals(TapResult.AlreadyComplete, tapEgg(complete)) }
 
-        // 같은 순간이지만 위 20번이 제한을 쓰지 않았으므로 10번 모두 받아들인다.
-        val (_, results) = tapMany(HatchingEngine.newProgress(EggGrade.COMMON), count = 10, intervalMillis = 0)
+        // 같은 순간이지만 위 20번이 제한을 쓰지 않았으므로 20번 모두 받아들인다.
+        val (_, results) = tapMany(HatchingEngine.newProgress(EggGrade.COMMON), count = 20, intervalMillis = 0)
         assertTrue(results.all { it is TapResult.Applied })
     }
 
@@ -58,7 +58,7 @@ class TapEggUseCaseTest {
     fun `UseCase 인스턴스마다 제한 창이 따로다`() {
         val other = TapEggUseCase(clock)
         val p = HatchingEngine.newProgress(EggGrade.COMMON)
-        repeat(10) { tapEgg(p) }
+        repeat(20) { tapEgg(p) }
 
         assertEquals(TapResult.RateLimited, tapEgg(p))
         assertTrue(other(p) is TapResult.Applied)

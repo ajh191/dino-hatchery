@@ -8,7 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** FN-GAME-002 규칙: 15초, 단단함 120, 탭 1 = 1, 1초 10회 제한, 균열 3단계, 쉬는 시간 제외. */
+/** FN-GAME-002 규칙: 15초, 단단함 120, 탭 1 = 1, 1초 20회 제한, 균열 3단계, 쉬는 시간 제외. */
 class MeteorGameTest {
 
     private val game = MeteorGame()
@@ -61,15 +61,15 @@ class MeteorGameTest {
     }
 
     @Test
-    fun `최근 1초 안에 10번을 넘는 탭은 무시한다`() {
-        game.tapEvery(count = 10, interval = 10L) // 0~90ms 에 10번
+    fun `최근 1초 안에 20번을 넘는 탭은 무시한다`() {
+        game.tapEvery(count = 20, interval = 10L) // 0~190ms 에 20번
 
         assertEquals(MeteorTapResult.Ignored, game.tap(500L))
-        assertEquals(110, game.remainingDurability)
+        assertEquals(100, game.remainingDurability)
 
         // 첫 탭에서 1초가 지나면 다시 받는다.
         assertTrue(game.tap(1_000L) is MeteorTapResult.Hit)
-        assertEquals(109, game.remainingDurability)
+        assertEquals(99, game.remainingDurability)
     }
 
     @Test
@@ -212,7 +212,7 @@ class MeteorGameTest {
     }
 
     private companion object {
-        const val TAP_INTERVAL = 100L // 1초에 10번(제한 그대로)
+        const val TAP_INTERVAL = 100L // 1초에 10번(제한 20번 아래)
         const val FRAME = 16L
     }
 }

@@ -62,7 +62,7 @@ const val METEOR_TAG = "meteor"
 
 /**
  * 두드리는 운석. 손가락이 닿는 순간(down)을 한 번으로 센다(알 D-046 과 같음): 멀티터치는 새로 닿은 손가락마다 한 번.
- * 받아들일지는 ViewModel(1초 10회 제한)이 정하고, 받아들인 탭만 [feedbackState] 로 연출한다.
+ * 받아들일지는 ViewModel(1초 20회 제한)이 정하고, 받아들인 탭만 [feedbackState] 로 연출한다.
  * TalkBack 사용자는 접근성 클릭으로 두드린다.
  */
 @Composable

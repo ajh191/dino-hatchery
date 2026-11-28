@@ -35,7 +35,7 @@ import org.junit.Test
  * 2단계 완료 기준을 ViewModel 수준에서 확인한다.
  * - 일반 알 100탭 → 부화 결과 → 도감 데이터 등록
  * - 메모리 탭은 300ms 디바운스 / ON_STOP 에 저장 → 재실행해도 진행률 유지
- * - 1초에 10회 초과 탭은 무시
+ * - 1초에 20회 초과 탭은 무시
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HatcheryViewModelTest {
@@ -139,23 +139,23 @@ class HatcheryViewModelTest {
     }
 
     @Test
-    fun `1초에 10번 넘는 탭은 무시하고 연출도 하지 않는다`() = runTest {
+    fun `1초에 20번 넘는 탭은 무시하고 연출도 하지 않는다`() = runTest {
         val vm = newViewModel()
         subscribe(vm)
 
         vm.effects.test {
-            repeat(15) { vm.tap() } // 같은 순간(멀티터치 포함) 15번
-            repeat(10) { assertTrue(awaitItem() is HatcheryEffect.TapAccepted) }
+            repeat(25) { vm.tap() } // 같은 순간(멀티터치 포함) 25번
+            repeat(20) { assertTrue(awaitItem() is HatcheryEffect.TapAccepted) }
             expectNoEvents()
         }
-        assertEquals(90, vm.shownRemaining)
-        assertEquals(10, sound.played.count { it == SoundKey.EGG_TAP })
-        assertEquals(10, haptic.performed.size)
+        assertEquals(80, vm.shownRemaining)
+        assertEquals(20, sound.played.count { it == SoundKey.EGG_TAP })
+        assertEquals(20, haptic.performed.size)
 
         // 1초가 지나면 다시 받는다.
         clock.advance(1_000)
         vm.tap()
-        assertEquals(89, vm.shownRemaining)
+        assertEquals(79, vm.shownRemaining)
     }
 
     @Test
@@ -165,7 +165,7 @@ class HatcheryViewModelTest {
 
         repeat(100) {
             vm.tap()
-            clock.advance(100) // 초당 10번: 제한에 걸리지 않는 가장 빠른 속도
+            clock.advance(100) // 초당 10번(제한 20번 아래)
         }
         advanceUntilIdle()
 

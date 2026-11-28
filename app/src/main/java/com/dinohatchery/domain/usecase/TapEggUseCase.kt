@@ -10,7 +10,7 @@ import javax.inject.Inject
 
 /** 알 탭 한 번의 결과. */
 sealed interface TapResult {
-    /** 1초 10회 제한에 걸려 무시됨. 화면은 아무 반응도 하지 않는다. */
+    /** 1초 20회 제한에 걸려 무시됨. 화면은 아무 반응도 하지 않는다. */
     data object RateLimited : TapResult
 
     /** 이미 100% 라 무시됨(부화 진행 중). */

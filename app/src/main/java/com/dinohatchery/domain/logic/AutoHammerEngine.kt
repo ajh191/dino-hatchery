@@ -13,7 +13,7 @@ import com.dinohatchery.domain.model.IncubatorProgress
  *
  * - 결정: 정산 시각은 뒤로 가지 않는다. 기기 시계를 뒤로 돌리면 그 시각을 다시 지날 때까지 자동 망치가 멈춰 있고,
  *   앞으로 돌려도 자동 망치 하나가 깎는 양은 최대 [GameConfig.Accelerator.AUTO_HAMMER_MAX_TAPS] 다.
- * - 사용자 탭 제한(1초 10회)과는 별개로 합산된다.
+ * - 사용자 탭 제한(1초 20회)과는 별개로 합산된다.
  */
 object AutoHammerEngine {
 

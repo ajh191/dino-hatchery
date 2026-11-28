@@ -45,7 +45,7 @@ import javax.inject.Inject
 /**
  * 3.3 운석 부수기 (FN-GAME-002) + 플레이 공룡의 운석 보너스 (명세 12-4).
  *
- * 흐름: 운석 탭 → [MeteorGame.tap](1초 10회 제한·시간 반영) → 효과음·진동·연출 → 단단함 0 이면 성공.
+ * 흐름: 운석 탭 → [MeteorGame.tap](1초 20회 제한·시간 반영) → 효과음·진동·연출 → 단단함 0 이면 성공.
  * 화면 프레임마다 [onFrame] → [MeteorGame.advance](HELPER 자동 탭 포함) → 15초(+TIME)가 지나면 실패.
  * 끝나면 [SettleMeteorGameUseCase] 로 한 번만 정산 → 결과 팝업(3.4).
  *

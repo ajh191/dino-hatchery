@@ -56,7 +56,7 @@ class MeteorBonusCalculator(val bonus: MeteorBonus? = null) {
             0
         }
 
-    /** HELPER 자동 탭 간격(ms). 없으면 null. 10회/초 제한과 별개다. */
+    /** HELPER 자동 탭 간격(ms). 없으면 null. 20회/초 제한과 별개다. */
     val helperIntervalMillis: Long? =
         if (type == MeteorBonusType.HELPER) {
             if (legendary) Cfg.LEGENDARY_HELPER_TAP_INTERVAL_MILLIS else Cfg.HELPER_TAP_INTERVAL_MILLIS

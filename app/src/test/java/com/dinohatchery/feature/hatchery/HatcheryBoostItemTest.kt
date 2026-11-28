@@ -228,7 +228,7 @@ class HatcheryBoostItemTest {
         vm.use(ItemType.AUTO_HAMMER)
 
         repeat(5) {
-            repeat(2) { vm.tap() } // 1초에 10번 = 아이 탭 최대
+            repeat(2) { vm.tap() } // 1초에 10번(아이 탭 제한 20번 아래)
             passForeground(200)
         }
 

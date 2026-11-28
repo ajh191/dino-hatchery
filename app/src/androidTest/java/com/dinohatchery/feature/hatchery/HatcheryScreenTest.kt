@@ -107,7 +107,7 @@ class HatcheryScreenTest {
         val remaining = remainingTaps()
         assumeTrue("일반 알(100탭 이하)일 때만 실행", remaining <= COMMON_TAPS)
 
-        // 초당 10번 제한보다 조금 느리게 두드린다.
+        // 초당 20번 제한보다 느리게 두드린다.
         repeat(remaining) {
             composeRule.onNodeWithTag(TAPPABLE_EGG_TAG).performClick()
             Thread.sleep(TAP_INTERVAL_MILLIS)

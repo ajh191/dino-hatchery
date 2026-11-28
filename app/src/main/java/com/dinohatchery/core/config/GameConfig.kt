@@ -22,9 +22,9 @@ import com.dinohatchery.domain.model.RunMilestone
  */
 object GameConfig {
 
-    /** [FN-MAIN-001] 매크로 방지용 탭 속도 제한 (슬라이딩 윈도우). 운석 부수기에도 동일 적용. */
+    /** [FN-MAIN-001] 매크로 방지용 탭 속도 제한 (슬라이딩 윈도우). 운석 부수기에도 동일 적용. 결정: 명세의 1초 20회 대신 20회(D-284). */
     object TapLimit {
-        const val MAX_TAPS_PER_WINDOW = 10
+        const val MAX_TAPS_PER_WINDOW = 20
         const val WINDOW_MILLIS = 1_000L
     }
 
@@ -507,7 +507,7 @@ object GameConfig {
             const val REWARD_GOLD_BONUS_PERCENT = 50
             const val LEGENDARY_REWARD_GOLD_BONUS_PERCENT = 100
 
-            /** HELPER: 이 간격마다 자동으로 1번 두드려 준다(10회/초 제한과 별개). */
+            /** HELPER: 이 간격마다 자동으로 1번 두드려 준다(20회/초 제한과 별개). */
             const val HELPER_TAP_INTERVAL_MILLIS = 1_000L
 
             /** 결정(D-221): 명세에 전설 HELPER 수치가 없어(지금 전설 중 HELPER 는 없다) 두 배 빠르게 정해 둔다. */

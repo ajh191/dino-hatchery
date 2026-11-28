@@ -115,7 +115,7 @@ class MeteorScreenTest {
         openMeteor()
         val goldBefore = goldInDb()
         val hammersBefore = hammersInDb()
-        // 게임 루프(프레임)를 멈추고 0.11초마다 한 번씩(1초 10회 제한 아래) 두드린다.
+        // 게임 루프(프레임)를 멈추고 0.11초마다 한 번씩(1초 20회 제한 아래) 두드린다.
         // 프레임이 없어도 탭마다 흐른 시간이 반영된다(한 번에 0.1초까지) → 120번째 탭은 약 11.9초 → 성공.
         composeRule.mainClock.autoAdvance = false
         repeat(TAPS_TO_BREAK) {
