@@ -331,14 +331,29 @@ class RunnerViewModelTest {
     }
 
     @Test
-    fun `부딪혀서 끝나면 함께 뛴 공룡을 정산 이벤트에 싣는다(호감도 +1)`() = runTest {
+    fun `50m 를 넘기 전에 부딪히면 공룡을 싣지 않아 호감도가 오르지 않는다(D-302)`() = runTest {
         val events = recordEvents(sounds.bus)
         val vm = newViewModel()
         subscribe(vm)
-        crashAndShowResult(vm)
+        val result = crashAndShowResult(vm)
+        assertTrue(result.run.distanceMeters < GameConfig.Affection.RUN_MIN_DISTANCE_METERS)
 
         val finished = events.filterIsInstance<com.dinohatchery.domain.mission.GameEvent.RunFinished>().single()
-        assertEquals(GameConfig.Character.DEFAULT_SPECIES_ID, finished.speciesId)
+        assertNull(finished.speciesId)
+        assertEquals(result.run.distanceMeters, finished.distanceMeters) // 미션 거리·보상은 그대로
+        assertTrue(vm.uiState.value.affectionGains.isEmpty())
+    }
+
+    @Test
+    fun `호감도는 50m 이상 달리고 부딪혀 끝난 판에만 - 그만하기는 거리와 상관없이 없음`() {
+        val id = GameConfig.Character.DEFAULT_SPECIES_ID
+        val min = GameConfig.Affection.RUN_MIN_DISTANCE_METERS
+        assertEquals(50, min)
+        assertNull(RunnerViewModel.affectionPartner(id, distanceMeters = min - 1, quit = false))
+        assertEquals(id, RunnerViewModel.affectionPartner(id, distanceMeters = min, quit = false))
+        assertEquals(id, RunnerViewModel.affectionPartner(id, distanceMeters = 1_234, quit = false))
+        assertNull(RunnerViewModel.affectionPartner(id, distanceMeters = 1_234, quit = true))
+        assertNull(RunnerViewModel.affectionPartner(null, distanceMeters = 1_234, quit = false))
     }
 
     @Test

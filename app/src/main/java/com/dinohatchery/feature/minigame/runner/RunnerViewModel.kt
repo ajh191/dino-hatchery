@@ -290,7 +290,8 @@ class RunnerViewModel @Inject constructor(
         )
         // 함께 뛴 공룡을 정산에 실어 보낸다 → 호감도 +1(16-2, AffectionTracker). 게임 코드는 호감도를 모른다.
         // 결정(D-299, 사용자 요청): [그만하기] 로 끝낸 판은 "1판 끝내기" 가 아니라서 공룡을 싣지 않는다 → 호감도·결과 한 줄 없음.
-        val partner = if (quit) null else currentSpeciesId
+        // 결정(D-302, 사용자 요청): 50m 를 넘게 달리지 못한 판도 싣지 않는다.
+        val partner = affectionPartner(currentSpeciesId, run.distanceMeters, quit)
         session.update { it.copy(affectionGains = emptyList()) }
         val settlement = applicationScope.async { runCatching { settleRunnerGame(run, partner) }.getOrNull() }
         viewModelScope.launch {
@@ -348,7 +349,14 @@ class RunnerViewModel @Inject constructor(
 
     private fun setPhase(phase: RunnerPhase) = session.update { it.copy(phase = phase) }
 
-    private companion object {
-        const val STOP_TIMEOUT_MILLIS = 5_000L
+    internal companion object {
+        private const val STOP_TIMEOUT_MILLIS = 5_000L
+
+        /**
+         * 정산에 실어 호감도를 올릴 공룡(16-2 함께 놀기). [그만하기] 로 끝냈거나(D-299) 실제로 달린 거리가
+         * [GameConfig.Affection.RUN_MIN_DISTANCE_METERS] 보다 짧으면(D-302) null → 호감도가 오르지 않는다.
+         */
+        fun affectionPartner(speciesId: String?, distanceMeters: Int, quit: Boolean): String? =
+            speciesId.takeIf { !quit && distanceMeters >= GameConfig.Affection.RUN_MIN_DISTANCE_METERS }
     }
 }

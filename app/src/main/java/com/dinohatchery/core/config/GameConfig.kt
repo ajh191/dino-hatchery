@@ -659,6 +659,9 @@ object GameConfig {
 
         /** 함께 놀기: 러닝 1판 +1, 운석 1판 +1, 탐험에서 돌아와 [보상 받기] 하면 함께 간 공룡마다 +2. */
         const val RUN_POINTS = 1
+
+        /** 결정(D-302, 사용자 요청): 러닝은 이만큼(실제로 달린 거리, m) 이상 달린 판에만 호감도가 오른다. */
+        const val RUN_MIN_DISTANCE_METERS = 50
         const val METEOR_POINTS = 1
         const val EXPEDITION_POINTS = 2
 
