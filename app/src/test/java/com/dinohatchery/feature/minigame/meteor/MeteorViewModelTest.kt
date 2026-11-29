@@ -14,6 +14,7 @@ import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakePlayCharacterRepository
 import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newObservePlayCharacter
+import com.dinohatchery.testutil.recordEvents
 import com.dinohatchery.testutil.FakeHapticManager
 import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
@@ -59,7 +60,7 @@ class MeteorViewModelTest {
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, clock, Random(0)),
             miniGameRecordRepository = data.miniGameRecordRepository,
             random = FixedRandom(bonusRoll),
-            gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
+            gameEventBus = sounds.bus, // 정산 이벤트(MeteorFinished)도 확인한다
         ),
         miniGameRecordRepository = data.miniGameRecordRepository,
         observePlayCharacter = newObservePlayCharacter(data, FakePlayCharacterRepository()),
@@ -197,6 +198,37 @@ class MeteorViewModelTest {
         assertEquals(1, hammers)
         assertEquals(11_900L, data.recordsState.value[MiniGameType.METEOR])
         assertEquals(11_900L, vm.state.bestClearMillis)
+    }
+
+    @Test
+    fun `부수면 함께 한 공룡을 정산 이벤트에 싣는다(호감도 +1)`() = runTest {
+        val events = recordEvents(sounds.bus)
+        val vm = newViewModel(bonusRoll = NO_BONUS)
+        subscribe(vm)
+
+        vm.tapRhythm(120)
+        showResult()
+
+        val finished = events.filterIsInstance<com.dinohatchery.domain.mission.GameEvent.MeteorFinished>().single()
+        assertTrue(finished.success)
+        assertEquals(GameConfig.Character.DEFAULT_SPECIES_ID, finished.speciesId)
+    }
+
+    @Test
+    fun `못 부수면 실패 보상은 받지만 공룡을 싣지 않아 호감도가 오르지 않는다`() = runTest {
+        val events = recordEvents(sounds.bus)
+        val vm = newViewModel(bonusRoll = NO_BONUS)
+        subscribe(vm)
+
+        vm.tapRhythm(50)
+        vm.frames(15_000)
+        showResult()
+
+        val finished = events.filterIsInstance<com.dinohatchery.domain.mission.GameEvent.MeteorFinished>().single()
+        assertFalse(finished.success)
+        assertNull(finished.speciesId)
+        assertTrue(vm.state.affectionGains.isEmpty())
+        assertEquals(GameConfig.NewUser.GOLD + 30, gold)
     }
 
     @Test

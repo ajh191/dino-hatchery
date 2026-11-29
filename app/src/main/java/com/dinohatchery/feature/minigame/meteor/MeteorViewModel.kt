@@ -273,7 +273,8 @@ class MeteorViewModel @Inject constructor(
         val run = game.result()
         setPhase(MeteorScreenPhase.Finishing(broken = run.broken))
         // 함께 한 공룡을 정산에 실어 보낸다 → 호감도 +1(16-2, AffectionTracker).
-        val partner = session.value.characterSpeciesId
+        // 결정(D-300, 사용자 요청): 시간 안에 못 부순 판은 공룡을 싣지 않는다 → 호감도·결과 한 줄 없음(실패 보상 골드 30 은 그대로).
+        val partner = if (run.broken) session.value.characterSpeciesId else null
         session.update { it.copy(affectionGains = emptyList()) }
         val settlement = applicationScope.async { runCatching { settleMeteorGame(run, partner) }.getOrNull() }
         viewModelScope.launch {

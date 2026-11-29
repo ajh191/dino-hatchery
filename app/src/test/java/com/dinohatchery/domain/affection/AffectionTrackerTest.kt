@@ -38,7 +38,7 @@ class AffectionTrackerTest {
     }
 
     @Test
-    fun `운석 부수기를 그 공룡으로 끝내면 성공·실패와 상관없이 +1`() = runTest {
+    fun `운석 부수기 이벤트에 공룡이 실려 있으면 판마다 +1 - 실패한 판은 화면이 공룡을 싣지 않는다(D-300)`() = runTest {
         startTracker()
         bus.send(GameEvent.MeteorFinished(success = false, speciesId = "triceratops"))
         bus.send(GameEvent.MeteorFinished(success = true, speciesId = "triceratops"))
