@@ -219,7 +219,7 @@ class RunnerViewModel @Inject constructor(
             RunnerUiEvent.AbilityPressed -> if (phase == RunnerPhase.Playing) engine.activateAbility()
             RunnerUiEvent.PauseClicked, RunnerUiEvent.AppPaused -> pause()
             RunnerUiEvent.ResumeClicked -> resume()
-            RunnerUiEvent.QuitClicked -> if (phase == RunnerPhase.Paused) finishRun(crashed = false)
+            RunnerUiEvent.QuitClicked -> if (phase == RunnerPhase.Paused) finishRun(crashed = false, quit = true)
             RunnerUiEvent.RetryClicked -> if (phase is RunnerPhase.Result) retry()
             is RunnerUiEvent.ViewSized -> {
                 viewWidth = RunnerViewport.forWidth(event.widthPx).viewWidthMeters
@@ -274,8 +274,9 @@ class RunnerViewModel @Inject constructor(
     /**
      * 판을 끝내고 한 번만 정산한다. 정산(DB 쓰기)은 앱 스코프에서 해서 화면을 떠나도 취소되지 않는다.
      * 부딪혔으면 [GameConfig.Runner.CRASH_PAUSE_MILLIS] 동안 멈춘 화면을 보여 준 뒤 결과 팝업을 띄운다.
+     * @param quit 일시정지에서 [그만하기] 로 끝냈다 → 달린 만큼 보상은 받지만 호감도는 오르지 않는다(D-299).
      */
-    private fun finishRun(crashed: Boolean) {
+    private fun finishRun(crashed: Boolean, quit: Boolean = false) {
         if (phase == RunnerPhase.Finishing || phase is RunnerPhase.Result) return
         countdownJob?.cancel()
         if (!crashed) engine.end()
@@ -288,7 +289,8 @@ class RunnerViewModel @Inject constructor(
             bonusGold = engine.bonusGold,
         )
         // 함께 뛴 공룡을 정산에 실어 보낸다 → 호감도 +1(16-2, AffectionTracker). 게임 코드는 호감도를 모른다.
-        val partner = currentSpeciesId
+        // 결정(D-299, 사용자 요청): [그만하기] 로 끝낸 판은 "1판 끝내기" 가 아니라서 공룡을 싣지 않는다 → 호감도·결과 한 줄 없음.
+        val partner = if (quit) null else currentSpeciesId
         session.update { it.copy(affectionGains = emptyList()) }
         val settlement = applicationScope.async { runCatching { settleRunnerGame(run, partner) }.getOrNull() }
         viewModelScope.launch {

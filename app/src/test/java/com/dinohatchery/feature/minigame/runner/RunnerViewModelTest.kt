@@ -18,6 +18,7 @@ import com.dinohatchery.testutil.FakePlayCharacterRepository
 import com.dinohatchery.testutil.MainDispatcherRule
 import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newObservePlayCharacter
+import com.dinohatchery.testutil.recordEvents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -59,7 +60,7 @@ class RunnerViewModelTest {
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, Random(0)),
             miniGameRecordRepository = data.miniGameRecordRepository,
             milestoneRepository = data.milestoneRepository,
-            gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
+            gameEventBus = sounds.bus, // 정산 이벤트(RunFinished)도 확인한다
             clock = data.clock,
         ),
         observePlayCharacter = newObservePlayCharacter(data, playCharacter),
@@ -311,6 +312,33 @@ class RunnerViewModelTest {
         assertNull(vm.world.crashedObstacleId)
         assertEquals(GameConfig.NewUser.GOLD + result.settlement!!.reward.totalGold, gold)
         assertTrue(SoundKey.RUN_HIT !in sound.played)
+    }
+
+    @Test
+    fun `그만하기로 끝내면 보상은 받지만 함께 뛴 공룡을 싣지 않아 호감도가 오르지 않는다`() = runTest {
+        val events = recordEvents(sounds.bus)
+        val vm = newViewModel()
+        subscribe(vm)
+        vm.onEvent(RunnerUiEvent.Jump)
+        vm.frames(2.0)
+        vm.onEvent(RunnerUiEvent.PauseClicked)
+
+        vm.onEvent(RunnerUiEvent.QuitClicked)
+
+        val finished = events.filterIsInstance<com.dinohatchery.domain.mission.GameEvent.RunFinished>().single()
+        assertNull(finished.speciesId)
+        assertTrue(vm.uiState.value.affectionGains.isEmpty())
+    }
+
+    @Test
+    fun `부딪혀서 끝나면 함께 뛴 공룡을 정산 이벤트에 싣는다(호감도 +1)`() = runTest {
+        val events = recordEvents(sounds.bus)
+        val vm = newViewModel()
+        subscribe(vm)
+        crashAndShowResult(vm)
+
+        val finished = events.filterIsInstance<com.dinohatchery.domain.mission.GameEvent.RunFinished>().single()
+        assertEquals(GameConfig.Character.DEFAULT_SPECIES_ID, finished.speciesId)
     }
 
     @Test
