@@ -9,6 +9,7 @@ import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.usecase.AffectionGranter
 import com.dinohatchery.domain.usecase.AnswerQuizUseCase
+import com.dinohatchery.domain.usecase.CancelExpeditionUseCase
 import com.dinohatchery.domain.usecase.FeedSnackUseCase
 import com.dinohatchery.domain.usecase.GrantPlayAffectionUseCase
 import com.dinohatchery.domain.usecase.ObservePetCountUseCase
@@ -162,6 +163,12 @@ fun newClaimExpeditionReward(
     clock = data.clock,
     random = random,
 )
+
+/** 탐험 그만두기 (D-301). */
+fun newCancelExpedition(
+    data: FakeGameData,
+    scheduler: ExpeditionNotificationScheduler = FakeExpeditionScheduler(),
+): CancelExpeditionUseCase = CancelExpeditionUseCase(data.transactionRunner, data.expeditionRepository, scheduler, data.clock)
 
 // ─── 13절 다이아 수급 (퀴즈·미션·기록 달성) ───
 

@@ -10,6 +10,7 @@ import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.data.repository.SettingsRepository
 import com.dinohatchery.data.repository.TransactionRunner
 import com.dinohatchery.domain.logic.ExpeditionRules
+import com.dinohatchery.domain.model.CancelExpeditionResult
 import com.dinohatchery.domain.model.ClaimExpeditionResult
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.Expedition
@@ -124,6 +125,33 @@ class ClaimExpeditionRewardUseCase @Inject constructor(
             gameEventBus.send(GameEvent.ExpeditionClaimed(result.expedition.dinoIds))
             runCatchingNotCancel { scheduler.cancel(expeditionId) }
         }
+        return result
+    }
+}
+
+/**
+ * 탐험 그만두기 (D-301, 사용자 요청). 탐험 중인 탐험대를 바로 집으로 불러온다.
+ * 보상은 주지 않고 ExpeditionClaimed 이벤트도 보내지 않는다 → 함께 간 공룡의 호감도도 오르지 않는다.
+ * 탐험 기록은 지운다(그 탐험지는 바로 다시 보낼 수 있다). 예약한 완료 알림은 취소한다.
+ * 기기 시간으로 이미 끝났으면 그만두지 않는다 → 아이가 받을 수 있는 선물을 잃지 않는다([보상 받기] 로 바뀐다).
+ */
+class CancelExpeditionUseCase @Inject constructor(
+    private val transactionRunner: TransactionRunner,
+    private val expeditionRepository: ExpeditionRepository,
+    private val scheduler: ExpeditionNotificationScheduler,
+    private val clock: Clock,
+) {
+    suspend operator fun invoke(expeditionId: Long): CancelExpeditionResult {
+        val result = transactionRunner {
+            val expedition = expeditionRepository.get(expeditionId)
+            when {
+                expedition == null || expedition.claimed -> CancelExpeditionResult.NotFound
+                ExpeditionRules.isFinished(expedition, clock.nowMillis()) -> CancelExpeditionResult.AlreadyFinished
+                !expeditionRepository.cancel(expeditionId) -> CancelExpeditionResult.NotFound
+                else -> CancelExpeditionResult.Cancelled(expedition)
+            }
+        }
+        if (result is CancelExpeditionResult.Cancelled) runCatchingNotCancel { scheduler.cancel(expeditionId) }
         return result
     }
 }

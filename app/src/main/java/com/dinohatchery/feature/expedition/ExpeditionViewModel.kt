@@ -9,7 +9,9 @@ import com.dinohatchery.domain.mission.GameEvent
 import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.mission.RewardSource
 import com.dinohatchery.domain.model.AffectionSource
+import com.dinohatchery.domain.model.CancelExpeditionResult
 import com.dinohatchery.domain.model.ClaimExpeditionResult
+import com.dinohatchery.domain.usecase.CancelExpeditionUseCase
 import com.dinohatchery.domain.usecase.ClaimExpeditionRewardUseCase
 import com.dinohatchery.domain.usecase.ObserveExpeditionBoardUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,6 +46,7 @@ class ExpeditionViewModel @Inject constructor(
     private val claimExpeditionReward: ClaimExpeditionRewardUseCase,
     private val clock: Clock,
     private val gameEventBus: GameEventBus,
+    private val cancelExpedition: CancelExpeditionUseCase,
 ) : ViewModel() {
 
     private data class ScreenState(
@@ -93,6 +96,37 @@ class ExpeditionViewModel @Inject constructor(
         when (event) {
             is ExpeditionUiEvent.ClaimClicked -> onClaim(event.expeditionId)
             ExpeditionUiEvent.DismissDialog -> screen.update { it.copy(dialog = null, affectionGains = emptyList()) }
+            is ExpeditionUiEvent.CancelClicked -> onCancelClicked(event.expeditionId)
+            ExpeditionUiEvent.ConfirmCancel -> onConfirmCancel()
+        }
+    }
+
+    private fun onCancelClicked(expeditionId: Long) {
+        val s = screen.value
+        if (s.claimingId != null || s.dialog != null) return
+        val card = uiState.value.cards
+            .firstOrNull { it is DestinationCardUi.InProgress && it.expeditionId == expeditionId } ?: return
+        screen.update { it.copy(dialog = ExpeditionDialog.ConfirmCancel(card.destinationId, expeditionId)) }
+    }
+
+    /** 결정(D-301): 보상·호감도 없이 집으로 불러온다. 그 사이 끝났으면 팝업만 닫는다(카드가 [보상 받기] 로 바뀐다). */
+    private fun onConfirmCancel() {
+        val s = screen.value
+        val confirm = s.dialog as? ExpeditionDialog.ConfirmCancel ?: return
+        if (s.claimingId != null) return // [그만둘래요] 연타 → 한 번만.
+        screen.update { it.copy(claimingId = confirm.expeditionId) }
+        viewModelScope.launch {
+            val dialog = try {
+                when (cancelExpedition(confirm.expeditionId)) {
+                    is CancelExpeditionResult.Cancelled -> ExpeditionDialog.Cancelled(confirm.destinationId)
+                    CancelExpeditionResult.AlreadyFinished, CancelExpeditionResult.NotFound -> null
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ExpeditionDialog.CancelFailed
+            }
+            screen.update { it.copy(claimingId = null, dialog = dialog) }
         }
     }
 

@@ -31,4 +31,6 @@ class RoomExpeditionRepository @Inject constructor(
         )
 
     override suspend fun markClaimed(expeditionId: Long): Boolean = expeditionDao.markClaimed(expeditionId) > 0
+
+    override suspend fun cancel(expeditionId: Long): Boolean = expeditionDao.deleteActive(expeditionId) > 0
 }

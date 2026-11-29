@@ -72,3 +72,15 @@ sealed interface ClaimExpeditionResult {
     data object AlreadyClaimed : ClaimExpeditionResult
     data object NotFound : ClaimExpeditionResult
 }
+
+/** 탐험 그만두기 결과 (D-301). */
+sealed interface CancelExpeditionResult {
+    /** 그만뒀다: 공룡들이 집에 돌아왔고 보상·호감도는 없다. */
+    data class Cancelled(val expedition: Expedition) : CancelExpeditionResult
+
+    /** 그 사이 탐험이 끝났다 → 그만두지 않는다(선물을 받을 수 있다). */
+    data object AlreadyFinished : CancelExpeditionResult
+
+    /** 없거나 이미 보상을 받았다. */
+    data object NotFound : CancelExpeditionResult
+}

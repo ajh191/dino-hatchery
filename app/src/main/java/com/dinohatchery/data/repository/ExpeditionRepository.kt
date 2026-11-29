@@ -18,4 +18,7 @@ interface ExpeditionRepository {
 
     /** 처음 수령이면 true, 이미 받았으면 false. */
     suspend fun markClaimed(expeditionId: Long): Boolean
+
+    /** 탐험 그만두기: 아직 보상을 받지 않은 탐험을 지운다(공룡들이 집에 돌아온다). 지웠으면 true. */
+    suspend fun cancel(expeditionId: Long): Boolean
 }

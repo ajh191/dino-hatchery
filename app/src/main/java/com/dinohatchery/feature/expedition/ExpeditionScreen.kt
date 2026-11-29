@@ -48,6 +48,7 @@ import com.dinohatchery.core.designsystem.component.AffectionGainLine
 import com.dinohatchery.core.designsystem.component.AffectionGainUi
 import com.dinohatchery.core.designsystem.component.DinoPopup
 import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
+import com.dinohatchery.core.designsystem.component.DinoSecondaryButton
 import com.dinohatchery.core.designsystem.dino.DinoImage
 import com.dinohatchery.core.designsystem.component.RewardList
 import com.dinohatchery.core.designsystem.formatAmount
@@ -61,6 +62,7 @@ import kotlinx.serialization.Serializable
 fun expeditionCardTag(destinationId: String): String = "expedition_card_$destinationId"
 fun expeditionSendTag(destinationId: String): String = "expedition_send_$destinationId"
 fun expeditionClaimTag(destinationId: String): String = "expedition_claim_$destinationId"
+fun expeditionCancelTag(destinationId: String): String = "expedition_cancel_$destinationId"
 
 /** 4.2 탐험하기 — 하단 탭 (결정 D-266: 상점의 세그먼트에서 탭으로 옮김). */
 @Serializable
@@ -128,6 +130,7 @@ fun ExpeditionContent(
                     claiming = card.expeditionIdOrNull() != null && card.expeditionIdOrNull() == uiState.claimingId,
                     onSend = { onOpenSetup(card.destinationId) },
                     onClaim = { id -> onEvent(ExpeditionUiEvent.ClaimClicked(id)) },
+                    onCancel = { id -> onEvent(ExpeditionUiEvent.CancelClicked(id)) },
                 )
             }
         }
@@ -138,6 +141,7 @@ fun ExpeditionContent(
             dialog = dialog,
             affectionGains = uiState.affectionGains,
             onDismiss = { onEvent(ExpeditionUiEvent.DismissDialog) },
+            onConfirmCancel = { onEvent(ExpeditionUiEvent.ConfirmCancel) },
         )
     }
 }
@@ -150,7 +154,7 @@ private fun DestinationCardUi.expeditionIdOrNull(): Long? = when (this) {
 
 /**
  * 탐험지 카드: [그림] 이름·설명 / (탐험 중) 함께 간 친구 + 남은 시간 + 진행 막대 / 버튼.
- * 쉬는 중 = [탐험 보내기], 탐험 중 = 버튼 없음(남은 시간), 끝남 = 주황 테두리 + [보상 받기].
+ * 쉬는 중 = [탐험 보내기], 탐험 중 = 남은 시간 + [탐험 그만두기](D-301), 끝남 = 주황 테두리 + [보상 받기].
  */
 @Composable
 private fun DestinationCard(
@@ -158,6 +162,7 @@ private fun DestinationCard(
     claiming: Boolean,
     onSend: () -> Unit,
     onClaim: (expeditionId: Long) -> Unit,
+    onCancel: (expeditionId: Long) -> Unit = {},
 ) {
     val style = ExpeditionDestinations.styleOf(card.destinationId)
     val name = stringResource(style.nameRes)
@@ -185,7 +190,14 @@ private fun DestinationCard(
                         .fillMaxWidth()
                         .testTag(expeditionSendTag(card.destinationId)),
                 )
-                is DestinationCardUi.InProgress -> Unit
+                is DestinationCardUi.InProgress -> DinoSecondaryButton(
+                    text = stringResource(R.string.action_cancel_expedition),
+                    onClick = { onCancel(card.expeditionId) },
+                    enabled = !claiming,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(expeditionCancelTag(card.destinationId)),
+                )
                 is DestinationCardUi.Finished -> DinoPrimaryButton(
                     text = stringResource(R.string.action_claim_reward),
                     onClick = { onClaim(card.expeditionId) },
@@ -324,8 +336,41 @@ private fun RemainingRow(card: DestinationCardUi.InProgress, color: Color) {
 }
 
 @Composable
-private fun ExpeditionDialogHost(dialog: ExpeditionDialog, affectionGains: List<AffectionGainUi>, onDismiss: () -> Unit) {
+private fun ExpeditionDialogHost(
+    dialog: ExpeditionDialog,
+    affectionGains: List<AffectionGainUi>,
+    onDismiss: () -> Unit,
+    onConfirmCancel: () -> Unit = {},
+) {
     when (dialog) {
+        is ExpeditionDialog.ConfirmCancel -> DinoPopup(
+            title = stringResource(R.string.expedition_cancel_title),
+            message = stringResource(
+                R.string.expedition_cancel_message,
+                stringResource(ExpeditionDestinations.nameRes(dialog.destinationId)),
+            ),
+            iconRes = ExpeditionDestinations.styleOf(dialog.destinationId).iconRes,
+            confirmText = stringResource(R.string.action_confirm_cancel_expedition),
+            onConfirm = onConfirmCancel,
+            dismissText = stringResource(R.string.action_keep_expedition),
+            onDismissRequest = onDismiss,
+        )
+        is ExpeditionDialog.Cancelled -> DinoPopup(
+            title = stringResource(R.string.expedition_cancelled_title),
+            message = stringResource(R.string.expedition_cancelled_message),
+            iconRes = ExpeditionDestinations.styleOf(dialog.destinationId).iconRes,
+            confirmText = stringResource(R.string.action_ok),
+            onConfirm = onDismiss,
+            onDismissRequest = onDismiss,
+        )
+        ExpeditionDialog.CancelFailed -> DinoPopup(
+            title = stringResource(R.string.expedition_cancel_failed_title),
+            message = stringResource(R.string.expedition_cancel_failed_message),
+            confirmText = stringResource(R.string.action_ok),
+            onConfirm = onDismiss,
+            onDismissRequest = onDismiss,
+            sound = PopupSound.SOFT_ERROR,
+        )
         is ExpeditionDialog.Claimed -> DinoPopup(
             title = stringResource(R.string.expedition_claimed_title),
             message = stringResource(

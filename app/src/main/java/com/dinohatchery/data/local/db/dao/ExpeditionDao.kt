@@ -25,4 +25,8 @@ interface ExpeditionDao {
     /** 보상 중복 수령 방지: 아직 안 받은 경우에만 1 을 돌려준다. */
     @Query("UPDATE expedition SET claimed = 1 WHERE expeditionId = :expeditionId AND claimed = 0")
     suspend fun markClaimed(expeditionId: Long): Int
+
+    /** 탐험 그만두기(D-301): 아직 보상을 받지 않은 탐험만 지운다. 지웠으면 1. */
+    @Query("DELETE FROM expedition WHERE expeditionId = :expeditionId AND claimed = 0")
+    suspend fun deleteActive(expeditionId: Long): Int
 }

@@ -278,6 +278,13 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
             expeditionsState.value = expeditionsState.value.map { if (it == target) it.copy(claimed = true) else it }
             return true
         }
+
+        /** Room(ExpeditionDao.deleteActive)과 같은 규칙: 아직 안 받은 탐험만 지운다. */
+        override suspend fun cancel(expeditionId: Long): Boolean {
+            val target = expeditionsState.value.firstOrNull { it.expeditionId == expeditionId && !it.claimed } ?: return false
+            expeditionsState.value = expeditionsState.value - target
+            return true
+        }
     }
 
     /** Room(CollectionRewardDao.claim)과 같은 규칙: 처음 받을 때만 true. */

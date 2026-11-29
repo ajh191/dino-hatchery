@@ -43,6 +43,7 @@ class ExpeditionViewModelTest {
         claimExpeditionReward = newClaimExpeditionReward(data, scheduler, FixedRandom(99)),
         clock = data.clock,
         gameEventBus = sounds.bus,
+        cancelExpedition = com.dinohatchery.testutil.newCancelExpedition(data, scheduler),
     )
 
     private fun TestScope.subscribe(vm: ExpeditionViewModel) {
@@ -64,6 +65,7 @@ class ExpeditionViewModelTest {
             claimExpeditionReward = newClaimExpeditionReward(data, scheduler, FixedRandom(99), sounds.bus),
             clock = data.clock,
             gameEventBus = sounds.bus,
+            cancelExpedition = com.dinohatchery.testutil.newCancelExpedition(data, scheduler),
         )
         subscribe(vm)
         val id = (vm.card("volcano") as DestinationCardUi.Finished).expeditionId
@@ -79,6 +81,32 @@ class ExpeditionViewModelTest {
 
         vm.onEvent(ExpeditionUiEvent.DismissDialog)
         assertTrue(vm.uiState.value.affectionGains.isEmpty())
+    }
+
+    @Test
+    fun `탐험 중에 그만두기를 확인하면 공룡들이 돌아오고 선물·호감도는 없다(D-301)`() = runTest {
+        newStartExpedition(data, scheduler)("volcano", listOf("eoraptor", "triceratops"), 4)
+        val goldBefore = data.walletState.value.gold
+        val vm = newViewModel()
+        subscribe(vm)
+        val id = (vm.card("volcano") as DestinationCardUi.InProgress).expeditionId
+
+        vm.onEvent(ExpeditionUiEvent.CancelClicked(id))
+        assertEquals(ExpeditionDialog.ConfirmCancel("volcano", id), vm.uiState.value.dialog)
+        // [계속 탐험할게요] → 그대로.
+        vm.onEvent(ExpeditionUiEvent.DismissDialog)
+        assertTrue(vm.card("volcano") is DestinationCardUi.InProgress)
+
+        vm.onEvent(ExpeditionUiEvent.CancelClicked(id))
+        vm.onEvent(ExpeditionUiEvent.ConfirmCancel)
+
+        assertEquals(ExpeditionDialog.Cancelled("volcano"), vm.uiState.value.dialog)
+        assertEquals(DestinationCardUi.Idle("volcano"), vm.card("volcano"))
+        assertTrue(data.expeditionRepository.getActive().isEmpty())
+        assertEquals(goldBefore, data.walletState.value.gold)
+        assertTrue(data.affectionsState.value.isEmpty())
+        assertTrue(vm.uiState.value.affectionGains.isEmpty())
+        assertEquals(listOf(id), scheduler.cancelled)
     }
 
     @Test

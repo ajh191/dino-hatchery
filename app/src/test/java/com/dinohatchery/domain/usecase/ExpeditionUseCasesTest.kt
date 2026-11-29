@@ -125,6 +125,43 @@ class ExpeditionUseCasesTest {
     }
 
     @Test
+    fun `그만두면 기록을 지우고 알림을 취소한다 - 보상도 이벤트도 없다(D-301)`() = runTest {
+        val id = (send(ids = listOf("eoraptor", "triceratops"), hours = 8) as StartExpeditionResult.Started).expedition.expeditionId
+        data.clock.advance(hour)
+        val bus = GameEventBus()
+        val events = recordEvents(bus)
+        val goldBefore = data.walletState.value.gold
+        val eggsBefore = data.eggsState.value.size
+
+        val result = com.dinohatchery.testutil.newCancelExpedition(data, scheduler)(id)
+
+        assertTrue(result is com.dinohatchery.domain.model.CancelExpeditionResult.Cancelled)
+        assertTrue(data.expeditionsState.value.isEmpty())
+        assertEquals(goldBefore, data.walletState.value.gold)
+        assertEquals(eggsBefore, data.eggsState.value.size)
+        assertEquals(listOf(id), scheduler.cancelled)
+        assertTrue(events.isEmpty())
+        // 같은 탐험지로 바로 다시 보낼 수 있다.
+        assertTrue(send(ids = listOf("eoraptor")) is StartExpeditionResult.Started)
+    }
+
+    @Test
+    fun `이미 끝난 탐험은 그만두지 않는다 - 선물을 받을 수 있다`() = runTest {
+        val id = (send(hours = 1) as StartExpeditionResult.Started).expedition.expeditionId
+        data.clock.advance(hour)
+
+        assertEquals(
+            com.dinohatchery.domain.model.CancelExpeditionResult.AlreadyFinished,
+            com.dinohatchery.testutil.newCancelExpedition(data, scheduler)(id),
+        )
+        assertTrue(claimWith(99)(id) is ClaimExpeditionResult.Claimed)
+        assertEquals(
+            com.dinohatchery.domain.model.CancelExpeditionResult.NotFound,
+            com.dinohatchery.testutil.newCancelExpedition(data, scheduler)(id),
+        )
+    }
+
+    @Test
     fun `확률 보상에 당첨되면 함께 받는다`() = runTest {
         val id = (send(hours = 4) as StartExpeditionResult.Started).expedition.expeditionId
         data.clock.advance(4 * hour)

@@ -44,6 +44,15 @@ sealed interface ExpeditionDialog {
 
     /** 저장에 실패했다(선물도 그대로). */
     data object Failed : ExpeditionDialog
+
+    /** [탐험 그만두기] 확인: 그만두면 선물도 없고 친구들과 더 친해지지도 않는다(D-301). */
+    data class ConfirmCancel(val destinationId: String, val expeditionId: Long) : ExpeditionDialog
+
+    /** 그만뒀다 → 탐험대가 집에 돌아왔다. */
+    data class Cancelled(val destinationId: String) : ExpeditionDialog
+
+    /** 그만두기를 저장하지 못했다(탐험은 그대로). */
+    data object CancelFailed : ExpeditionDialog
 }
 
 /**
@@ -62,6 +71,12 @@ data class ExpeditionUiState(
 sealed interface ExpeditionUiEvent {
     data class ClaimClicked(val expeditionId: Long) : ExpeditionUiEvent
     data object DismissDialog : ExpeditionUiEvent
+
+    /** 탐험 중 카드의 [탐험 그만두기] → 확인 팝업. */
+    data class CancelClicked(val expeditionId: Long) : ExpeditionUiEvent
+
+    /** 확인 팝업의 [그만둘래요]. */
+    data object ConfirmCancel : ExpeditionUiEvent
 }
 
 /** 판 + 지금 시각 → 탐험지 카드. 순수 계산이라 시간을 바꿔 가며 단위 테스트한다. */

@@ -505,6 +505,16 @@
     <string name="expedition_claimed_egg_message">알은 내 알 목록에 넣었어요.</string>
     <string name="expedition_claim_failed_title">앗, 받지 못했어요</string>
     <string name="expedition_claim_failed_message">선물은 그대로 있어요. 다시 해 볼까요?</string>
+    <!-- 탐험 그만두기 (D-301) -->
+    <string name="action_cancel_expedition">탐험 그만두기</string>
+    <string name="expedition_cancel_title">탐험을 그만둘까요?</string>
+    <string name="expedition_cancel_message">%1$s에서 지금 돌아오면 선물은 받을 수 없어요.\n친구들과 더 친해지지도 않아요.</string>
+    <string name="action_confirm_cancel_expedition">그만둘래요</string>
+    <string name="action_keep_expedition">계속 탐험할게요</string>
+    <string name="expedition_cancelled_title">탐험대가 집에 돌아왔어요</string>
+    <string name="expedition_cancelled_message">다음에 또 탐험을 보내 봐요!</string>
+    <string name="expedition_cancel_failed_title">앗, 그만두지 못했어요</string>
+    <string name="expedition_cancel_failed_message">탐험은 그대로 이어지고 있어요. 다시 해 볼까요?</string>
     <string name="expedition_list_separator">, </string>
 
     <!-- 4.2.1 탐험 준비 -->
