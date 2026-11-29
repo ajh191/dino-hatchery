@@ -88,7 +88,14 @@ fun DinoNavHost(
             onBackClick = { navController.navigateUp() },
             onOpenQuiz = navController::navigateToQuiz,
         )
-        dexDetailScreen(onBackClick = { navController.navigateUp() })
+        dexDetailScreen(
+            onBackClick = { navController.navigateUp() },
+            // 16-5: 간식 고르기 팝업의 [상점에서 사기] → 상점 간식 목록을 바로 보여 준다.
+            onGoShopSnacks = {
+                shopFocusRequest.value = ShopFocus.SNACKS
+                navController.navigateToTopLevel(TopLevelDestination.SHOP)
+            },
+        )
         // 2.3 도감 보상: 받는 순간 저장되므로 뒤로 가기는 도감으로 돌아가기만 한다.
         collectionRewardScreen(onBackClick = { navController.navigateUp() })
         miniGameScreen(

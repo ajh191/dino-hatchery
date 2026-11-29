@@ -96,6 +96,7 @@ class StartExpeditionUseCase @Inject constructor(
  *
  * 결정(D-152): 확률 보상은 트랜잭션 전에 한 번만 뽑는다(운석 D-139 와 같은 이유). 공룡 수 보너스는
  * 떠날 때 기록한 마리 수로 계산한다. 알 보상은 획득 경로 EXPEDITION 으로 기록한다.
+ * 받으면 ExpeditionClaimed(함께 간 공룡) 이벤트를 보낸다 → 호감도 마리마다 +2(16절, AffectionTracker).
  */
 class ClaimExpeditionRewardUseCase @Inject constructor(
     private val transactionRunner: TransactionRunner,
@@ -104,6 +105,7 @@ class ClaimExpeditionRewardUseCase @Inject constructor(
     private val scheduler: ExpeditionNotificationScheduler,
     private val clock: Clock,
     private val random: Random,
+    private val gameEventBus: GameEventBus,
 ) {
     suspend operator fun invoke(expeditionId: Long): ClaimExpeditionResult {
         val expedition = expeditionRepository.get(expeditionId) ?: return ClaimExpeditionResult.NotFound
@@ -118,7 +120,10 @@ class ClaimExpeditionRewardUseCase @Inject constructor(
             rewards.forEach { grantReward(it, EggSource.EXPEDITION) }
             ClaimExpeditionResult.Claimed(expedition.copy(claimed = true), rewards)
         }
-        if (result is ClaimExpeditionResult.Claimed) runCatchingNotCancel { scheduler.cancel(expeditionId) }
+        if (result is ClaimExpeditionResult.Claimed) {
+            gameEventBus.send(GameEvent.ExpeditionClaimed(result.expedition.dinoIds))
+            runCatchingNotCancel { scheduler.cancel(expeditionId) }
+        }
         return result
     }
 }

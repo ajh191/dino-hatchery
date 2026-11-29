@@ -253,6 +253,7 @@ fun MeteorContent(
             is MeteorScreenPhase.Result -> MeteorResultDialog(
                 run = phase.run,
                 settlement = phase.settlement,
+                affectionGains = uiState.affectionGains,
                 onRetry = { onEvent(MeteorUiEvent.RetryClicked) },
                 onLobby = onExit,
             )

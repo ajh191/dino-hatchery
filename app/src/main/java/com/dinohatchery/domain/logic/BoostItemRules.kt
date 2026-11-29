@@ -21,6 +21,8 @@ object BoostItemRules {
         ItemType.AUTO_HAMMER -> null
         ItemType.POTION -> potionTaps(remainingTaps)
         ItemType.HATCH_HAMMER -> GameConfig.Accelerator.HATCH_HAMMER_TAPS
+        // 간식은 부화 가속 아이템이 아니다(부화장 슬롯에 없다).
+        ItemType.SNACK_LEAF, ItemType.SNACK_MEAT, ItemType.SNACK_FRUIT -> null
     }
 
     private const val PERCENT = 100

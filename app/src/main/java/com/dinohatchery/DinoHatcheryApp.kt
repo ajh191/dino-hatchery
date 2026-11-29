@@ -14,6 +14,7 @@ import com.dinohatchery.core.sound.SoundEffectsListener
 import com.dinohatchery.data.auth.AuthRepository
 import com.dinohatchery.data.local.seed.InitialDataSeeder
 import com.dinohatchery.data.sync.SyncManager
+import com.dinohatchery.domain.affection.AffectionTracker
 import com.dinohatchery.domain.mission.MissionEventCollector
 import com.dinohatchery.domain.usecase.RescheduleExpeditionNotificationsUseCase
 import dagger.hilt.android.HiltAndroidApp
@@ -58,6 +59,9 @@ class DinoHatcheryApp : Application(), Configuration.Provider {
     @Inject
     lateinit var soundEffectsListener: SoundEffectsListener
 
+    @Inject
+    lateinit var affectionTracker: AffectionTracker
+
     /** 계정 상태. 연결 테스트(androidTest)가 시작 화면을 건너뛰려고 게스트로 정할 때도 쓴다. */
     @Inject
     lateinit var authRepository: AuthRepository
@@ -69,6 +73,8 @@ class DinoHatcheryApp : Application(), Configuration.Provider {
         super.onCreate()
         // FN-ECON-002: 게임 이벤트(부화·러닝·운석·퀴즈·탐험·도감·능력)로 일일 미션 진행을 센다. 화면보다 먼저 듣기 시작한다.
         missionEventCollector.start(applicationScope)
+        // 명세 16-2 함께 놀기: 러닝·운석·탐험이 끝나면 함께 한 공룡의 호감도를 올린다(게임 코드는 이벤트만 보낸다).
+        affectionTracker.start(applicationScope)
         // 명세 14절: 게임 이벤트 → 효과음·징글·울음소리. 기능 코드는 이벤트만 보내고 소리는 이 한 곳에서 정한다(D-258).
         // 결정(D-258): 메인 스레드에서 듣는다 → 메인에서 보낸 이벤트(탭 등)는 스레드를 오가지 않고 바로 소리가 난다.
         soundEffectsListener.start(CoroutineScope(applicationScope.coroutineContext + Dispatchers.Main.immediate))

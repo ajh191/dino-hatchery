@@ -36,6 +36,7 @@ import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoColors
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
+import com.dinohatchery.core.designsystem.component.AffectionHeartBadge
 import com.dinohatchery.core.designsystem.component.KoreanRibbon
 import com.dinohatchery.core.designsystem.component.PixelFrameDefaults
 import com.dinohatchery.core.designsystem.component.PixelNotchShape
@@ -53,6 +54,7 @@ fun dexCardTag(speciesId: String): String = "dex_card_$speciesId"
  * 2.1.3 도감 카드 (FN-DOCK-001, 명세 11-1).
  * - 부화시킨 공룡: 숨 쉬는 도트 그림(IDLE_A ↔ IDLE_B) + 이름, 등급 도트 테두리·바탕. 우리나라 공룡은 위쪽에 리본.
  * - 아직 못 만난 공룡: 같은 그림에 #2B2B2B 실루엣 + "???", 등급을 알 수 없게 무채색 테두리.
+ * - 16-5: 부화시킨 공룡은 그림 오른쪽 아래에 작은 하트 + 단계 숫자(하트 5 는 분홍 바탕). 카드 설명 끝에 "하트 3개".
  */
 @Composable
 fun DexCard(
@@ -72,10 +74,15 @@ fun DexCard(
     } else {
         stringResource(R.string.cd_dex_card_locked, number)
     }
-    val description = if (discovered?.isKorean == true) {
+    val withRibbon = if (discovered?.isKorean == true) {
         stringResource(R.string.cd_with_korean_ribbon, cardDescription)
     } else {
         cardDescription
+    }
+    val description = if (discovered != null) {
+        "$withRibbon. " + stringResource(R.string.cd_dex_card_hearts, formatAmount(discovered.affectionLevel.toLong()))
+    } else {
+        withRibbon
     }
     val frame = discovered?.let { PixelFrameDefaults.grade(it.grade) }
         ?: PixelFrameDefaults.plain(MaterialTheme.colorScheme.outline)
@@ -113,6 +120,14 @@ fun DexCard(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = DinoDimens.SpaceXS),
+                )
+            }
+            if (discovered != null) {
+                AffectionHeartBadge(
+                    level = discovered.affectionLevel,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(DinoDimens.SpaceXS),
                 )
             }
         }

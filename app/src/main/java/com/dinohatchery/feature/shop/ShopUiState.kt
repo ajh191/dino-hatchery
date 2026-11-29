@@ -37,6 +37,11 @@ data class BoostItemShopUi(
         val ALL: List<BoostItemShopUi> = GameConfig.ItemPrice.FOR_SALE.map { type ->
             BoostItemShopUi(type = type, price = requireNotNull(GameConfig.ItemPrice.forType(type)))
         }
+
+        /** 16-5 간식 3종(나뭇잎·고기·열매). 가속 아이템과 같은 카드·구매 흐름을 쓴다(D-288). */
+        val SNACKS: List<BoostItemShopUi> = GameConfig.ItemPrice.SNACKS_FOR_SALE.map { type ->
+            BoostItemShopUi(type = type, price = requireNotNull(GameConfig.ItemPrice.forType(type)))
+        }
     }
 }
 
@@ -44,6 +49,9 @@ data class BoostItemShopUi(
 enum class ShopFocus {
     /** 4.1.2 가속 아이템 목록 (부화장의 "상점에서 구매할까요?" → [상점에 가기]). */
     BOOST_ITEMS,
+
+    /** 16-5 간식 목록 (도감 상세 간식 고르기의 [상점에서 사기]). */
+    SNACKS,
 }
 
 /** 확률 공개 목록의 공룡 한 마리. 결정: 확률 공개가 우선이라 아직 못 만난 공룡도 이름은 보여 주고 그림만 실루엣. */
@@ -79,7 +87,7 @@ sealed interface ShopDialog {
     /** 4.1.2 가속 아이템 구매 확인. */
     data class ConfirmItemPurchase(val type: ItemType, val price: CurrencyAmount) : ShopDialog
 
-    /** 4.1.2 가속 아이템 구매 완료 → [부화장에 가기] 바로가기. */
+    /** 4.1.2 가속 아이템 구매 완료 → [부화장에 가기] 바로가기. 간식이면 [확인] 만(도감에서 준다). */
     data class ItemPurchased(val type: ItemType) : ShopDialog
 
     /** 저장에 실패해서 사지 못했다(재화도 그대로). */
@@ -101,6 +109,7 @@ data class ShopUiState(
     /** 부화대가 비어 있다 → 구매 완료 팝업에 [부화대에 올리기] 바로가기. */
     val isIncubatorEmpty: Boolean = false,
     val boostItems: List<BoostItemShopUi> = BoostItemShopUi.ALL,
+    val snackItems: List<BoostItemShopUi> = BoostItemShopUi.SNACKS,
     /** 가속 아이템 보유 수량. 불러오기 전에는 비어 있다(수량 문구를 숨긴다). */
     val items: Map<ItemType, Int> = emptyMap(),
 ) {

@@ -66,7 +66,7 @@ class SoundEffectsListenerTest {
     @Test
     fun `가속 아이템마다 전용 소리, 알 올리기 소리`() = runTest {
         start()
-        ItemType.entries.forEach { bus.send(GameEvent.BoostItemUsed(it)) }
+        ItemType.BOOSTS.forEach { bus.send(GameEvent.BoostItemUsed(it)) }
         bus.send(GameEvent.EggPlaced)
         assertEquals(
             listOf(SoundKey.ITEM_AUTO_HAMMER, SoundKey.ITEM_POTION, SoundKey.ITEM_HATCH_HAMMER, SoundKey.EGG_PLACE),

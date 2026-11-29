@@ -2,6 +2,7 @@ package com.dinohatchery.feature.quiz
 
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.domain.ability.DinoAbilities
+import com.dinohatchery.domain.affection.AffectionCalculator
 import com.dinohatchery.domain.model.Diet
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.Period
@@ -70,8 +71,16 @@ sealed interface QuizUiEvent {
     data object DismissError : QuizUiEvent
 }
 
-/** 도메인 문제 → 화면 문제. 공룡 이름·상식·능력 글은 정적 데이터에서 찾는다. */
-fun QuizQuestion.toUi(index: Int, species: Map<String, DinosaurSpecies>, abilities: Map<String, DinoAbilities>): QuizQuestionUi {
+/**
+ * 도메인 문제 → 화면 문제. 공룡 이름·상식·능력 글은 정적 데이터에서 찾는다.
+ * @param affectionLevels 공룡 id → 호감도 하트 단계. 오답 안내의 상식은 이미 열린 상식만 쓴다(16-4). 기록이 없으면 하트 1(상식 1).
+ */
+fun QuizQuestion.toUi(
+    index: Int,
+    species: Map<String, DinosaurSpecies>,
+    abilities: Map<String, DinoAbilities>,
+    affectionLevels: Map<String, Int> = emptyMap(),
+): QuizQuestionUi {
     val subject = subjectSpeciesId?.let(species::get)
     val ability = if (type == QuizType.ABILITY) subjectSpeciesId?.let(abilities::get) else null
     return QuizQuestionUi(
@@ -92,6 +101,18 @@ fun QuizQuestion.toUi(index: Int, species: Map<String, DinosaurSpecies>, abiliti
             }
         },
         answerIndex = answerIndex,
-        fact = factIndex?.let { i -> species[factSpeciesId]?.facts?.getOrNull(i) },
+        fact = factIndex?.let { i ->
+            species[factSpeciesId]?.let { s -> s.facts.getOrNull(openFactIndex(i, s.facts.size, affectionLevels[s.id])) }
+        },
     )
+}
+
+/**
+ * 오답 안내에 쓸 상식 번호(16-4 "이미 열린 상식만"). 문제를 만들 때 고른 번호([picked])가 아직 안 열렸으면
+ * 열린 상식 안에서 고른다(번호를 열린 수로 나눈 나머지 → 같은 문제는 늘 같은 상식). 상식 1 은 늘 열려 있다.
+ * @param level 그 공룡의 하트 단계. null 이면 하트 1.
+ */
+fun openFactIndex(picked: Int, factCount: Int, level: Int?): Int {
+    val open = AffectionCalculator.unlockedFactCount(level ?: GameConfig.Affection.START_LEVEL, factCount).coerceAtLeast(1)
+    return if (picked < open) picked else picked % open
 }

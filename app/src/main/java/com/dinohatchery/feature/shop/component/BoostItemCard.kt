@@ -40,6 +40,7 @@ import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.description
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.iconRes
+import com.dinohatchery.domain.model.Diet
 import com.dinohatchery.core.designsystem.labelRes
 import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.withUiSound
@@ -54,6 +55,8 @@ fun itemPriceButtonTag(type: ItemType): String = "item_price_${type.name}"
  * 4.1.2 가속 아이템 카드: 아이템 그림 + 이름 + 한 줄 설명 + 보유 수량 + 가격 버튼.
  * 결정(D-103 과 같음): 잔액이 모자라도 가격 버튼을 누를 수 있다(눌러야 "골드가 조금 모자라요!" 안내를 받는다).
  *
+ * 16-5 간식도 이 카드를 쓴다: [eaters] 에 먹는 식성을 주면 식성 그림 + "초식 · 잡식 공룡이 먹어요" 한 줄을 더한다.
+ *
  * @param owned 지금 가진 수. 불러오기 전이면 null(문구를 숨긴다).
  */
 @Composable
@@ -63,6 +66,7 @@ fun BoostItemCard(
     affordable: Boolean,
     onBuy: () -> Unit,
     modifier: Modifier = Modifier,
+    eaters: List<Diet>? = null,
 ) {
     val name = stringResource(item.type.labelRes())
     Surface(
@@ -90,6 +94,7 @@ fun BoostItemCard(
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(text = item.type.description(), style = MaterialTheme.typography.bodyLarge)
+                    if (!eaters.isNullOrEmpty()) SnackEaters(eaters)
                     if (owned != null) {
                         Text(
                             text = stringResource(R.string.shop_item_owned, formatAmount(owned.toLong())),
@@ -152,6 +157,31 @@ fun HatchHammerNoteCard(owned: Int?, modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+/** 간식을 먹는 식성: 식성 그림 + "초식 · 잡식 공룡이 먹어요" (16-5 "어떤 공룡이 좋아하는지 아이콘으로"). */
+@Composable
+private fun SnackEaters(diets: List<Diet>) {
+    val names = diets.map { stringResource(it.labelRes()) }.joinToString(stringResource(R.string.shop_snack_diet_separator))
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceXS),
+    ) {
+        diets.forEach { diet ->
+            Icon(
+                painter = painterResource(diet.iconRes()),
+                contentDescription = null, // 옆 글자가 같은 내용을 읽어 준다
+                tint = Color.Unspecified,
+                modifier = Modifier.size(DinoDimens.IconSmall),
+            )
+        }
+        Text(
+            text = stringResource(R.string.shop_snack_eaters, names),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

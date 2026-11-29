@@ -11,6 +11,10 @@ import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
 import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.AbilityTipRepository
+import com.dinohatchery.data.repository.DinosaurCatalogRepository
+import com.dinohatchery.core.designsystem.component.AffectionGainUi
+import com.dinohatchery.core.designsystem.component.toGainUi
+import com.dinohatchery.domain.model.AffectionSource
 import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.domain.ability.DinoAbilities
 import com.dinohatchery.domain.ability.RunnerAbilityEngine
@@ -38,6 +42,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -73,6 +79,7 @@ class RunnerViewModel @Inject constructor(
     private val random: Random,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
     private val gameEventBus: GameEventBus,
+    private val dinosaurCatalog: DinosaurCatalogRepository,
     savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
@@ -109,6 +116,7 @@ class RunnerViewModel @Inject constructor(
         val abilityRunning: Boolean = false,
         val shields: Int = 0,
         val revives: Int = 0,
+        val affectionGains: List<AffectionGainUi> = emptyList(),
     )
 
     private val session = MutableStateFlow(Session())
@@ -136,6 +144,7 @@ class RunnerViewModel @Inject constructor(
             abilityRunning = s.abilityRunning,
             shields = s.shields,
             revives = s.revives,
+            affectionGains = s.affectionGains,
             // 명세 12-2: 그 공룡으로 처음 할 때 한 번만, 시작 전에.
             showAbilityTip = s.phase == RunnerPhase.Ready && s.ability != null &&
                 characterId != null && characterId !in seenTips,
@@ -156,6 +165,16 @@ class RunnerViewModel @Inject constructor(
     val abilityRunningProgress: Float get() = engine.abilities.runningProgress.toFloat()
 
     init {
+        // 16-2 함께 놀기: 정산 뒤 AffectionTracker 가 호감도를 올리면 결과 팝업에 "○○와 더 친해졌어요! ♥ +1".
+        viewModelScope.launch {
+            gameEventBus.events.filterIsInstance<GameEvent.AffectionGained>()
+                .filter { it.source == AffectionSource.RUN }
+                .collect { event ->
+                    val names = runCatching { dinosaurCatalog.getAll().associate { it.id to it.nameKo } }.getOrDefault(emptyMap())
+                    val gains = event.changes.map { it.toGainUi(names[it.speciesId] ?: it.speciesId) }
+                    session.update { it.copy(affectionGains = gains) }
+                }
+        }
         viewModelScope.launch {
             speciesId.distinctUntilChanged().collect { id ->
                 currentSpeciesId = id
@@ -268,7 +287,10 @@ class RunnerViewModel @Inject constructor(
             distanceRewardScale = engine.distanceRewardScale,
             bonusGold = engine.bonusGold,
         )
-        val settlement = applicationScope.async { runCatching { settleRunnerGame(run) }.getOrNull() }
+        // 함께 뛴 공룡을 정산에 실어 보낸다 → 호감도 +1(16-2, AffectionTracker). 게임 코드는 호감도를 모른다.
+        val partner = currentSpeciesId
+        session.update { it.copy(affectionGains = emptyList()) }
+        val settlement = applicationScope.async { runCatching { settleRunnerGame(run, partner) }.getOrNull() }
         viewModelScope.launch {
             if (crashed) delay(GameConfig.Runner.CRASH_PAUSE_MILLIS)
             val settled = settlement.await()

@@ -36,7 +36,9 @@ import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.domain.model.Egg
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
+import com.dinohatchery.domain.affection.AffectionCalculator
 import com.dinohatchery.domain.model.ItemType
+import com.dinohatchery.domain.model.Snack
 import com.dinohatchery.domain.model.Reward
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.feature.shop.component.BoostItemCard
@@ -98,6 +100,9 @@ fun ShopScreen(
         if (focus == null) return@LaunchedEffect
         when (focus) {
             ShopFocus.BOOST_ITEMS -> listState.scrollToItem(ShopListIndex.boostItemsHeader(uiState.eggBoxes.size))
+            ShopFocus.SNACKS -> listState.scrollToItem(
+                ShopListIndex.snacksHeader(uiState.eggBoxes.size, uiState.boostItems.size),
+            )
         }
         currentOnFocusHandled()
     }
@@ -176,13 +181,18 @@ fun ShopContent(
     }
 }
 
-/** 상점 목록의 항목 순서: [알 상자 제목] [알 상자 × N] [가속 아이템 제목] [아이템 × M] [부화 망치 안내]. */
+/**
+ * 상점 목록의 항목 순서: [알 상자 제목] [알 상자 × N] [가속 아이템 제목] [아이템 × M] [부화 망치 안내]
+ * [간식 제목] [간식 × 3].
+ */
 internal object ShopListIndex {
     fun boostItemsHeader(eggBoxCount: Int): Int = 1 + eggBoxCount
+
+    fun snacksHeader(eggBoxCount: Int, boostItemCount: Int): Int = boostItemsHeader(eggBoxCount) + 1 + boostItemCount + 1
 }
 
 /**
- * 4.1.1 알 상자 3종 + 4.1.2 가속 아이템(자동 망치·부화 물약) + 부화 망치 안내.
+ * 4.1.1 알 상자 3종 + 4.1.2 가속 아이템(자동 망치·부화 물약) + 부화 망치 안내 + 간식 3종(16-5).
  */
 @Composable
 private fun ShopList(
@@ -231,6 +241,22 @@ private fun ShopList(
         item(key = "hatch_hammer_note") {
             HatchHammerNoteCard(owned = uiState.items[ItemType.HATCH_HAMMER])
         }
+        item(key = SNACKS_HEADER_KEY) {
+            SectionHeader(
+                title = stringResource(R.string.shop_snack_section_title),
+                description = stringResource(R.string.shop_snack_section_desc),
+                modifier = Modifier.padding(top = DinoDimens.SpaceM),
+            )
+        }
+        items(uiState.snackItems, key = { "item_${it.type.name}" }) { item ->
+            BoostItemCard(
+                item = item,
+                owned = uiState.items[item.type],
+                affordable = uiState.canAfford(item.price),
+                onBuy = { onEvent(ShopUiEvent.BuyItemClicked(item.type)) },
+                eaters = Snack.of(item.type)?.let(AffectionCalculator::dietsThatEat),
+            )
+        }
     }
 }
 
@@ -252,6 +278,9 @@ private fun SectionHeader(title: String, description: String, modifier: Modifier
 
 /** 테스트에서 가속 아이템 제목을 찾을 때 쓰는 키. */
 const val BOOST_ITEMS_HEADER_KEY = "boost_items_header"
+
+/** 간식 제목 키. */
+const val SNACKS_HEADER_KEY = "snacks_header"
 
 // ─── 미리보기 (가짜 UiState) ───
 

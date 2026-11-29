@@ -120,6 +120,11 @@ enum class SoundKey(
     EXPEDITION_GO("expedition_go", SoundKind.SFX, SoundBundle.COMMON),
     EXPEDITION_BACK("expedition_back", SoundKind.SFX, SoundBundle.COMMON),
 
+    // ─── 호감도 (16절) ───
+    PET_STROKE("pet_stroke", SoundKind.SFX, SoundBundle.COMMON),
+    SNACK_EAT("snack_eat", SoundKind.SFX, SoundBundle.COMMON),
+    SNACK_NO("snack_no", SoundKind.SFX, SoundBundle.COMMON),
+
     // ─── 짧은 음악(징글) ───
     JINGLE_HATCH_COMMON("jingle_hatch_common", SoundKind.JINGLE, SoundBundle.HATCHERY),
     JINGLE_HATCH_RARE("jingle_hatch_rare", SoundKind.JINGLE, SoundBundle.HATCHERY),
@@ -130,6 +135,7 @@ enum class SoundKey(
     JINGLE_MILESTONE("jingle_milestone", SoundKind.JINGLE, SoundBundle.RUNNER),
     JINGLE_COLLECTION("jingle_collection", SoundKind.JINGLE, SoundBundle.ON_DEMAND),
     JINGLE_ALL_MISSIONS("jingle_all_missions", SoundKind.JINGLE, SoundBundle.ON_DEMAND),
+    JINGLE_AFFECTION_UP("jingle_affection_up", SoundKind.JINGLE, SoundBundle.ON_DEMAND),
 
     // ─── 목소리 그룹 (roar 를 못 불러올 때 대신) ───
     VOICE_CHIRP("voice_chirp", SoundKind.VOICE, SoundBundle.ON_DEMAND),

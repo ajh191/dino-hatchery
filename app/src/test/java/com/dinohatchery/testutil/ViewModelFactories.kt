@@ -7,7 +7,12 @@ import com.dinohatchery.core.notification.NotificationPermissionChecker
 import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.domain.mission.GameEventBus
+import com.dinohatchery.domain.usecase.AffectionGranter
 import com.dinohatchery.domain.usecase.AnswerQuizUseCase
+import com.dinohatchery.domain.usecase.FeedSnackUseCase
+import com.dinohatchery.domain.usecase.GrantPlayAffectionUseCase
+import com.dinohatchery.domain.usecase.ObservePetCountUseCase
+import com.dinohatchery.domain.usecase.PetDinosaurUseCase
 import com.dinohatchery.domain.usecase.ClaimDailyBonusUseCase
 import com.dinohatchery.domain.usecase.ClaimMissionUseCase
 import com.dinohatchery.domain.usecase.EnsureDailyMissionsUseCase
@@ -81,6 +86,7 @@ fun newHatcheryViewModel(
             incubatorRepository = data.incubatorRepository,
             eggRepository = data.eggRepository,
             ownedDinosaurRepository = data.ownedDinosaurRepository,
+            affectionRepository = data.affectionRepository,
             catalogRepository = catalog,
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, clock, random),
             clock = clock,
@@ -146,8 +152,10 @@ fun newClaimExpeditionReward(
     data: FakeGameData,
     scheduler: ExpeditionNotificationScheduler = FakeExpeditionScheduler(),
     random: Random = FixedRandom(99),
+    gameEventBus: GameEventBus = GameEventBus(),
 ): ClaimExpeditionRewardUseCase = ClaimExpeditionRewardUseCase(
     transactionRunner = data.transactionRunner,
+    gameEventBus = gameEventBus,
     expeditionRepository = data.expeditionRepository,
     grantReward = newGrantReward(data, random),
     scheduler = scheduler,
@@ -211,3 +219,22 @@ fun newSettleRunnerGame(data: FakeGameData, gameEventBus: GameEventBus = GameEve
         gameEventBus = gameEventBus,
         clock = data.clock,
     )
+
+// ─── 16절 호감도 ───
+
+fun newAffectionGranter(data: FakeGameData): AffectionGranter =
+    AffectionGranter(data.affectionRepository, data.ownedDinosaurRepository, data.walletRepository)
+
+fun newPetDinosaur(data: FakeGameData, gameEventBus: GameEventBus = GameEventBus()): PetDinosaurUseCase =
+    PetDinosaurUseCase(data.transactionRunner, data.affectionRepository, newAffectionGranter(data), gameEventBus, data.clock)
+
+fun newFeedSnack(
+    data: FakeGameData,
+    gameEventBus: GameEventBus = GameEventBus(),
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+): FeedSnackUseCase = FeedSnackUseCase(data.transactionRunner, catalog, data.itemRepository, newAffectionGranter(data), gameEventBus)
+
+fun newGrantPlayAffection(data: FakeGameData, gameEventBus: GameEventBus = GameEventBus()): GrantPlayAffectionUseCase =
+    GrantPlayAffectionUseCase(data.transactionRunner, newAffectionGranter(data), gameEventBus)
+
+fun newObservePetCount(data: FakeGameData): ObservePetCountUseCase = ObservePetCountUseCase(data.affectionRepository, data.clock)

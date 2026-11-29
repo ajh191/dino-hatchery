@@ -606,18 +606,64 @@ object GameConfig {
         val AUTO_HAMMER: CurrencyAmount = CurrencyAmount(Currency.GOLD, 800)
         val POTION: CurrencyAmount = CurrencyAmount(Currency.GOLD, 1_200)
 
+        /** 16-2 간식 3종(나뭇잎·고기·열매) 가격. 각 100골드. */
+        val SNACK: CurrencyAmount = CurrencyAmount(Currency.GOLD, 100)
+
         /** 한 번 살 때 받는 수량. */
         const val PURCHASE_COUNT = 1
 
-        /** 상점에서 파는 가속 아이템 (4.1.2). 선언 순서 = 상점 표시 순서. */
-        val FOR_SALE: List<ItemType> = ItemType.entries.filter { forType(it) != null }
+        /** 상점에서 파는 가속 아이템 (4.1.2). 선언 순서 = 상점 표시 순서. 간식은 [SNACKS_FOR_SALE] 로 따로 보여 준다. */
+        val FOR_SALE: List<ItemType> = ItemType.BOOSTS.filter { forType(it) != null }
+
+        /** 상점에서 파는 간식 (16-5). */
+        val SNACKS_FOR_SALE: List<ItemType> = ItemType.SNACKS.filter { forType(it) != null }
 
         /** 부화 망치는 미니게임 보상 전용이라 판매하지 않는다(null). */
         fun forType(type: ItemType): CurrencyAmount? = when (type) {
             ItemType.AUTO_HAMMER -> AUTO_HAMMER
             ItemType.POTION -> POTION
             ItemType.HATCH_HAMMER -> null
+            ItemType.SNACK_LEAF, ItemType.SNACK_MEAT, ItemType.SNACK_FRUIT -> SNACK
         }
+    }
+
+    /**
+     * 명세 16절 공룡 호감도. 보유한 공룡마다 하트 1~5단계. 호감도는 절대 떨어지지 않는다.
+     */
+    object Affection {
+        /** 처음 부화했을 때 하트 단계. */
+        const val START_LEVEL = 1
+        const val MAX_LEVEL = 5
+
+        /**
+         * 단계 기준(누적 점수). 번호 = 하트 단계 − 1 → 하트 1 = 0점, 하트 2 = 10점, 하트 3 = 25점, 하트 4 = 45점, 하트 5 = 70점.
+         * 하트 5 이후에는 점수가 더 쌓이지 않는다([MAX_POINTS]).
+         */
+        val LEVEL_POINTS: List<Int> = listOf(0, 10, 25, 45, 70)
+        val MAX_POINTS: Int = LEVEL_POINTS.last()
+
+        /** 단계가 하나 오를 때마다 주는 다이아(하트 2·3·4·5 모두 같음). 공룡 1마리당 최대 20, 30종이면 600. */
+        const val DIAMONDS_PER_LEVEL = 5L
+
+        /** 상식 공개 단계(16-4). 번호 = facts 의 번호 → 상식 1 은 하트 1, 상식 2 는 하트 3, 상식 3 은 하트 5 에 열린다. */
+        val FACT_UNLOCK_LEVELS: List<Int> = listOf(1, 3, 5)
+
+        /** 쓰다듬기 1번 = +1. 모든 공룡을 합쳐 하루(기기 로컬 자정 기준) 3번까지. */
+        const val PET_POINTS = 1
+        const val PETS_PER_DAY = 3
+
+        /** 식성에 맞는 간식 +3. 잡식 공룡은 열매 +3, 나뭇잎·고기도 +2 로 먹는다. 간식은 1개씩 쓰고 횟수 제한은 없다. */
+        const val SNACK_FAVORITE_POINTS = 3
+        const val SNACK_OMNIVORE_OTHER_POINTS = 2
+        const val SNACKS_PER_FEED = 1
+
+        /** 함께 놀기: 러닝 1판 +1, 운석 1판 +1, 탐험에서 돌아와 [보상 받기] 하면 함께 간 공룡마다 +2. */
+        const val RUN_POINTS = 1
+        const val METEOR_POINTS = 1
+        const val EXPEDITION_POINTS = 2
+
+        /** 결정(D-295): 단계 상승 축하 팝업은 쓰다듬기·먹기 연출(하트가 떠오름)이 끝난 뒤에 띄운다. */
+        const val CELEBRATION_DELAY_MILLIS = 900L
     }
 
     /** [FN-SHOP-003] 방치형 탐험대 파견. */

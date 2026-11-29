@@ -1,5 +1,6 @@
 package com.dinohatchery.feature.expedition
 
+import com.dinohatchery.core.designsystem.component.AffectionGainUi
 import com.dinohatchery.domain.logic.ExpeditionRules
 import com.dinohatchery.domain.model.ExpeditionBoard
 import com.dinohatchery.domain.model.Reward
@@ -48,12 +49,14 @@ sealed interface ExpeditionDialog {
 /**
  * 4.2 탐험하기 화면 상태 (상점 탭의 [탐험] 세그먼트).
  * @param claimingId 보상을 받는 중인 탐험. 이 동안 다른 [보상 받기] 입력은 무시한다(연타 방지).
+ * @param affectionGains 16-2 방금 돌아온 탐험대 공룡의 호감도(받은 선물 팝업 아래 한 줄씩).
  */
 data class ExpeditionUiState(
     val isLoading: Boolean = true,
     val cards: List<DestinationCardUi> = emptyList(),
     val dialog: ExpeditionDialog? = null,
     val claimingId: Long? = null,
+    val affectionGains: List<AffectionGainUi> = emptyList(),
 )
 
 sealed interface ExpeditionUiEvent {

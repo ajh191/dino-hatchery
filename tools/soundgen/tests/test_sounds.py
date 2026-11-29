@@ -48,7 +48,7 @@ def test_spec_list_has_every_14_4_variant():
     keys = set(catalog.by_key())
     for base in ("egg_tap", "run_coin", "meteor_hit"):
         assert {f"{base}_1", f"{base}_2", f"{base}_3"} <= keys
-    assert len([k for k in keys if k.startswith("jingle_")]) == 9
+    assert len([k for k in keys if k.startswith("jingle_")]) == 10
     assert len([k for k in keys if k.startswith("voice_")]) == 6
     assert len([k for k in keys if k.startswith("roar_")]) == 30
 

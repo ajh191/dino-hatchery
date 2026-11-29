@@ -74,7 +74,7 @@ class VibratorHapticManager @Inject constructor(
         runCatching {
             val effect = effectFor(type)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                v.vibrate(effect, MEDIA_VIBRATION)
+                v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA))
             } else {
                 @Suppress("DEPRECATION")
                 v.vibrate(effect, GAME_AUDIO)
@@ -103,9 +103,6 @@ class VibratorHapticManager @Inject constructor(
         }
 
     private companion object {
-        val MEDIA_VIBRATION: VibrationAttributes by lazy {
-            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA)
-        }
         val GAME_AUDIO: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_GAME)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)

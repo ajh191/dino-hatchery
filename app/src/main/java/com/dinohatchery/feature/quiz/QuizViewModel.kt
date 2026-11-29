@@ -3,6 +3,7 @@ package com.dinohatchery.feature.quiz
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dinohatchery.data.repository.AbilityCatalogRepository
+import com.dinohatchery.data.repository.AffectionRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.domain.ability.DinoAbilities
 import com.dinohatchery.domain.model.DinosaurSpecies
@@ -15,7 +16,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -34,6 +38,7 @@ class QuizViewModel @Inject constructor(
     catalogRepository: DinosaurCatalogRepository,
     abilityCatalog: AbilityCatalogRepository,
     private val answerQuiz: AnswerQuizUseCase,
+    affectionRepository: AffectionRepository,
 ) : ViewModel() {
 
     private data class Feedback(val dateKey: String, val questionIndex: Int, val ui: QuizFeedbackUi)
@@ -59,8 +64,14 @@ class QuizViewModel @Inject constructor(
         emit(StaticData(catalogRepository.getAll().associateBy { it.id }, abilities))
     }
 
-    val uiState: StateFlow<QuizUiState> = combine(observeTodayQuiz(), staticData, session) { day, data, s ->
-        day.toUiState(data, s)
+    /** 16-4 오답 안내는 열린 상식만: 공룡 id → 하트 단계. 못 읽으면 모두 하트 1(상식 1 만). */
+    private val affectionLevels = affectionRepository.affections
+        .map { all -> all.mapValues { it.value.level } }
+        .onStart { emit(emptyMap()) }
+        .catch { emit(emptyMap()) }
+
+    val uiState: StateFlow<QuizUiState> = combine(observeTodayQuiz(), staticData, session, affectionLevels) { day, data, s, levels ->
+        day.toUiState(data, s, levels)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -110,7 +121,7 @@ class QuizViewModel @Inject constructor(
         }
     }
 
-    private fun QuizDay.toUiState(data: StaticData, s: Session): QuizUiState {
+    private fun QuizDay.toUiState(data: StaticData, s: Session, levels: Map<String, Int>): QuizUiState {
         val feedback = s.feedback?.takeIf { it.dateKey == quiz.dateKey }
         val index = feedback?.questionIndex ?: quiz.questions.indices.firstOrNull { it !in answers }
         val question = index?.let { quiz.questions.getOrNull(it) }
@@ -118,7 +129,7 @@ class QuizViewModel @Inject constructor(
             isLoading = false,
             dateKey = quiz.dateKey,
             total = quiz.questions.size,
-            question = question?.toUi(index, data.species, data.abilities),
+            question = question?.toUi(index, data.species, data.abilities, levels),
             feedback = feedback?.ui,
             isAnswering = s.isAnswering,
             showError = s.showError,

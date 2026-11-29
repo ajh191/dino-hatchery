@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.dinohatchery.data.local.db.DatabaseMigrations
 import com.dinohatchery.data.local.db.DinoDatabase
+import com.dinohatchery.data.local.db.dao.AffectionDao
 import com.dinohatchery.data.local.db.dao.CollectionRewardDao
 import com.dinohatchery.data.local.db.dao.DailyMissionDao
 import com.dinohatchery.data.local.db.dao.MilestoneDao
@@ -65,6 +66,9 @@ object DatabaseModule {
 
     @Provides
     fun provideMilestoneDao(db: DinoDatabase): MilestoneDao = db.milestoneDao()
+
+    @Provides
+    fun provideAffectionDao(db: DinoDatabase): AffectionDao = db.affectionDao()
 
     @Provides
     fun provideSaveSnapshotDao(db: DinoDatabase): SaveSnapshotDao = db.saveSnapshotDao()

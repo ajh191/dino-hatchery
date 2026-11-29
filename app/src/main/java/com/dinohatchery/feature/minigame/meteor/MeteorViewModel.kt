@@ -4,6 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dinohatchery.core.config.GameConfig
+import com.dinohatchery.core.designsystem.component.AffectionGainUi
+import com.dinohatchery.core.designsystem.component.toGainUi
+import com.dinohatchery.domain.model.AffectionSource
 import com.dinohatchery.core.coroutine.ApplicationScope
 import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
@@ -38,6 +41,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -106,6 +111,7 @@ class MeteorViewModel @Inject constructor(
             weakSpot = s.weakSpot,
             combo = s.combo,
             isFinisherActive = s.isFinisherActive,
+            affectionGains = s.affectionGains,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -123,6 +129,16 @@ class MeteorViewModel @Inject constructor(
     private val phase: MeteorScreenPhase get() = session.value.phase
 
     init {
+        // 16-2 함께 놀기: 정산 뒤 AffectionTracker 가 호감도를 올리면 결과 팝업에 "○○와 더 친해졌어요! ♥ +1".
+        viewModelScope.launch {
+            gameEventBus.events.filterIsInstance<GameEvent.AffectionGained>()
+                .filter { it.source == AffectionSource.METEOR }
+                .collect { event ->
+                    session.update { s ->
+                        s.copy(affectionGains = event.changes.map { it.toGainUi(s.characterName ?: it.speciesId) })
+                    }
+                }
+        }
         viewModelScope.launch {
             character.distinctUntilChanged().collect { species ->
                 bonus = species?.let { runCatching { abilityCatalog.get(it.id) }.getOrNull()?.meteorBonus }
@@ -256,7 +272,10 @@ class MeteorViewModel @Inject constructor(
         if (phase is MeteorScreenPhase.Finishing || phase is MeteorScreenPhase.Result) return
         val run = game.result()
         setPhase(MeteorScreenPhase.Finishing(broken = run.broken))
-        val settlement = applicationScope.async { runCatching { settleMeteorGame(run) }.getOrNull() }
+        // 함께 한 공룡을 정산에 실어 보낸다 → 호감도 +1(16-2, AffectionTracker).
+        val partner = session.value.characterSpeciesId
+        session.update { it.copy(affectionGains = emptyList()) }
+        val settlement = applicationScope.async { runCatching { settleMeteorGame(run, partner) }.getOrNull() }
         viewModelScope.launch {
             delay(GameConfig.Meteor.FINISH_PAUSE_MILLIS)
             setPhase(MeteorScreenPhase.Result(run, settlement.await()))
@@ -361,6 +380,7 @@ class MeteorViewModel @Inject constructor(
         val weakSpot: MeteorWeakSpot? = null,
         val combo: Int = 0,
         val isFinisherActive: Boolean = false,
+        val affectionGains: List<AffectionGainUi> = emptyList(),
     )
 
     private companion object {

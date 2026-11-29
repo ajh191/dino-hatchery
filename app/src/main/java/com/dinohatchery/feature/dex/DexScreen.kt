@@ -70,11 +70,13 @@ fun NavGraphBuilder.dexScreen(onOpenDetail: (speciesId: String) -> Unit, onOpenR
     composable<DexRoute> { DexScreen(onOpenDetail = onOpenDetail, onOpenRewards = onOpenRewards, onOpenQuiz = onOpenQuiz) }
 }
 
-fun NavGraphBuilder.dexDetailScreen(onBackClick: () -> Unit) {
+/** @param onGoShopSnacks 간식이 없을 때 [상점에서 사기] → 상점 간식 목록(16-5). */
+fun NavGraphBuilder.dexDetailScreen(onBackClick: () -> Unit, onGoShopSnacks: () -> Unit = {}) {
     composable<DexDetailRoute> { entry ->
         val speciesId = entry.toRoute<DexDetailRoute>().speciesId
         DexDetailScreen(
             onBackClick = onBackClick,
+            onGoShopSnacks = onGoShopSnacks,
             viewModel = hiltViewModel<DexDetailViewModel, DexDetailViewModel.Factory>(
                 creationCallback = { factory -> factory.create(speciesId) },
             ),

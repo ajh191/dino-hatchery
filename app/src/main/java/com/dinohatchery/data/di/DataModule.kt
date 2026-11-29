@@ -15,6 +15,8 @@ import com.dinohatchery.data.repository.AssetDinosaurCatalogRepository
 import com.dinohatchery.data.repository.CollectionRewardRepository
 import com.dinohatchery.data.repository.DailyMissionRepository
 import com.dinohatchery.data.repository.MilestoneRepository
+import com.dinohatchery.data.repository.AffectionRepository
+import com.dinohatchery.data.repository.RoomAffectionRepository
 import com.dinohatchery.data.repository.QuizRepository
 import com.dinohatchery.data.repository.RoomDailyMissionRepository
 import com.dinohatchery.data.repository.RoomMilestoneRepository
@@ -94,6 +96,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindMilestoneRepository(impl: RoomMilestoneRepository): MilestoneRepository
+
+    @Binds
+    abstract fun bindAffectionRepository(impl: RoomAffectionRepository): AffectionRepository
 
     @Binds
     abstract fun bindDinosaurCatalogRepository(impl: AssetDinosaurCatalogRepository): DinosaurCatalogRepository

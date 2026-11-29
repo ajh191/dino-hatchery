@@ -63,6 +63,7 @@ class RunnerAbilityViewModelTest {
         random = Random(SEED),
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
         gameEventBus = sounds.bus,
+        dinosaurCatalog = com.dinohatchery.testutil.FakeCatalogRepository(),
         savedStateHandle = SavedStateHandle(
             debugSpeciesId?.let { mapOf(RunnerRoute.DEBUG_SPECIES_ID_KEY to it) } ?: emptyMap(),
         ),

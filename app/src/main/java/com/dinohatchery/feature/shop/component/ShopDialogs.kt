@@ -61,7 +61,20 @@ fun ShopDialogHost(
             )
         }
 
-        is ShopDialog.ItemPurchased -> {
+        // 16-5 간식: 부화장이 아니라 도감에서 준다 → [확인] 만.
+        is ShopDialog.ItemPurchased -> if (dialog.type.isSnack) {
+            DinoPopup(
+                title = stringResource(R.string.shop_item_purchased_title, stringResource(dialog.type.objectLabelRes())),
+                message = itemCount(dialog.type)?.let {
+                    stringResource(R.string.shop_snack_purchased_message, formatAmount(it.toLong()))
+                } ?: stringResource(R.string.shop_snack_purchased_message_no_count),
+                iconRes = dialog.type.iconRes(),
+                confirmText = stringResource(R.string.action_ok),
+                onConfirm = onDismiss,
+                onDismissRequest = onDismiss,
+                sound = PopupSound.NONE,
+            )
+        } else {
             val t = itemPurchasedTexts(dialog.type, itemCount(dialog.type))
             DinoPopup(
                 title = t.title,

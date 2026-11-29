@@ -1,6 +1,7 @@
 package com.dinohatchery.feature.minigame.meteor
 
 import com.dinohatchery.core.config.GameConfig
+import com.dinohatchery.core.designsystem.component.AffectionGainUi
 import com.dinohatchery.domain.ability.MeteorBonus
 import com.dinohatchery.domain.ability.MeteorBonusType
 import com.dinohatchery.domain.ability.MeteorWeakSpot
@@ -64,6 +65,8 @@ data class MeteorUiState(
     val combo: Int = 0,
     /** 마무리 구간(FINISHER): 운석이 반짝이고 피해가 커진다. */
     val isFinisherActive: Boolean = false,
+    /** 16-2 이번 판으로 오른 호감도(결과 팝업 한 줄). 정산 직후 채워진다. */
+    val affectionGains: List<AffectionGainUi> = emptyList(),
 ) {
     /** 공룡이 1초마다 함께 두드려 주는 보너스(HELPER)라 운석 옆에 공룡을 그린다. */
     val hasHelper: Boolean get() = meteorBonus?.type == MeteorBonusType.HELPER

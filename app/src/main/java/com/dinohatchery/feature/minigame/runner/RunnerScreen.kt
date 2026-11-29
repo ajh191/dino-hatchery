@@ -213,6 +213,7 @@ fun RunnerContent(
             is RunnerPhase.Result -> RunnerResultDialog(
                 run = phase.run,
                 settlement = phase.settlement,
+                affectionGains = uiState.affectionGains,
                 onRetry = { onEvent(RunnerUiEvent.RetryClicked) },
                 onLobby = onExit,
             )

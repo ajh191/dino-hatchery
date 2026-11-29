@@ -12,3 +12,15 @@ history = ["2026-11-23 처음 만듦"]
 planned_status = "아직 안 만듦 (다음 단계)"
 
 [keys]
+
+[keys.pet_stroke]
+history = ["2026-11-29 처음 만듦 (16절 호감도)"]
+
+[keys.snack_eat]
+history = ["2026-11-29 처음 만듦 (16절 호감도)"]
+
+[keys.snack_no]
+history = ["2026-11-29 처음 만듦 (16절 호감도)"]
+
+[keys.jingle_affection_up]
+history = ["2026-11-29 처음 만듦 (16절 호감도)"]

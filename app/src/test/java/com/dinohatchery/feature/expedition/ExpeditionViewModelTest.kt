@@ -53,6 +53,35 @@ class ExpeditionViewModelTest {
         uiState.value.cards.single { it.destinationId == destinationId }
 
     @Test
+    fun `보상을 받으면 함께 간 공룡마다 더 친해졌어요 한 줄이 붙는다(16-2 호감도 +2)`() = runTest {
+        // 실제 앱처럼 AffectionTracker 가 버스를 듣고, 보상 UseCase 도 같은 버스로 ExpeditionClaimed 를 보낸다.
+        com.dinohatchery.domain.affection.AffectionTracker(sounds.bus, com.dinohatchery.testutil.newGrantPlayAffection(data, sounds.bus))
+            .start(kotlinx.coroutines.CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
+        newStartExpedition(data, scheduler)("volcano", listOf("eoraptor", "triceratops"), 1)
+        data.clock.advance(hour)
+        val vm = ExpeditionViewModel(
+            observeBoard = newObserveExpeditionBoard(data),
+            claimExpeditionReward = newClaimExpeditionReward(data, scheduler, FixedRandom(99), sounds.bus),
+            clock = data.clock,
+            gameEventBus = sounds.bus,
+        )
+        subscribe(vm)
+        val id = (vm.card("volcano") as DestinationCardUi.Finished).expeditionId
+
+        vm.onEvent(ExpeditionUiEvent.ClaimClicked(id))
+
+        assertTrue(vm.uiState.value.dialog is ExpeditionDialog.Claimed)
+        assertEquals(
+            listOf("에오랍토르" to 2, "트리케라톱스" to 2),
+            vm.uiState.value.affectionGains.map { it.name to it.gained },
+        )
+        assertEquals(2, data.affectionsState.value.getValue("triceratops").points)
+
+        vm.onEvent(ExpeditionUiEvent.DismissDialog)
+        assertTrue(vm.uiState.value.affectionGains.isEmpty())
+    }
+
+    @Test
     fun `처음에는 탐험지 3곳이 모두 쉬고 있다`() = runTest {
         val vm = newViewModel()
         subscribe(vm)

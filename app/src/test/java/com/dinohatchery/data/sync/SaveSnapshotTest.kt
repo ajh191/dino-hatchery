@@ -1,7 +1,9 @@
 package com.dinohatchery.data.sync
 
 import com.dinohatchery.data.local.db.dao.SaveSnapshotRows
+import com.dinohatchery.data.local.db.entity.AffectionEntity
 import com.dinohatchery.data.local.db.entity.CollectionRewardEntity
+import com.dinohatchery.data.local.db.entity.DailyPetEntity
 import com.dinohatchery.data.local.db.entity.DailyBonusEntity
 import com.dinohatchery.data.local.db.entity.DailyMissionEntity
 import com.dinohatchery.data.local.db.entity.EggEntity
@@ -72,7 +74,14 @@ class SaveSnapshotTest {
         ),
         dailyBonuses = listOf(DailyBonusEntity("2026-11-21", claimed = true)),
         milestones = listOf(MilestoneEntity("run_500", achievedAt = 9_000, claimed = true)),
+        affections = listOf(
+            AffectionEntity("koreanosaurus", points = 0, level = 1, rewardedLevel = 1),
+            AffectionEntity("velociraptor", points = 27, level = 3, rewardedLevel = 3),
+        ),
+        dailyPets = listOf(DailyPetEntity("2026-11-22", count = 2)),
     )
+
+    private val currentVersion = "\"schemaVersion\":${SaveSnapshot.CURRENT_SCHEMA_VERSION}"
 
     @Test
     fun `모든 진행 데이터가 JSON 을 거쳐 그대로 돌아온다`() {
@@ -116,7 +125,7 @@ class SaveSnapshotTest {
         val withExtra = json.replaceFirst("{", "{\"futureField\":123,")
         assertEquals(rows, SaveSnapshot.fromJson(withExtra).toRows())
 
-        val newer = json.replace("\"schemaVersion\":4", "\"schemaVersion\":5")
+        val newer = json.replace(currentVersion, "\"schemaVersion\":${SaveSnapshot.CURRENT_SCHEMA_VERSION + 1}")
         assertThrows(IllegalArgumentException::class.java) { SaveSnapshot.fromJson(newer) }
     }
 
@@ -135,7 +144,7 @@ class SaveSnapshotTest {
         val v1 = rows.copy(quizDays = emptyList(), dailyMissions = emptyList(), dailyBonuses = emptyList(), milestones = emptyList())
             .toSnapshot(updatedAt = 1)
             .toJson()
-            .replace("\"schemaVersion\":4", "\"schemaVersion\":1")
+            .replace(currentVersion, "\"schemaVersion\":1")
             .replace(Regex(""","\"(quizDays|dailyMissions|dailyBonuses|milestones)\":\[\]"""), "")
         val restored = SaveSnapshot.fromJson(v1)
         assertEquals(1, restored.schemaVersion)
@@ -143,10 +152,34 @@ class SaveSnapshotTest {
     }
 
     @Test
+    fun `16절 호감도와 오늘 쓰다듬기 횟수도 담긴다`() {
+        val restored = SaveSnapshot.fromJson(rows.toSnapshot(updatedAt = 1).toJson())
+        assertEquals(
+            listOf(AffectionSnapshot("koreanosaurus", 0, 1, 1), AffectionSnapshot("velociraptor", 27, 3, 3)),
+            restored.affections,
+        )
+        assertEquals(listOf(DailyPetSnapshot("2026-11-22", 2)), restored.dailyPets)
+        assertEquals(rows, restored.toRows())
+    }
+
+    @Test
+    fun `호감도가 없던 형식(버전 4)은 호감도 없이 읽는다 - 보유 공룡은 하트 1 로 본다`() {
+        val v4 = rows.copy(affections = emptyList(), dailyPets = emptyList())
+            .toSnapshot(updatedAt = 1)
+            .toJson()
+            .replace(currentVersion, "\"schemaVersion\":4")
+            .replace(Regex(""",\"(affections|dailyPets)\":\[\]"""), "")
+        val restored = SaveSnapshot.fromJson(v4)
+        assertEquals(4, restored.schemaVersion)
+        assertTrue(restored.affections.isEmpty() && restored.dailyPets.isEmpty())
+        assertEquals(2, restored.dinosaurs.size)
+    }
+
+    @Test
     fun `유료 다이아가 있던 형식(버전 3)은 다이아 합계를 한 칸으로 읽고 구매 기록은 버린다`() {
         val v3 = rows.toSnapshot(updatedAt = 1)
             .toJson()
-            .replace("\"schemaVersion\":4", "\"schemaVersion\":3")
+            .replace(currentVersion, "\"schemaVersion\":3")
             .replace("\"diamond\":67", "\"freeDiamond\":40,\"paidDiamond\":27")
             .replaceFirst("{", "{\"purchases\":[{\"purchaseToken\":\"t\",\"productId\":\"dia_small\",\"diamonds\":60,\"purchasedAt\":1,\"state\":\"CONSUMED\"}],")
         val restored = SaveSnapshot.fromJson(v3)

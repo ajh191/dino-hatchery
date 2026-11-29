@@ -43,6 +43,7 @@ class DexViewModelTest {
         ObserveDexUseCase(catalog, data.ownedDinosaurRepository),
         newObserveCollectionRewards(data, catalog),
         com.dinohatchery.testutil.newObserveTodayQuiz(data, catalog),
+        data.affectionRepository,
     )
 
     /** uiState 는 구독자가 있어야 흐른다. */
@@ -52,6 +53,19 @@ class DexViewModelTest {
 
     private val DexViewModel.cards get() = uiState.value.cards
     private val DexViewModel.discoveredIds get() = cards.filterIsInstance<DexCardUi.Discovered>().map { it.speciesId }
+
+    @Test
+    fun `도감 카드는 호감도 하트 단계를 보여 준다 - 기록이 없으면 하트 1`() = runTest {
+        data.own("triceratops")
+        data.affectionsState.value = mapOf(
+            "triceratops" to com.dinohatchery.domain.model.Affection("triceratops", points = 70, level = 5, rewardedLevel = 5),
+        )
+        val vm = newViewModel()
+        subscribe(vm)
+
+        val hearts = vm.cards.filterIsInstance<DexCardUi.Discovered>().associate { it.speciesId to it.affectionLevel }
+        assertEquals(mapOf("velociraptor" to 1, "triceratops" to 5), hearts)
+    }
 
     @Test
     fun `불러오기 전에는 로딩 상태다`() {
@@ -107,6 +121,7 @@ class DexViewModelTest {
             incubatorRepository = data.incubatorRepository,
             eggRepository = data.eggRepository,
             ownedDinosaurRepository = data.ownedDinosaurRepository,
+            affectionRepository = data.affectionRepository,
             catalogRepository = catalog,
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, random),
             clock = data.clock,

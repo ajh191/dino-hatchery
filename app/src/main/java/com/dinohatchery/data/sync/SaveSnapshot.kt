@@ -31,6 +31,8 @@ import kotlinx.serialization.json.longOrNull
  * - 버전 3: 유료 다이아(FN-SHOP-004)가 있던 형식(wallet.freeDiamond·paidDiamond, purchases). 그 기능은 없앴다.
  * - 버전 4(D-242): 다시 wallet.diamond 한 칸. 버전 3 은 diamond = freeDiamond + paidDiamond 로 읽고(합계 유지) purchases 는 버린다.
  *   버전 3 을 쓰던 앱이 4 를 덮어쓰지 않도록 3 을 다시 쓰지 않고 올렸다.
+ * - 버전 5(D-291): 16절 호감도(affections)·오늘 쓰다듬기 횟수(dailyPets)·간식 아이템(SNACK_*)을 더했다.
+ *   버전 4 이하는 빈 목록으로 읽는다(보유 공룡은 하트 1). 이전 앱이 간식 아이템 이름을 읽지 못하고, 다시 올려 호감도를 지우지 않도록 올렸다.
  */
 @Serializable
 data class SaveSnapshot(
@@ -49,6 +51,8 @@ data class SaveSnapshot(
     val dailyMissions: List<DailyMissionSnapshot> = emptyList(),
     val dailyBonuses: List<DailyBonusSnapshot> = emptyList(),
     val milestones: List<MilestoneSnapshot> = emptyList(),
+    val affections: List<AffectionSnapshot> = emptyList(),
+    val dailyPets: List<DailyPetSnapshot> = emptyList(),
 ) {
     fun toJson(): String = json.encodeToString(serializer(), this)
 
@@ -56,7 +60,7 @@ data class SaveSnapshot(
     fun toJsonElement(): JsonElement = json.encodeToJsonElement(serializer(), this)
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 4
+        const val CURRENT_SCHEMA_VERSION = 5
 
         /** 유료 다이아가 있던 형식(지갑이 두 칸). */
         private const val PAID_DIAMOND_SCHEMA_VERSION = 3
@@ -164,3 +168,11 @@ data class DailyBonusSnapshot(val dateKey: String, val claimed: Boolean)
 /** FN-ECON-003 러닝 기록 달성 단계. */
 @Serializable
 data class MilestoneSnapshot(val milestoneId: String, val achievedAt: Long, val claimed: Boolean)
+
+/** 16절 공룡 호감도. */
+@Serializable
+data class AffectionSnapshot(val speciesId: String, val points: Int, val level: Int, val rewardedLevel: Int)
+
+/** 16-2 오늘 쓰다듬은 횟수(그날 것만 남아 있다). */
+@Serializable
+data class DailyPetSnapshot(val dateKey: String, val count: Int)

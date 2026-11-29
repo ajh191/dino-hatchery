@@ -54,6 +54,7 @@ class GetHatchOddsUseCaseTest {
             incubatorRepository = data.incubatorRepository,
             eggRepository = data.eggRepository,
             ownedDinosaurRepository = data.ownedDinosaurRepository,
+            affectionRepository = data.affectionRepository,
             catalogRepository = FakeCatalogRepository(),
             grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, random),
             clock = data.clock,

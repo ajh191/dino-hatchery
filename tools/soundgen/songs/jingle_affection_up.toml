@@ -1,0 +1,19 @@
+# 호감도 하트 단계 상승 (약 2초, 16-3).
+key = "jingle_affection_up"
+feel = "'미-솔-도 솔-라-도~ 미!' 하트가 하나 더 차오르듯 따뜻하게 올라가요"
+bpm = 120
+key_signature = "다장조"
+time = "4/4"
+
+[channels.sq1]
+notes = "E5 8, G5 8, C6 8, G5 8, A5 8, C6 8, E6 4"
+
+[channels.sq2]
+notes = "C5 4, E5 4, F5 4, E5+G5 4"
+
+[channels.tri]
+notes = "C3 4, A2 4, F2 4, C3 4"
+
+[channels.noise]
+notes = "R 4, H 8, H 8, R 4, S 4"
+volume = 0.2

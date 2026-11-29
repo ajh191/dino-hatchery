@@ -27,6 +27,9 @@ enum class PopupSound(val key: SoundKey?) {
     /** 재화 부족·아이템 없음 같은 부드러운 안내 (ui_soft_error, 꾸중처럼 들리지 않게). */
     SOFT_ERROR(SoundKey.UI_SOFT_ERROR),
 
+    /** 호감도 하트 단계 상승 축하 팝업 (jingle_affection_up, 16-3). */
+    AFFECTION_UP(SoundKey.JINGLE_AFFECTION_UP),
+
     /** 팝업 자체 소리가 따로 있을 때(부화 결과·미니게임 결과는 징글). */
     NONE(null),
 }

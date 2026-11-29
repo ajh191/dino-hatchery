@@ -293,6 +293,7 @@ class HatcheryViewModel @Inject constructor(
     // ─── 가속 아이템 (FN-MAIN-004) ───
 
     private fun onItemClicked(type: ItemType) {
+        if (type.isSnack) return // 간식은 부화장 슬롯에 없다(16절).
         val current = egg.value ?: return
         val s = screen.value
         if (s.isHatching || s.hatchResult != null || s.isUsingItem || s.dialog != null) return
@@ -347,7 +348,7 @@ class HatcheryViewModel @Inject constructor(
                 scheduleHatchNotification(eggId, merged)
                 askNotificationPermissionIfNeeded()
             }
-            ItemType.POTION, ItemType.HATCH_HAMMER -> {
+            ItemType.POTION, ItemType.HATCH_HAMMER, ItemType.SNACK_LEAF, ItemType.SNACK_MEAT, ItemType.SNACK_FRUIT -> {
                 hapticManager.perform(HapticType.CRACK)
                 _effects.tryEmit(HatcheryEffect.BoostApplied)
                 // 자동 망치가 작동 중이면 더 일찍 깨지므로 알림 시각을 당긴다.

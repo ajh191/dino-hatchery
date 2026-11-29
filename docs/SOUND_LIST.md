@@ -3,7 +3,7 @@
 > 이 파일은 `tools/soundgen/build.py` 가 자동으로 만든다. 손으로 고치지 말고 레시피(`tools/soundgen/recipes`, `songs`)나
 > 검토 기록(`tools/soundgen/review.toml`)을 고친 뒤 `python tools/soundgen/build.py` 를 다시 돌린다.
 
-- 파일: `app/src/main/res/raw/{키}.ogg` (OGG Vorbis 44.1kHz). 만든 소리 108개, 검사 실패 0개.
+- 파일: `app/src/main/res/raw/{키}.ogg` (OGG Vorbis 44.1kHz). 만든 소리 112개, 검사 실패 0개.
 - 출처: 모든 소리는 **tools/soundgen 자체 제작** (코드로 합성·작곡). 외부 사운드 파일·샘플·사운드 팩은 쓰지 않았다.
 - 크기: 최고점(dBFS)과 평균 크기(들리는 부분의 K 가중 평균, dB). 효과음·징글·울음은 모두 같은 목표 크기 ±3dB 로 맞춘다.
 - BGM: 스테레오 끊김 없는 루프(두 바퀴 연주 → 두 번째 바퀴만). 크기는 통합 LUFS(-16 ±1), 비트레이트는 가변(평균 kbps).
@@ -110,6 +110,14 @@
 | `expedition_go` | 탐험대 출발 | 0.62초 | 최고점 -11.3 dBFS · 평균 -21.0 dB · 9 KB | '빰-빰-빰빠!' 힘차게 출발 | `tools/soundgen/recipes/sfx.toml [expedition_go]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
 | `expedition_back` | 탐험 완료 보상 받기 | 0.72초 | 최고점 -10.0 dBFS · 평균 -21.0 dB · 10 KB | '띠리링~ 띠리링' 보물을 들고 돌아왔어요 | `tools/soundgen/recipes/sfx.toml [expedition_back]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
 
+## 호감도
+
+| 키 | 쓰이는 곳 | 길이 | 크기 | 느낌 | 레시피 | 출처 | 검토 | 변경 기록 | 검사 |
+|---|---|---|---|---|---|---|---|---|---|
+| `pet_stroke` | 도감에서 공룡 쓰다듬기 (부드럽고 간지럽게) | 0.50초 | 최고점 -11.1 dBFS · 평균 -20.9 dB · 8 KB | '사르르~ 간질간질' 부드럽게 쓰다듬어요. 바람 같은 손길 + 높아지는 작은 떨림 | `tools/soundgen/recipes/sfx.toml [pet_stroke]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-29 처음 만듦 (16절 호감도) | 통과 |
+| `snack_eat` | 간식을 먹음 (냠냠) | 0.36초 | 최고점 -6.7 dBFS · 평균 -21.0 dB · 7 KB | '냠냠' 두 번 맛있게 먹어요. 통통 튀는 작은 블립 두 개 | `tools/soundgen/recipes/sfx.toml [snack_eat]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-29 처음 만듦 (16절 호감도) | 통과 |
+| `snack_no` | 식성에 맞지 않는 간식을 안 먹음 (짧고 부드럽게, 혼내는 느낌 없이) | 0.32초 | 최고점 -11.0 dBFS · 평균 -21.0 dB · 7 KB | '응응~' 고개를 살랑 저어요. 짧고 부드럽게, 혼내는 느낌 없이 옆으로 두 번 | `tools/soundgen/recipes/sfx.toml [snack_no]` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-29 처음 만듦 (16절 호감도) | 통과 |
+
 ## 짧은 음악(징글)
 
 | 키 | 쓰이는 곳 | 길이 | 크기 | 느낌 | 레시피 | 출처 | 검토 | 변경 기록 | 검사 |
@@ -123,6 +131,7 @@
 | `jingle_milestone` | 러닝 기록 달성 | 1.85초 | 최고점 -12.0 dBFS · 평균 -21.0 dB · 17 KB | '솔라솔라' 신나게 떨다가 '도-레-미!' 높이 뛰어올라요 | `tools/soundgen/songs/jingle_milestone.toml` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
 | `jingle_collection` | 도감 컬렉션 보상 달성 | 2.92초 | 최고점 -11.8 dBFS · 평균 -21.0 dB · 26 KB | 도-레-미-솔 차곡차곡 모아서 '라~ 솔라 도!' 하고 완성해요 | `tools/soundgen/songs/jingle_collection.toml` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
 | `jingle_all_missions` | 일일 미션 3개 모두 완료 보너스 | 2.75초 | 최고점 -10.8 dBFS · 평균 -21.0 dB · 24 KB | '미솔라도' 빠르게 올라가 '라도레도 미~ 레미 솔!' 신나게 축하해요 | `tools/soundgen/songs/jingle_all_missions.toml` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-23 처음 만듦 | 통과 |
+| `jingle_affection_up` | 호감도 하트 단계 상승 (약 2초) | 2.35초 | 최고점 -11.9 dBFS · 평균 -21.0 dB · 22 KB | '미-솔-도 솔-라-도~ 미!' 하트가 하나 더 차오르듯 따뜻하게 올라가요 | `tools/soundgen/songs/jingle_affection_up.toml` | tools/soundgen 자체 제작 | 듣기 확인 전 | 2026-11-29 처음 만듦 (16절 호감도) | 통과 |
 
 ## 목소리 그룹(울음소리 대신 재생)
 

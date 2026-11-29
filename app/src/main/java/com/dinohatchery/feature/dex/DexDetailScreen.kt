@@ -20,7 +20,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,7 +34,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoColors
 import com.dinohatchery.core.designsystem.DinoDimens
@@ -49,7 +54,9 @@ import com.dinohatchery.domain.model.Diet
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.Period
-import com.dinohatchery.feature.dex.component.DexFactItem
+import com.dinohatchery.feature.dex.component.DexAffectionCard
+import com.dinohatchery.feature.dex.component.DexDetailDialogHost
+import com.dinohatchery.feature.dex.component.DexFactsCard
 import com.dinohatchery.feature.dex.component.DexInfoCard
 import com.dinohatchery.feature.dex.component.DexAbilityCard
 import com.dinohatchery.feature.dex.component.DexAbilityLockedCard
@@ -61,12 +68,25 @@ fun DexDetailScreen(
     onBackClick: () -> Unit,
     viewModel: DexDetailViewModel,
     modifier: Modifier = Modifier,
+    onGoShopSnacks: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnGoShopSnacks by rememberUpdatedState(onGoShopSnacks)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.effects.collect { effect ->
+                when (effect) {
+                    DexDetailEffect.NavigateToShopSnacks -> currentOnGoShopSnacks()
+                }
+            }
+        }
+    }
     DexDetailContent(
         uiState = uiState,
         onBackClick = onBackClick,
         onImageTap = { viewModel.onEvent(DexDetailUiEvent.ImageTapped) },
+        onEvent = viewModel::onEvent,
         modifier = modifier,
     )
 }
@@ -78,6 +98,7 @@ fun DexDetailContent(
     onBackClick: () -> Unit,
     onImageTap: () -> Unit,
     modifier: Modifier = Modifier,
+    onEvent: (DexDetailUiEvent) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -91,17 +112,31 @@ fun DexDetailContent(
         when (uiState) {
             DexDetailUiState.Loading -> Box(contentModifier)
             DexDetailUiState.NotFound -> NotFoundMessage(contentModifier)
-            is DexDetailUiState.Discovered -> DiscoveredDetail(uiState, onImageTap, contentModifier)
+            is DexDetailUiState.Discovered -> {
+                DiscoveredDetail(uiState, onImageTap, onEvent, contentModifier)
+                DexDetailDialogHost(
+                    dialog = uiState.dialog,
+                    snacks = uiState.snacks,
+                    onPick = { onEvent(DexDetailUiEvent.SnackPicked(it)) },
+                    onBuySnacks = { onEvent(DexDetailUiEvent.BuySnacksClicked) },
+                    onDismiss = { onEvent(DexDetailUiEvent.DismissDialog) },
+                )
+            }
             is DexDetailUiState.Locked -> LockedDetail(uiState, contentModifier)
         }
     }
 }
 
-/** 2.2.1 + 2.2.2: 뛰는 그림(울음소리) → 번호·이름 → 등급·보유 수 → 생태 정보 → 재미있는 이야기 → 상상 색 안내. */
+/**
+ * 2.2.1 + 2.2.2 + 2.2.3: 뛰는 그림(울음소리·문지르면 쓰다듬기) → 번호·이름 → 등급·보유 수 → 호감도(하트·쓰다듬기·간식)
+ * → 생태 정보 → 재미있는 이야기(하트 단계 공개) → 미니게임 능력 → 상상 색 안내.
+ * 결정(D-293): 호감도 칸은 이름 바로 아래(16-5 "공룡 그림 아래") — 쓰다듬으며 공룡 반응을 함께 볼 수 있다.
+ */
 @Composable
 private fun DiscoveredDetail(
     state: DexDetailUiState.Discovered,
     onImageTap: () -> Unit,
+    onEvent: (DexDetailUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val species = state.species
@@ -113,6 +148,8 @@ private fun DiscoveredDetail(
             background = DinoColors.gradeContainer(species.grade),
             isKorean = species.isKorean,
             onTap = onImageTap,
+            reaction = state.reaction,
+            onRub = { onEvent(DexDetailUiEvent.PetClicked) },
             modifier = Modifier.size(StageSize),
         )
         TapToRoarHint()
@@ -124,6 +161,15 @@ private fun DiscoveredDetail(
             GradeBadge(grade = species.grade)
             OwnedCountChip(count = state.ownedCount)
         }
+        DexAffectionCard(
+            affection = state.affection,
+            petsUsedToday = state.petsUsedToday,
+            petsPerDay = state.petsPerDay,
+            petsDone = state.petsDone,
+            enabled = !state.isBusy,
+            onPet = { onEvent(DexDetailUiEvent.PetClicked) },
+            onFeed = { onEvent(DexDetailUiEvent.FeedClicked) },
+        )
         DexInfoCard {
             DexInfoRow(
                 iconRes = R.drawable.ic_info_period,
@@ -147,11 +193,7 @@ private fun DiscoveredDetail(
                 value = species.region,
             )
         }
-        if (species.facts.isNotEmpty()) {
-            DexInfoCard(title = stringResource(R.string.dex_facts_title), titleIconRes = R.drawable.ic_info_fact) {
-                species.facts.forEach { DexFactItem(fact = it) }
-            }
-        }
+        if (state.facts.isNotEmpty()) DexFactsCard(state.facts)
         // 명세 12-2: 미니게임 능력 칸(능력 이름·설명·운석 보너스·왜 이런 능력일까?).
         state.ability?.let { DexAbilityCard(it) }
         ImaginedColorNotice()
@@ -332,7 +374,7 @@ private val PreviewSpinosaurus = DinosaurSpecies(
     lengthM = 14.0,
     region = "모로코, 이집트",
     isKorean = false,
-    facts = listOf("등에 커다란 돛이 있어요.", "물가에서 물고기를 잡아먹었을 것으로 추정돼요."),
+    facts = listOf("등에 커다란 돛이 있어요.", "물가에서 물고기를 잡아먹었을 것으로 추정돼요.", "물속과 물가를 오갔을 것으로 추정돼요."),
     imageRes = "dino_spinosaurus",
     soundRes = "roar_spinosaurus",
 )
@@ -342,7 +384,14 @@ private val PreviewSpinosaurus = DinosaurSpecies(
 private fun DexDetailDiscoveredPreview() {
     DinoTheme {
         DexDetailContent(
-            uiState = DexDetailUiState.Discovered(number = 28, species = PreviewSpinosaurus, ownedCount = 2),
+            uiState = DexDetailUiState.Discovered(
+                number = 28,
+                species = PreviewSpinosaurus,
+                ownedCount = 2,
+                affection = AffectionUi(level = 3, progress = 0.25f, pointsToNext = 15),
+                facts = factsFor(PreviewSpinosaurus, level = 3),
+                petsUsedToday = 2,
+            ),
             onBackClick = {},
             onImageTap = {},
         )

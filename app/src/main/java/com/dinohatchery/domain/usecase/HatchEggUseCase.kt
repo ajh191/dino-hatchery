@@ -2,6 +2,7 @@ package com.dinohatchery.domain.usecase
 
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.time.Clock
+import com.dinohatchery.data.repository.AffectionRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.data.repository.EggRepository
 import com.dinohatchery.data.repository.IncubatorRepository
@@ -25,12 +26,14 @@ import kotlin.random.Random
  * - DB 의 남은 탭이 0 이어야 부화한다. 화면은 메모리 진행을 먼저 저장한 뒤 부른다.
  * - [eggId] 로 어떤 알을 부화시키는지 확인하므로, 두 번 불려도 두 번째는 [HatchResult.NoEgg] 다.
  * - 부화하면 미션 이벤트(EggHatched)를 보낸다(FN-ECON-002).
+ * - 처음 만난 공룡은 호감도 하트 1 로 시작한다(16-1). 중복 부화는 호감도에 영향이 없다.
  */
 class HatchEggUseCase @Inject constructor(
     private val transactionRunner: TransactionRunner,
     private val incubatorRepository: IncubatorRepository,
     private val eggRepository: EggRepository,
     private val ownedDinosaurRepository: OwnedDinosaurRepository,
+    private val affectionRepository: AffectionRepository,
     private val catalogRepository: DinosaurCatalogRepository,
     private val grantReward: GrantRewardUseCase,
     private val clock: Clock,
@@ -59,6 +62,7 @@ class HatchEggUseCase @Inject constructor(
         val colorVariant = eggRepository.get(eggId)?.colorVariant ?: 0
         val added = ownedDinosaurRepository.addOne(species.id, now)
         val refund = if (added.isNew) {
+            affectionRepository.ensureStarted(species.id)
             null
         } else {
             GameConfig.DuplicateRefund.forGrade(grade).also { grantReward(it, EggSource.REWARD) }

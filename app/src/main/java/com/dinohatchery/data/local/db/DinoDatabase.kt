@@ -6,6 +6,7 @@ import androidx.room.DeleteTable
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.AutoMigrationSpec
+import com.dinohatchery.data.local.db.dao.AffectionDao
 import com.dinohatchery.data.local.db.dao.CollectionRewardDao
 import com.dinohatchery.data.local.db.dao.DailyMissionDao
 import com.dinohatchery.data.local.db.dao.EggDao
@@ -18,7 +19,9 @@ import com.dinohatchery.data.local.db.dao.OwnedDinosaurDao
 import com.dinohatchery.data.local.db.dao.QuizDayDao
 import com.dinohatchery.data.local.db.dao.SaveSnapshotDao
 import com.dinohatchery.data.local.db.dao.WalletDao
+import com.dinohatchery.data.local.db.entity.AffectionEntity
 import com.dinohatchery.data.local.db.entity.CollectionRewardEntity
+import com.dinohatchery.data.local.db.entity.DailyPetEntity
 import com.dinohatchery.data.local.db.entity.DailyBonusEntity
 import com.dinohatchery.data.local.db.entity.DailyMissionEntity
 import com.dinohatchery.data.local.db.entity.EggEntity
@@ -41,6 +44,7 @@ import com.dinohatchery.data.local.db.entity.WalletEntity
  * - 3: 13절 다이아 수급 표 4개(quiz_day, daily_mission, daily_bonus, milestone)를 더했다(D-235). 표만 늘어서 자동 마이그레이션.
  * - 4: 유료 다이아(wallet.freeDiamond·paidDiamond, purchase 표)가 있던 버전. 그 기능은 없앴다(D-242).
  * - 5: 다시 3 과 같은 모양. 4 → 5 는 다이아 합계를 diamond 한 칸에 남기고 purchase 표를 지운다([DatabaseMigrations]).
+ * - 6: 16절 호감도 표 2개(affection, daily_pet)를 더했다(D-290). 이미 보유한 공룡은 하트 1 로 시작한다([DatabaseMigrations.MIGRATION_5_6]).
  */
 @Database(
     entities = [
@@ -56,8 +60,10 @@ import com.dinohatchery.data.local.db.entity.WalletEntity
         DailyMissionEntity::class,
         DailyBonusEntity::class,
         MilestoneEntity::class,
+        AffectionEntity::class,
+        DailyPetEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = DinoDatabase.DropAdWatch::class),
@@ -77,6 +83,7 @@ abstract class DinoDatabase : RoomDatabase() {
     abstract fun quizDayDao(): QuizDayDao
     abstract fun dailyMissionDao(): DailyMissionDao
     abstract fun milestoneDao(): MilestoneDao
+    abstract fun affectionDao(): AffectionDao
 
     /** 클라우드 저장용 전체 읽기·바꾸기 (FN-SYS-004). */
     abstract fun saveSnapshotDao(): SaveSnapshotDao

@@ -40,6 +40,8 @@ sealed interface UseItemResult {
  *
  * 결정: 메모리 진행([memory])을 함께 받아 같은 트랜잭션에서 합친다 → 디바운스 저장 전의 사용자 탭을 잃지 않고,
  * 물약 30% 도 화면에 보이던 남은 탭 기준으로 계산된다. 아이템을 쓰지 않은 경우에도 합친 진행은 저장한다.
+ *
+ * @throws IllegalArgumentException 간식(16절)일 때. 간식은 부화 가속 아이템이 아니다(화면 버그).
  */
 class UseBoostItemUseCase @Inject constructor(
     private val transactionRunner: TransactionRunner,
@@ -51,6 +53,15 @@ class UseBoostItemUseCase @Inject constructor(
         type: ItemType,
         eggId: Long,
         memory: IncubatorProgress? = null,
+    ): UseItemResult {
+        require(!type.isSnack) { "$type 은 부화 가속 아이템이 아니에요" }
+        return useInTransaction(type, eggId, memory)
+    }
+
+    private suspend fun useInTransaction(
+        type: ItemType,
+        eggId: Long,
+        memory: IncubatorProgress?,
     ): UseItemResult = transactionRunner {
         val incubator = incubatorRepository.get()
         val db = incubator?.takeIf { it.eggId == eggId }?.progressSnapshot()

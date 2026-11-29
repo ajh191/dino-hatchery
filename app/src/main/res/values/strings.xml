@@ -69,6 +69,19 @@
     <string name="item_auto_hammer_desc">%1$s초 동안 1초에 %2$s번씩 알을 저절로 두드려요</string>
     <string name="item_potion_desc">남은 탭을 %1$s%% 바로 줄여 줘요</string>
     <string name="item_hatch_hammer_desc">알을 한 번에 %1$s번 두드려요</string>
+    <!-- 16-2 간식 3종 (상점·간식 고르기). 조사는 받침에 따라 따로 둔다. -->
+    <string name="item_snack_leaf">나뭇잎</string>
+    <string name="item_snack_meat">고기</string>
+    <string name="item_snack_fruit">열매</string>
+    <string name="item_snack_leaf_object">나뭇잎을</string>
+    <string name="item_snack_meat_object">고기를</string>
+    <string name="item_snack_fruit_object">열매를</string>
+    <string name="item_snack_leaf_subject">나뭇잎이</string>
+    <string name="item_snack_meat_subject">고기가</string>
+    <string name="item_snack_fruit_subject">열매가</string>
+    <string name="item_snack_leaf_desc">초식 공룡이 좋아하는 간식이에요</string>
+    <string name="item_snack_meat_desc">육식 공룡이 좋아하는 간식이에요</string>
+    <string name="item_snack_fruit_desc">잡식 공룡이 가장 좋아하는 간식이에요</string>
     <string name="item_count">%1$s개</string>
     <string name="item_active_seconds">%1$s초</string>
     <string name="cd_item_slot">%1$s. %2$s개 있어요</string>
@@ -339,6 +352,14 @@
     <string name="shop_item_purchased_message_no_count">부화장에서 알에 써 보세요!</string>
     <string name="action_go_hatchery">부화장에 가기</string>
 
+    <!-- 4.1.2 간식 (16-5) -->
+    <string name="shop_snack_section_title">공룡 간식</string>
+    <string name="shop_snack_section_desc">도감에서 공룡에게 주면 더 친해져요!</string>
+    <string name="shop_snack_eaters">%1$s 공룡이 먹어요</string>
+    <string name="shop_snack_diet_separator">" · "</string>
+    <string name="shop_snack_purchased_message">이제 %1$s개 있어요.\n도감에서 공룡에게 간식을 줘 보세요!</string>
+    <string name="shop_snack_purchased_message_no_count">도감에서 공룡에게 간식을 줘 보세요!</string>
+
     <string name="shop_purchase_failed_title">앗, 사지 못했어요</string>
     <string name="shop_purchase_failed_message">골드와 다이아는 그대로 있어요. 다시 해 볼까요?</string>
 
@@ -586,6 +607,46 @@
     <!-- 4.1 상점: 알 상자 카드의 확률 한 줄 · 다이아 부족 팝업의 미션 바로가기 -->
     <string name="shop_egg_pool_chance">%1$s 공룡 %2$s종 중 하나 · 한 마리마다 %3$s%%</string>
     <string name="action_go_missions">미션 보러 가기</string>
+
+    <!-- 16절 공룡 호감도 (도감 상세·간식·축하 팝업·결과 화면) -->
+    <string name="affection_title">친한 정도</string>
+    <string name="cd_affection_hearts">하트 %2$s개 중 %1$s개</string>
+    <string name="affection_to_next">다음 하트까지 %1$s점 남았어요</string>
+    <string name="affection_maxed">하트를 다 모았어요! 가장 친한 친구예요</string>
+    <string name="action_pet">쓰다듬기</string>
+    <string name="action_feed_snack">간식 주기</string>
+    <string name="affection_pets_today">오늘 쓰다듬기 %1$s / %2$s</string>
+    <string name="affection_pets_done">내일 또 쓰다듬어 줘요!</string>
+    <string name="affection_pet_free">하트 5개 친구는 횟수를 쓰지 않고 쓰다듬을 수 있어요</string>
+    <string name="affection_rub_hint">공룡을 손가락으로 문질러도 쓰다듬어요</string>
+    <string name="affection_pet_limit_title">내일 또 쓰다듬어 줘요!</string>
+    <string name="affection_pet_limit_message">오늘은 쓰다듬기를 %1$s번 다 했어요.\n간식을 주거나 함께 놀아도 더 친해져요!</string>
+    <string name="affection_plus">♥ +%1$s</string>
+    <string name="snack_picker_title">어떤 간식을 줄까요?</string>
+    <string name="snack_picker_message">공룡마다 좋아하는 간식이 달라요</string>
+    <string name="snack_count">%1$s개</string>
+    <string name="action_give_snack">주기</string>
+    <string name="action_buy_in_shop">상점에서 사기</string>
+    <string name="cd_snack_give">%1$s 주기, %2$s개 있어요</string>
+    <string name="cd_snack_buy">%1$s 없어요. 상점에서 사기</string>
+    <string name="snack_refused_title">이 간식은 안 먹어요</string>
+    <string name="snack_refused_message">나는 %1$s 좋아해요!\n주려던 간식은 그대로 있어요.</string>
+    <string name="snack_none_title">이 간식이 없어요</string>
+    <string name="snack_none_message">상점에서 %1$s 살 수 있어요</string>
+    <string name="affection_failed">앗, 저장하지 못했어요. 다시 해 볼까요?</string>
+    <string name="fact_locked">하트 %1$s개가 되면 알려 줄게요!</string>
+    <string name="cd_fact_locked">잠긴 이야기. 하트 %1$s개가 되면 열려요</string>
+    <string name="cd_dex_card_hearts">하트 %1$s개</string>
+    <!-- 하트 단계 상승 축하 팝업 (16-3). 다이아는 이미 지급돼 있다. -->
+    <string name="affection_up_title">하트 %1$s개가 됐어요!</string>
+    <string name="affection_up_reward">선물을 받았어요</string>
+    <string name="affection_up_fact_title">새로운 이야기를 알게 됐어요!</string>
+    <!-- 러닝·운석·탐험 결과 한 줄 (16-2). 이름 뒤 조사는 받침에 따라 고른다. -->
+    <string name="affection_gain_consonant">%1$s과 더 친해졌어요! ♥ +%2$s</string>
+    <string name="affection_gain_vowel">%1$s와 더 친해졌어요! ♥ +%2$s</string>
+    <string name="affection_gain_max_consonant">%1$s은 가장 친한 친구예요! ♥</string>
+    <string name="affection_gain_max_vowel">%1$s는 가장 친한 친구예요! ♥</string>
+    <string name="affection_gain_level">하트 %1$s개가 됐어요!</string>
 
     <!-- 5.3 앱 정보 -->
     <string name="settings_section_app_info">앱 정보</string>

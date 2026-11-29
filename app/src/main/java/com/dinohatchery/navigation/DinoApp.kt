@@ -37,6 +37,7 @@ import com.dinohatchery.core.designsystem.component.DinoMainTopBar
 import com.dinohatchery.core.sound.LocalUiSound
 import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.SoundScene
+import com.dinohatchery.feature.affection.AffectionCelebrationHost
 import com.dinohatchery.core.sound.UiSoundPlayer
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.feature.minigame.meteor.MeteorRoute
@@ -62,7 +63,13 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
     // 공통 UI 소리(버튼·탭·팝업·스위치): 디자인 시스템 컴포넌트가 이 플레이어로 낸다(결정 D-260).
     val uiSound = remember(viewModel) { UiSoundPlayer(viewModel::playUiSound) }
     CompositionLocalProvider(LocalUiSound provides uiSound) {
-        DinoAppContent(uiState = uiState, startDestination = start, onSceneChanged = viewModel::onSceneChanged)
+        DinoAppContent(
+            uiState = uiState,
+            startDestination = start,
+            onSceneChanged = viewModel::onSceneChanged,
+            // 16-3 하트 단계 상승 축하 팝업: 앱 어디서 올라도 여기서 띄운다. 미니게임 중에는 나올 때까지 기다린다(D-295).
+            overlay = { scene -> AffectionCelebrationHost(held = scene.isPlayingGame) },
+        )
     }
 }
 
@@ -77,6 +84,8 @@ fun DinoAppContent(
     navController: NavHostController = rememberNavController(),
     /** 화면이 바뀔 때 그 화면의 소리 장면(배경 음악 + 미리 불러 둘 효과음)을 알려 준다. */
     onSceneChanged: (SoundScene) -> Unit = {},
+    /** 모든 화면 위에 그릴 것(축하 팝업 등). 지금 소리 장면을 받는다(미니게임 중인지). */
+    overlay: @Composable (SoundScene) -> Unit = {},
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -129,6 +138,7 @@ fun DinoAppContent(
                 .consumeWindowInsets(padding),
         )
     }
+    overlay(scene)
 }
 
 /** 테스트에서 하단 탭을 찾을 때 쓰는 태그. 상점의 [상점] 세그먼트처럼 같은 글자의 선택 버튼과 구분한다. */

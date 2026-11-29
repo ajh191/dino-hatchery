@@ -40,6 +40,7 @@ CATEGORIES = [
     ("meteor", "운석 부수기"),
     ("ability", "특수 능력"),
     ("quiz", "퀴즈·미션·탐험"),
+    ("affection", "호감도"),
     ("jingle", "짧은 음악(징글)"),
     ("voice", "목소리 그룹(울음소리 대신 재생)"),
     ("roar", "공룡 울음소리"),
@@ -106,6 +107,9 @@ _SFX = [
     ("quiz", "mission_done", "미션이 완료되는 순간"),
     ("quiz", "expedition_go", "탐험대 출발"),
     ("quiz", "expedition_back", "탐험 완료 보상 받기"),
+    ("affection", "pet_stroke", "도감에서 공룡 쓰다듬기 (부드럽고 간지럽게)"),
+    ("affection", "snack_eat", "간식을 먹음 (냠냠)"),
+    ("affection", "snack_no", "식성에 맞지 않는 간식을 안 먹음 (짧고 부드럽게, 혼내는 느낌 없이)"),
 ]
 
 _JINGLES = [
@@ -118,6 +122,7 @@ _JINGLES = [
     ("jingle_milestone", "러닝 기록 달성", JINGLE_RANGE),
     ("jingle_collection", "도감 컬렉션 보상 달성", JINGLE_RANGE),
     ("jingle_all_missions", "일일 미션 3개 모두 완료 보너스", JINGLE_RANGE),
+    ("jingle_affection_up", "호감도 하트 단계 상승 (약 2초)", (1.5, 2.6)),
 ]
 
 VOICE_GROUPS = ["chirp", "raptor", "big", "hum", "grunt", "honk"]

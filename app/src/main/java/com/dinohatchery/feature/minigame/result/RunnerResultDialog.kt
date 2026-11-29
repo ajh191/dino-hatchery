@@ -39,6 +39,8 @@ import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.CountUpText
+import com.dinohatchery.core.designsystem.component.AffectionGainLine
+import com.dinohatchery.core.designsystem.component.AffectionGainUi
 import com.dinohatchery.core.designsystem.component.DinoPopupContent
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.domain.logic.RunnerRewardCalculator
@@ -64,9 +66,10 @@ fun RunnerResultDialog(
     settlement: RunnerSettlement?,
     onRetry: () -> Unit,
     onLobby: () -> Unit,
+    affectionGains: List<AffectionGainUi> = emptyList(),
 ) {
     Dialog(onDismissRequest = onLobby, properties = DialogProperties(dismissOnClickOutside = false)) {
-        RunnerResultCard(run = run, settlement = settlement, onRetry = onRetry, onLobby = onLobby)
+        RunnerResultCard(run = run, settlement = settlement, onRetry = onRetry, onLobby = onLobby, affectionGains = affectionGains)
     }
 }
 
@@ -77,6 +80,7 @@ fun RunnerResultCard(
     onRetry: () -> Unit,
     onLobby: () -> Unit,
     modifier: Modifier = Modifier,
+    affectionGains: List<AffectionGainUi> = emptyList(),
 ) {
     val isNewBest = settlement?.isNewBest == true
     DinoPopupContent(
@@ -91,6 +95,8 @@ fun RunnerResultCard(
         if (settlement != null && settlement.milestones.isNotEmpty()) {
             MilestoneBlock(settlement.milestones)
         }
+        // 16-2 함께 놀기: "벨로키랍토르와 더 친해졌어요! ♥ +1".
+        affectionGains.forEach { AffectionGainLine(it) }
         if (settlement != null) {
             RewardSummary(run = run, reward = settlement.reward)
         } else {
@@ -312,7 +318,14 @@ private fun previewSettlement(meters: Int, coins: Int, best: Long, isNewBest: Bo
 private fun RunnerResultNewBestPreview() {
     val settlement = previewSettlement(meters = 1_023, coins = 14, best = 1_023, isNewBest = true)
     DinoTheme {
-        RunnerResultCard(settlement.run, settlement, onRetry = {}, onLobby = {}, modifier = Modifier.padding(DinoDimens.SpaceL))
+        RunnerResultCard(
+            settlement.run,
+            settlement,
+            onRetry = {},
+            onLobby = {},
+            modifier = Modifier.padding(DinoDimens.SpaceL),
+            affectionGains = listOf(AffectionGainUi("velociraptor", "벨로키랍토르", gained = 1, maxed = false, newLevel = 2)),
+        )
     }
 }
 

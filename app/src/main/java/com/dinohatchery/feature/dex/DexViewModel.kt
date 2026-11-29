@@ -2,6 +2,8 @@ package com.dinohatchery.feature.dex
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dinohatchery.data.repository.AffectionRepository
+import com.dinohatchery.domain.model.Affection
 import com.dinohatchery.domain.model.DexFilter
 import com.dinohatchery.domain.quiz.QuizDay
 import com.dinohatchery.domain.usecase.ObserveCollectionRewardsUseCase
@@ -26,6 +28,7 @@ import javax.inject.Inject
  *
  * 도감 보상(FN-DOCK-004)은 받을 수 있는 수만 세어 [도감 보상] 버튼 뱃지로 보여 준다.
  * 오늘의 퀴즈(FN-ECON-001)는 남은 문제 수만 [오늘의 퀴즈] 버튼 뱃지로 보여 준다(자정이 지나면 다시 3).
+ * 카드마다 호감도 하트 단계를 작은 하트로 보여 준다(16-5).
  *
  * 결정: 고른 칩은 ViewModel 메모리에 둔다 → 다른 탭에 다녀와도 그대로이고, 앱을 새로 켜면 기본값(전체)이다.
  */
@@ -34,6 +37,7 @@ class DexViewModel @Inject constructor(
     observeDex: ObserveDexUseCase,
     observeCollectionRewards: ObserveCollectionRewardsUseCase,
     observeTodayQuiz: ObserveTodayQuizUseCase,
+    affectionRepository: AffectionRepository,
 ) : ViewModel() {
 
     private val filter = MutableStateFlow(DexFilter())
@@ -50,8 +54,19 @@ class DexViewModel @Inject constructor(
         .onStart { emit(null) }
         .catch { emit(null) }
 
-    val uiState: StateFlow<DexUiState> = combine(observeDex(), filter, claimableCount, quizRemaining) { dex, f, claimable, quiz ->
-        dex.toUiState(f).copy(claimableRewardCount = claimable, quizRemainingCount = quiz)
+    /** 호감도를 못 읽어도 도감은 그대로 보인다(모두 하트 1). */
+    private val affections = affectionRepository.affections
+        .onStart { emit(emptyMap()) }
+        .catch { emit(emptyMap<String, Affection>()) }
+
+    val uiState: StateFlow<DexUiState> = combine(
+        observeDex(),
+        filter,
+        claimableCount,
+        quizRemaining,
+        affections,
+    ) { dex, f, claimable, quiz, hearts ->
+        dex.toUiState(f, hearts).copy(claimableRewardCount = claimable, quizRemainingCount = quiz)
     }
         .stateIn(
             scope = viewModelScope,

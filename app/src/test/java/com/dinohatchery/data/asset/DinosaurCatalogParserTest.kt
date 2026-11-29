@@ -77,9 +77,9 @@ class DinosaurCatalogParserTest {
     }
 
     @Test
-    fun `모든 공룡은 상식이 2~3개이고 비어 있지 않다`() {
+    fun `모든 공룡은 상식이 정확히 3개이고 비어 있지 않다(16-4 하트 1·3·5 공개)`() {
         catalog.forEach { s ->
-            assertTrue("${s.id}: ${s.facts.size}개", s.facts.size in 2..3)
+            assertEquals("${s.id}: ${s.facts.size}개", 3, s.facts.size)
             assertTrue(s.id, s.facts.all { it.isNotBlank() })
         }
     }
@@ -140,7 +140,7 @@ class DinosaurCatalogParserTest {
     private fun dino(
         id: String = "testosaurus",
         grade: String = "COMMON",
-        facts: String = """["하나예요.", "둘이에요."]""",
+        facts: String = """["하나예요.", "둘이에요.", "셋이에요."]""",
         imageRes: String = "dino_$id",
         extra: String = "",
     ) = """
@@ -174,9 +174,9 @@ class DinosaurCatalogParserTest {
     }
 
     @Test
-    fun `상식이 1개거나 4개면 실패한다`() {
+    fun `상식이 2개거나 4개면 실패한다`() {
         assertThrows(DinosaurCatalogException::class.java) {
-            DinosaurCatalogParser.parse(json(dino(facts = """["하나예요."]""")))
+            DinosaurCatalogParser.parse(json(dino(facts = """["하나예요.", "둘이에요."]""")))
         }
         assertThrows(DinosaurCatalogException::class.java) {
             DinosaurCatalogParser.parse(json(dino(facts = """["1", "2", "3", "4"]""")))

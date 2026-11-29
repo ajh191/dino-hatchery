@@ -137,6 +137,19 @@ parasaurolophus, therizinosaurus, deinonychus, koreaceratops, tyrannosaurus, spi
 - 자동 망치 휘두르기 연출은 `ic_item_auto_hammer` 를 좌우로 뒤집어 손잡이 끝 (4.5, 19.5) 을 축으로 돌린다(`TappableEgg.kt`).
   그림을 바꿀 때 손잡이 끝 위치가 달라지면 `HammerPivot` 도 함께 바꾼다.
 
+## 호감도 (명세 16절)
+
+직접 그린 벡터(24dp, 색 포함 → tint 없이)다.
+
+| 파일 | 뜻 | 쓰는 곳 |
+|---|---|---|
+| `ic_heart.xml` | 분홍 하트 + 흰 반짝임 | 하트 게이지(채운 칸), 도감 카드 하트 표시, [쓰다듬기], 떠오르는 하트, 결과 한 줄 |
+| `ic_heart_empty.xml` | 연분홍 빈 하트 | 하트 게이지(아직 안 채운 칸) |
+| `ic_lock.xml` | 노란 자물쇠 | 아직 안 열린 재미있는 이야기 |
+| `ic_snack_leaf.xml` | 초록 나뭇잎 | 간식 나뭇잎 (상점·간식 고르기·안 먹음 팝업) |
+| `ic_snack_meat.xml` | 뼈 달린 고기 | 간식 고기 |
+| `ic_snack_fruit.xml` | 빨간 열매 두 알 + 잎 | 간식 열매, [간식 주기] |
+
 ## 도감 보상 · 탐험
 
 직접 그린 벡터(24dp)다. 색 포함 아이콘은 tint 없이, "tint" 표시는 Compose 에서 칠한다.

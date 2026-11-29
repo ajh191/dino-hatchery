@@ -4,6 +4,7 @@ import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.RunnerRunResult
+import com.dinohatchery.testutil.recordEvents
 import com.dinohatchery.testutil.FakeGameData
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -24,6 +25,27 @@ class SettleRunnerGameUseCaseTest {
         gameEventBus = com.dinohatchery.domain.mission.GameEventBus(),
         clock = data.clock,
     )
+
+    @Test
+    fun `함께 뛴 공룡을 정산 이벤트에 실어 보낸다(16절 호감도 +1)`() = runTest {
+        val bus = com.dinohatchery.domain.mission.GameEventBus()
+        val events = recordEvents(bus)
+        val withBus = SettleRunnerGameUseCase(
+            transactionRunner = data.transactionRunner,
+            grantReward = GrantRewardUseCase(data.walletRepository, data.eggRepository, data.itemRepository, data.clock, Random(0)),
+            miniGameRecordRepository = data.miniGameRecordRepository,
+            milestoneRepository = data.milestoneRepository,
+            gameEventBus = bus,
+            clock = data.clock,
+        )
+
+        withBus(RunnerRunResult(distanceMeters = 30, coins = 1), speciesId = "velociraptor")
+
+        assertEquals(
+            listOf(com.dinohatchery.domain.mission.GameEvent.RunFinished(30, 1, speciesId = "velociraptor")),
+            events.filterIsInstance<com.dinohatchery.domain.mission.GameEvent.RunFinished>(),
+        )
+    }
 
     private val gold get() = data.walletState.value.gold
     private val hammers get() = data.itemsState.value.getValue(ItemType.HATCH_HAMMER)

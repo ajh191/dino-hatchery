@@ -42,7 +42,7 @@ class SaveSnapshotFirestoreCodecTest {
                 "schemaVersion", "updatedAt", "wallet", "items", "eggs", "incubator",
                 "dinosaurs", "collectionRewards", "expeditions", "miniGameRecords",
                 // 13절(D-235): 퀴즈 답·일일 미션·보너스·러닝 기록 달성.
-                "quizDays", "dailyMissions", "dailyBonuses", "milestones",
+                "quizDays", "dailyMissions", "dailyBonuses", "milestones", "affections", "dailyPets",
             ),
             fields.keys,
         )

@@ -44,6 +44,8 @@ import com.dinohatchery.core.designsystem.DestinationStyle
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.ExpeditionDestinations
+import com.dinohatchery.core.designsystem.component.AffectionGainLine
+import com.dinohatchery.core.designsystem.component.AffectionGainUi
 import com.dinohatchery.core.designsystem.component.DinoPopup
 import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
 import com.dinohatchery.core.designsystem.dino.DinoImage
@@ -132,7 +134,11 @@ fun ExpeditionContent(
     }
 
     uiState.dialog?.let { dialog ->
-        ExpeditionDialogHost(dialog = dialog, onDismiss = { onEvent(ExpeditionUiEvent.DismissDialog) })
+        ExpeditionDialogHost(
+            dialog = dialog,
+            affectionGains = uiState.affectionGains,
+            onDismiss = { onEvent(ExpeditionUiEvent.DismissDialog) },
+        )
     }
 }
 
@@ -318,7 +324,7 @@ private fun RemainingRow(card: DestinationCardUi.InProgress, color: Color) {
 }
 
 @Composable
-private fun ExpeditionDialogHost(dialog: ExpeditionDialog, onDismiss: () -> Unit) {
+private fun ExpeditionDialogHost(dialog: ExpeditionDialog, affectionGains: List<AffectionGainUi>, onDismiss: () -> Unit) {
     when (dialog) {
         is ExpeditionDialog.Claimed -> DinoPopup(
             title = stringResource(R.string.expedition_claimed_title),
@@ -334,6 +340,8 @@ private fun ExpeditionDialogHost(dialog: ExpeditionDialog, onDismiss: () -> Unit
             sound = PopupSound.NONE,
         ) {
             RewardList(rewards = dialog.rewards)
+            // 16-2 함께 놀기: 함께 간 공룡마다 "○○와 더 친해졌어요! ♥ +2".
+            affectionGains.forEach { AffectionGainLine(it) }
             if (dialog.rewards.any { it is Reward.Egg }) {
                 Text(
                     text = stringResource(R.string.expedition_claimed_egg_message),
@@ -403,6 +411,7 @@ private fun ExpeditionClaimedPreview() {
                     destinationId = "ancient_forest",
                     rewards = listOf(Reward.Gold(2_400), Reward.Egg(EggGrade.COMMON)),
                 ),
+                affectionGains = listOf(AffectionGainUi("triceratops", "트리케라톱스", gained = 2, maxed = false)),
             ),
             onEvent = {},
             onOpenSetup = {},

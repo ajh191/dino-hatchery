@@ -4,7 +4,9 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import com.dinohatchery.data.local.db.entity.AffectionEntity
 import com.dinohatchery.data.local.db.entity.CollectionRewardEntity
+import com.dinohatchery.data.local.db.entity.DailyPetEntity
 import com.dinohatchery.data.local.db.entity.DailyBonusEntity
 import com.dinohatchery.data.local.db.entity.DailyMissionEntity
 import com.dinohatchery.data.local.db.entity.EggEntity
@@ -32,6 +34,9 @@ data class SaveSnapshotRows(
     val dailyMissions: List<DailyMissionEntity> = emptyList(),
     val dailyBonuses: List<DailyBonusEntity> = emptyList(),
     val milestones: List<MilestoneEntity> = emptyList(),
+    /** 16절(D-291): 호감도·오늘 쓰다듬기 횟수. */
+    val affections: List<AffectionEntity> = emptyList(),
+    val dailyPets: List<DailyPetEntity> = emptyList(),
 )
 
 /**
@@ -56,6 +61,8 @@ abstract class SaveSnapshotDao {
         dailyMissions = dailyMissions(),
         dailyBonuses = dailyBonuses(),
         milestones = milestones(),
+        affections = affections(),
+        dailyPets = dailyPets(),
     )
 
     /**
@@ -98,6 +105,8 @@ abstract class SaveSnapshotDao {
         insertDailyMissions(rows.dailyMissions)
         insertDailyBonuses(rows.dailyBonuses)
         insertMilestones(rows.milestones)
+        insertAffections(rows.affections)
+        insertDailyPets(rows.dailyPets)
     }
 
     /** 진행 데이터를 모두 지운다(로그아웃 초기화·기록 바꾸기). */
@@ -115,6 +124,8 @@ abstract class SaveSnapshotDao {
         deleteDailyMissions()
         deleteDailyBonuses()
         deleteMilestones()
+        deleteAffections()
+        deleteDailyPets()
     }
 
     @Query("SELECT * FROM wallet WHERE id = 0")
@@ -152,6 +163,24 @@ abstract class SaveSnapshotDao {
 
     @Query("SELECT * FROM milestone ORDER BY milestoneId")
     protected abstract suspend fun milestones(): List<MilestoneEntity>
+
+    @Query("SELECT * FROM affection ORDER BY speciesId")
+    protected abstract suspend fun affections(): List<AffectionEntity>
+
+    @Query("SELECT * FROM daily_pet ORDER BY dateKey")
+    protected abstract suspend fun dailyPets(): List<DailyPetEntity>
+
+    @Query("DELETE FROM affection")
+    protected abstract suspend fun deleteAffections()
+
+    @Query("DELETE FROM daily_pet")
+    protected abstract suspend fun deleteDailyPets()
+
+    @Insert
+    protected abstract suspend fun insertAffections(entities: List<AffectionEntity>)
+
+    @Insert
+    protected abstract suspend fun insertDailyPets(entities: List<DailyPetEntity>)
 
     @Query("DELETE FROM quiz_day")
     protected abstract suspend fun deleteQuizDays()

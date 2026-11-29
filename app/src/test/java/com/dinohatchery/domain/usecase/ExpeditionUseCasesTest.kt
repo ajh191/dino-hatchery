@@ -1,7 +1,10 @@
 package com.dinohatchery.domain.usecase
 
 import com.dinohatchery.core.config.GameConfig
+import com.dinohatchery.domain.mission.GameEvent
+import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.model.ClaimExpeditionResult
+import com.dinohatchery.testutil.recordEvents
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.ExpeditionStartError
@@ -107,6 +110,18 @@ class ExpeditionUseCasesTest {
         assertTrue(data.expeditionsState.value.single().claimed)
         assertTrue(data.expeditionRepository.getActive().isEmpty()) // 공룡들이 집에 돌아왔다
         assertEquals(listOf(id), scheduler.cancelled)
+    }
+
+    @Test
+    fun `보상을 받으면 함께 간 공룡을 실어 이벤트를 보낸다(16절 호감도 +2)`() = runTest {
+        val id = (send(ids = listOf("eoraptor", "triceratops"), hours = 1) as StartExpeditionResult.Started).expedition.expeditionId
+        data.clock.advance(hour)
+        val bus = GameEventBus()
+        val events = recordEvents(bus)
+
+        newClaimExpeditionReward(data, scheduler, FixedRandom(99), bus)(id)
+
+        assertEquals(listOf(GameEvent.ExpeditionClaimed(listOf("eoraptor", "triceratops"))), events.filterIsInstance<GameEvent.ExpeditionClaimed>())
     }
 
     @Test

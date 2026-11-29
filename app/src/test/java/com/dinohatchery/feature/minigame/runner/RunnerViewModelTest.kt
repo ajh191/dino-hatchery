@@ -71,6 +71,7 @@ class RunnerViewModelTest {
         random = Random(SEED),
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
         gameEventBus = sounds.bus,
+        dinosaurCatalog = com.dinohatchery.testutil.FakeCatalogRepository(),
     )
 
     private fun TestScope.subscribe(vm: RunnerViewModel) {

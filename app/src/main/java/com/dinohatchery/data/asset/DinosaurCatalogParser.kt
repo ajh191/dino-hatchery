@@ -1,5 +1,6 @@
 package com.dinohatchery.data.asset
 
+import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.domain.model.Diet
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggGrade
@@ -21,7 +22,8 @@ object DinosaurCatalogParser {
     private val json = Json { ignoreUnknownKeys = true }
 
     private val ID_PATTERN = Regex("[a-z]+")
-    private val FACT_COUNT = 2..3
+    /** 결정(D-296): 16-4 상식은 하트 1·3·5 에 하나씩 열리므로 모든 공룡이 정확히 3개를 가진다. */
+    private val FACT_COUNT = GameConfig.Affection.FACT_UNLOCK_LEVELS.size
 
     const val IMAGE_RES_PREFIX = "dino_"
     const val SOUND_RES_PREFIX = "roar_"
@@ -43,7 +45,7 @@ object DinosaurCatalogParser {
     private fun validate(s: DinosaurSpecies) {
         ensure(ID_PATTERN.matches(s.id)) { "id 는 영문 소문자여야 해요: '${s.id}'" }
         ensure(s.nameKo.isNotBlank() && s.nameEn.isNotBlank()) { "${s.id}: 이름이 비어 있어요" }
-        ensure(s.facts.size in FACT_COUNT) { "${s.id}: 상식은 ${FACT_COUNT}개여야 해요 (지금 ${s.facts.size}개)" }
+        ensure(s.facts.size == FACT_COUNT) { "${s.id}: 상식은 ${FACT_COUNT}개여야 해요 (지금 ${s.facts.size}개)" }
         ensure(s.facts.none { it.isBlank() }) { "${s.id}: 빈 상식이 있어요" }
         ensure(s.lengthM > 0) { "${s.id}: 크기는 0보다 커야 해요" }
         s.lengthMaxM?.let { max -> ensure(max > s.lengthM) { "${s.id}: 크기 상한이 하한보다 작아요" } }

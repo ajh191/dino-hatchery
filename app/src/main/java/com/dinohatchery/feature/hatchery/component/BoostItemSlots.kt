@@ -63,7 +63,7 @@ fun BoostItemSlots(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
     ) {
-        ItemType.entries.forEach { type ->
+        ItemType.BOOSTS.forEach { type ->
             BoostItemSlot(
                 type = type,
                 count = counts[type] ?: 0,

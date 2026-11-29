@@ -1,5 +1,6 @@
 package com.dinohatchery.domain.usecase
 
+import com.dinohatchery.domain.model.Affection
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.HatchResult
@@ -27,6 +28,7 @@ class HatchEggUseCaseTest {
         incubatorRepository = data.incubatorRepository,
         eggRepository = data.eggRepository,
         ownedDinosaurRepository = data.ownedDinosaurRepository,
+        affectionRepository = data.affectionRepository,
         catalogRepository = catalog,
         grantReward = GrantRewardUseCase(
             data.walletRepository,
@@ -61,6 +63,19 @@ class HatchEggUseCaseTest {
         assertNull(result.refund)
         assertEquals(1, data.ownedCount("eoraptor"))
         assertEquals(Wallet(gold = 1_000, diamond = 50), data.walletState.value)
+        // 16-1: 처음 부화했을 때 하트 1.
+        assertEquals(Affection.initial("eoraptor"), data.affectionsState.value["eoraptor"])
+    }
+
+    @Test
+    fun `중복 부화는 호감도에 영향이 없다`() = runTest {
+        val index = indexInPool(EggGrade.COMMON, "velociraptor")
+        val raised = Affection("velociraptor", points = 12, level = 2, rewardedLevel = 2)
+        data.affectionsState.value = mapOf("velociraptor" to raised)
+
+        hatchEgg(FixedRandom(index))(readyEgg())
+
+        assertEquals(raised, data.affectionsState.value["velociraptor"])
     }
 
     @Test

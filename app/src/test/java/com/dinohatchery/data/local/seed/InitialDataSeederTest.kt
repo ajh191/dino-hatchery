@@ -120,7 +120,7 @@ class InitialDataSeederTest {
         assertEquals(GameConfig.Egg.REQUIRED_TAPS_COMMON, db.incubatorTotalTaps)
         // 부화대 알 1 + 인벤토리 알 1
         assertEquals(listOf(EggGrade.COMMON, EggGrade.COMMON), db.eggs)
-        assertEquals(mapOf(ItemType.AUTO_HAMMER to 0, ItemType.POTION to 1, ItemType.HATCH_HAMMER to 0), db.items)
+        assertEquals(ItemType.entries.associateWith { if (it == ItemType.POTION) 1 else 0 }, db.items) // 간식 3종(16절)도 0개로 시작
         assertEquals(1_000L, db.seededAt)
     }
 

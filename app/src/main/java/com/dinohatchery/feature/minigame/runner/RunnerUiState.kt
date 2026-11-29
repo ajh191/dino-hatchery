@@ -1,5 +1,6 @@
 package com.dinohatchery.feature.minigame.runner
 
+import com.dinohatchery.core.designsystem.component.AffectionGainUi
 import com.dinohatchery.domain.ability.BonusItemKind
 import com.dinohatchery.domain.ability.RunnerAbilityType
 import com.dinohatchery.domain.model.RunnerRunResult
@@ -66,6 +67,8 @@ data class RunnerUiState(
     val revives: Int = 0,
     /** 이 공룡으로 처음 플레이할 때 한 번만 보이는 능력 안내 말풍선(명세 12-2). 시작 전에만 true. */
     val showAbilityTip: Boolean = false,
+    /** 16-2 이번 판으로 오른 호감도(결과 팝업 한 줄). 정산 직후 채워진다. */
+    val affectionGains: List<AffectionGainUi> = emptyList(),
 ) {
     /** 일시정지 버튼을 보여 줄 때. */
     val canPause: Boolean get() = phase == RunnerPhase.Playing || phase is RunnerPhase.Countdown

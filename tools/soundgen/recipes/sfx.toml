@@ -993,3 +993,65 @@ arp = { steps = [0, 4, 7, 12, 7, 12], rate = 11 }
 env = { a = 0.004, d = 0.2, s = 0.3, r = 0.15 }
 lowpass = 4500
 volume = 0.3
+
+# ───────────── 호감도 (16절) ─────────────
+[pet_stroke]
+feel = "'사르르~ 간질간질' 부드럽게 쓰다듬어요. 바람 같은 손길 + 높아지는 작은 떨림"
+length = 0.5
+[[pet_stroke.layers]]
+wave = "noise"
+freq = 0
+lowpass = [700, 1500]
+env = { a = 0.08, d = 0.18, s = 0.4, r = 0.2 }
+volume = 0.45
+[[pet_stroke.layers]]
+wave = "sine"
+freq = [660, 880]
+vibrato = { depth = 0.6, rate = 9 }
+env = { a = 0.06, d = 0.2, s = 0.5, r = 0.18 }
+volume = 0.5
+[[pet_stroke.layers]]
+wave = "triangle"
+freq = 1320
+arp = { steps = [0, 4, 7], rate = 10 }
+env = { a = 0.1, d = 0.15, s = 0.2, r = 0.15 }
+volume = 0.18
+
+[snack_eat]
+feel = "'냠냠' 두 번 맛있게 먹어요. 통통 튀는 작은 블립 두 개"
+length = 0.36
+[[snack_eat.layers]]
+wave = "triangle"
+freq = [560, 420]
+repeat = { count = 2, interval = 0.16, pitch_step = 2 }
+env = { a = 0.004, d = 0.07, s = 0.2, r = 0.04 }
+[[snack_eat.layers]]
+wave = "square25"
+freq = [1120, 840]
+repeat = { count = 2, interval = 0.16, pitch_step = 2 }
+env = { a = 0.004, d = 0.05, s = 0.0, r = 0.03 }
+lowpass = 3000
+volume = 0.2
+[[snack_eat.layers]]
+wave = "noise"
+freq = 0
+length = 0.02
+lowpass = 2200
+repeat = { count = 2, interval = 0.16 }
+env = { a = 0.001, d = 0.012, s = 0.0, r = 0.005 }
+volume = 0.2
+
+[snack_no]
+feel = "'응응~' 고개를 살랑 저어요. 짧고 부드럽게, 혼내는 느낌 없이 옆으로 두 번"
+length = 0.32
+[[snack_no.layers]]
+wave = "triangle"
+freq = 587
+arp = { steps = [0, -2, 0, -2], rate = 12 }
+env = { a = 0.01, d = 0.1, s = 0.5, r = 0.08 }
+[[snack_no.layers]]
+wave = "sine"
+freq = 1174
+arp = { steps = [0, -2, 0, -2], rate = 12 }
+env = { a = 0.01, d = 0.08, s = 0.2, r = 0.06 }
+volume = 0.2

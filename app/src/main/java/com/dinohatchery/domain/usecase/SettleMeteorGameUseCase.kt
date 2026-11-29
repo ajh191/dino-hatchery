@@ -18,7 +18,7 @@ import kotlin.random.Random
  *
  * 결정: 30% 보너스는 트랜잭션에 들어가기 전에 한 번만 뽑는다 → 지급 내용이 트랜잭션 안에서 바뀌지 않는다.
  * 결정: 못 부순 판은 기록을 남기지 않는다(기록 = 부순 시간).
- * 정산이 끝나면 미션 이벤트(MeteorFinished)를 보낸다(FN-ECON-002).
+ * 정산이 끝나면 미션 이벤트(MeteorFinished)를 보낸다(FN-ECON-002). [speciesId] = 함께 한 공룡(16절 호감도, AffectionTracker).
  */
 class SettleMeteorGameUseCase @Inject constructor(
     private val transactionRunner: TransactionRunner,
@@ -27,7 +27,7 @@ class SettleMeteorGameUseCase @Inject constructor(
     private val random: Random,
     private val gameEventBus: GameEventBus,
 ) {
-    suspend operator fun invoke(run: MeteorRunResult): MeteorSettlement {
+    suspend operator fun invoke(run: MeteorRunResult, speciesId: String? = null): MeteorSettlement {
         val reward = MeteorRewardCalculator.calculate(run, random)
         val settlement = transactionRunner {
             reward.rewards.forEach { grantReward(it, EggSource.MINIGAME) }
@@ -41,7 +41,7 @@ class SettleMeteorGameUseCase @Inject constructor(
                 isNewBest = isNewBest,
             )
         }
-        gameEventBus.send(GameEvent.MeteorFinished(success = run.broken))
+        gameEventBus.send(GameEvent.MeteorFinished(success = run.broken, speciesId = speciesId))
         return settlement
     }
 }

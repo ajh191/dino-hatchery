@@ -7,6 +7,7 @@ import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.core.sound.SoundScene
 import com.dinohatchery.data.asset.DinosaurCatalogParser
+import com.dinohatchery.data.repository.AffectionRepository
 import com.dinohatchery.data.repository.CollectionRewardRepository
 import com.dinohatchery.data.repository.DailyMissionRepository
 import com.dinohatchery.data.repository.MilestoneRepository
@@ -21,6 +22,7 @@ import com.dinohatchery.data.repository.OwnedDinosaurRepository
 import com.dinohatchery.data.repository.TransactionRunner
 import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.domain.model.AddDinosaurResult
+import com.dinohatchery.domain.model.Affection
 import com.dinohatchery.domain.model.Currency
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.DailyMission
@@ -82,6 +84,15 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
 
     /** 13절: 달성한 러닝 기록 단계 id → 달성 시각. */
     val milestonesState = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+    /** 16절: 공룡 id → 호감도(기록이 있는 공룡만). */
+    val affectionsState = MutableStateFlow<Map<String, Affection>>(emptyMap())
+
+    /** 16절: 날짜 키 → 그날 쓰다듬은 횟수. */
+    val petCountsState = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    /** true 면 호감도 저장이 예외를 던진다(롤백 검증용). */
+    var failAffectionSave = false
 
     /** 부화대 저장 횟수 (디바운스 검증용). */
     var incubatorSaveCount = 0
@@ -350,6 +361,30 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         }
     }
 
+    /** Room(RoomAffectionRepository)과 같은 규칙: ensureStarted 는 기록이 있으면 그대로, 쓰다듬기 횟수는 그날 것만 남긴다. */
+    val affectionRepository = object : AffectionRepository {
+        override val affections: Flow<Map<String, Affection>> = affectionsState
+
+        override suspend fun get(speciesId: String): Affection? = affectionsState.value[speciesId]
+
+        override suspend fun save(affection: Affection) {
+            check(!failAffectionSave) { "호감도 저장 실패(테스트)" }
+            affectionsState.value = affectionsState.value + (affection.speciesId to affection)
+        }
+
+        override suspend fun ensureStarted(speciesId: String) {
+            if (speciesId !in affectionsState.value) affectionsState.value += speciesId to Affection.initial(speciesId)
+        }
+
+        override fun petCount(dateKey: String): Flow<Int> = petCountsState.map { it[dateKey] ?: 0 }
+
+        override suspend fun getPetCount(dateKey: String): Int = petCountsState.value[dateKey] ?: 0
+
+        override suspend fun setPetCount(dateKey: String, count: Int) {
+            petCountsState.value = mapOf(dateKey to count)
+        }
+    }
+
     val transactionRunner = object : TransactionRunner {
         private val lock = Mutex()
 
@@ -367,6 +402,8 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 missionsState.value,
                 bonusState.value,
                 milestonesState.value,
+                affectionsState.value,
+                petCountsState.value,
             )
             try {
                 block()
@@ -383,6 +420,8 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 missionsState.value = snapshot.missions
                 bonusState.value = snapshot.bonus
                 milestonesState.value = snapshot.milestones
+                affectionsState.value = snapshot.affections
+                petCountsState.value = snapshot.petCounts
                 throw e
             }
         }
@@ -401,6 +440,8 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         val missions: List<DailyMission>,
         val bonus: Map<String, Boolean>,
         val milestones: Map<String, Long>,
+        val affections: Map<String, Affection>,
+        val petCounts: Map<String, Int>,
     )
 }
 

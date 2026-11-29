@@ -44,6 +44,12 @@ class SaveMergeRulesTest {
     }
 
     @Test
+    fun `공룡과 친해졌으면 진행 기록이고 하트 1 로 시작한 기록만 있으면 아직 초기 상태다`() {
+        assertFalse(SaveMergeRules.hasProgress(fresh.copy(affections = listOf(AffectionSnapshot("velociraptor", 0, 1, 1)))))
+        assertTrue(SaveMergeRules.hasProgress(fresh.copy(affections = listOf(AffectionSnapshot("velociraptor", 1, 1, 1)))))
+    }
+
+    @Test
     fun `골드나 다이아를 벌었으면 진행 기록이다`() {
         assertTrue(SaveMergeRules.hasProgress(fresh.copy(wallet = WalletSnapshot(GameConfig.NewUser.GOLD + 1, GameConfig.NewUser.DIAMOND))))
         assertTrue(SaveMergeRules.hasProgress(fresh.copy(wallet = WalletSnapshot(GameConfig.NewUser.GOLD, GameConfig.NewUser.DIAMOND + 1))))

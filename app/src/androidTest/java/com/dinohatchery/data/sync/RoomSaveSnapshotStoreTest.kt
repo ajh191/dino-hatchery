@@ -116,7 +116,10 @@ class RoomSaveSnapshotStoreTest {
             RoomTransactionRunner(db), catalog, RoomOwnedDinosaurRepository(db.ownedDinosaurDao()), expeditions, NoopScheduler, clock,
             com.dinohatchery.domain.mission.GameEventBus(),
         )
-        val claim = ClaimExpeditionRewardUseCase(RoomTransactionRunner(db), expeditions, grant(FixedRoll(99)), NoopScheduler, clock, FixedRoll(99))
+        val claim = ClaimExpeditionRewardUseCase(
+            RoomTransactionRunner(db), expeditions, grant(FixedRoll(99)), NoopScheduler, clock, FixedRoll(99),
+            com.dinohatchery.domain.mission.GameEventBus(),
+        )
 
         val started = start("volcano", listOf("eoraptor"), 8) as StartExpeditionResult.Started
         val id = started.expedition.expeditionId

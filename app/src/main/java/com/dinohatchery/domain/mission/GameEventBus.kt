@@ -2,9 +2,12 @@ package com.dinohatchery.domain.mission
 
 import com.dinohatchery.domain.ability.RunnerAbilityType
 import com.dinohatchery.domain.logic.runner.RunnerEvent
+import com.dinohatchery.domain.model.AffectionChange
+import com.dinohatchery.domain.model.AffectionSource
 import com.dinohatchery.domain.model.CrackStage
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.ItemType
+import com.dinohatchery.domain.model.Snack
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -23,11 +26,17 @@ sealed interface GameEvent {
     /** 아이가 알을 [count] 번 두드렸다(디바운스 저장 때 모아서 보낸다 — 탭마다 DB 쓰기 금지). */
     data class EggTapped(val count: Int) : GameEvent
 
-    /** 러닝 한 판이 끝났다. [distanceMeters] 는 실제로 달린 거리(보상 배율 없음). */
-    data class RunFinished(val distanceMeters: Int, val coins: Int) : GameEvent
+    /**
+     * 러닝 한 판이 끝났다. [distanceMeters] 는 실제로 달린 거리(보상 배율 없음).
+     * [speciesId] = 함께 뛴 공룡(16절 호감도 +1). 모르면 null.
+     */
+    data class RunFinished(val distanceMeters: Int, val coins: Int, val speciesId: String? = null) : GameEvent
 
-    /** 운석 부수기 한 판이 끝났다. */
-    data class MeteorFinished(val success: Boolean) : GameEvent
+    /** 운석 부수기 한 판이 끝났다. [speciesId] = 함께 한 공룡(16절 호감도 +1). 모르면 null. */
+    data class MeteorFinished(val success: Boolean, val speciesId: String? = null) : GameEvent
+
+    /** 탐험에서 돌아와 [보상 받기] 를 눌렀다. [dinoIds] = 함께 간 공룡(16절 호감도 마리마다 +2). */
+    data class ExpeditionClaimed(val dinoIds: List<String>) : GameEvent
 
     /** 오늘의 퀴즈 한 문제를 풀었다. */
     data class QuizAnswered(val correct: Boolean) : GameEvent
@@ -99,6 +108,15 @@ sealed interface GameEvent {
 
     /** 상점에서 알·아이템을 샀다. */
     data object ShopPurchased : GameEvent
+
+    /**
+     * 16절 호감도가 반영됐다(점수가 오르지 않은 쓰다듬기도 포함: 하트 5). 단계가 오르면 [AffectionChange.levelUps] 가 있다
+     * → 축하 팝업(AffectionCelebrationHost)·결과 화면 "더 친해졌어요!"·소리가 이것을 본다. 다이아는 이미 지급돼 있다.
+     */
+    data class AffectionGained(val source: AffectionSource, val changes: List<AffectionChange>) : GameEvent
+
+    /** 식성에 맞지 않는 간식이라 먹지 않았다(간식·호감도 그대로). */
+    data class SnackRefused(val speciesId: String, val snack: Snack) : GameEvent
 }
 
 enum class MiniGame { RUNNER, METEOR }

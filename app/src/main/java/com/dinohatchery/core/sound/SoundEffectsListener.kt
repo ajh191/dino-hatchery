@@ -9,6 +9,7 @@ import com.dinohatchery.domain.mission.GameEvent
 import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.mission.MiniGame
 import com.dinohatchery.domain.mission.RewardSource
+import com.dinohatchery.domain.model.AffectionSource
 import com.dinohatchery.domain.model.CrackStage
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.ItemType
@@ -85,6 +86,8 @@ class SoundEffectsListener @Inject constructor(
                     ItemType.AUTO_HAMMER -> SoundKey.ITEM_AUTO_HAMMER
                     ItemType.POTION -> SoundKey.ITEM_POTION
                     ItemType.HATCH_HAMMER -> SoundKey.ITEM_HATCH_HAMMER
+                    // 간식은 부화장에서 쓰지 않는다(먹는 소리는 AffectionGained 로 낸다).
+                    ItemType.SNACK_LEAF, ItemType.SNACK_MEAT, ItemType.SNACK_FRUIT -> SoundKey.SNACK_EAT
                 },
             )
             GameEvent.DexDetailViewed -> play(SoundKey.DEX_CARD_OPEN)
@@ -127,9 +130,17 @@ class SoundEffectsListener @Inject constructor(
             }
             GameEvent.ExpeditionStarted -> play(SoundKey.EXPEDITION_GO)
             GameEvent.ShopPurchased -> play(SoundKey.PURCHASE_OK)
+            // 16절 호감도: 쓰다듬기·간식 소리. 함께 놀기(러닝·운석·탐험)는 결과 징글이 이미 나온다.
+            // 단계 상승 징글은 축하 팝업이 열릴 때 낸다(PopupSound.AFFECTION_UP) → 팝업과 소리가 함께 나온다.
+            is GameEvent.AffectionGained -> when (event.source) {
+                AffectionSource.PET -> play(SoundKey.PET_STROKE)
+                AffectionSource.SNACK -> play(SoundKey.SNACK_EAT)
+                AffectionSource.RUN, AffectionSource.METEOR, AffectionSource.EXPEDITION -> Unit
+            }
+            is GameEvent.SnackRefused -> play(SoundKey.SNACK_NO)
             // 미션 집계용 묶음 이벤트(소리는 위의 순간 이벤트로 이미 냈다).
             GameEvent.EggHatched, is GameEvent.EggTapped, is GameEvent.RunFinished,
-            is GameEvent.MeteorFinished, GameEvent.AbilityUsed,
+            is GameEvent.MeteorFinished, GameEvent.AbilityUsed, is GameEvent.ExpeditionClaimed,
             -> Unit
         }
     }

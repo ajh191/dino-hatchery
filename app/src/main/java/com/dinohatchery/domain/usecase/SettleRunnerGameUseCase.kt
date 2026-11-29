@@ -25,7 +25,7 @@ import kotlin.math.max
  * 결정(D-236): 판정 거리 = max(이번 판, 지금까지 최고 기록). 최고 기록도 한 번의 러닝에서 실제로 달린 거리라 명세와 같고,
  * 기록 달성 보상이 생기기 전에 이미 500m 를 넘었던 아이는 다음 판(거리와 상관없이)에서 받는다.
  * 단계마다 저장 행이 하나뿐이라(MilestoneRepository.achieve) 같은 단계는 다시 받지 않는다.
- * 정산이 끝나면 미션 이벤트(RunFinished)를 보낸다.
+ * 정산이 끝나면 미션 이벤트(RunFinished)를 보낸다. [speciesId] 를 함께 실어 보내면 그 공룡의 호감도가 오른다(16절, AffectionTracker).
  */
 class SettleRunnerGameUseCase @Inject constructor(
     private val transactionRunner: TransactionRunner,
@@ -35,7 +35,7 @@ class SettleRunnerGameUseCase @Inject constructor(
     private val gameEventBus: GameEventBus,
     private val clock: Clock,
 ) {
-    suspend operator fun invoke(run: RunnerRunResult): RunnerSettlement {
+    suspend operator fun invoke(run: RunnerRunResult, speciesId: String? = null): RunnerSettlement {
         val reward = RunnerRewardCalculator.calculate(run)
         val settlement = transactionRunner {
             val previousBest = miniGameRecordRepository.getBestScore(MiniGameType.RUNNER)
@@ -49,7 +49,7 @@ class SettleRunnerGameUseCase @Inject constructor(
                 milestones = grantMilestones(max(previousBest, run.score)),
             )
         }
-        gameEventBus.send(GameEvent.RunFinished(distanceMeters = run.distanceMeters, coins = run.coins))
+        gameEventBus.send(GameEvent.RunFinished(distanceMeters = run.distanceMeters, coins = run.coins, speciesId = speciesId))
         return settlement
     }
 

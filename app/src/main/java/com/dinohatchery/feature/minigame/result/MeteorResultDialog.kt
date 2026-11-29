@@ -25,6 +25,8 @@ import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoPopupContent
+import com.dinohatchery.core.designsystem.component.AffectionGainLine
+import com.dinohatchery.core.designsystem.component.AffectionGainUi
 import com.dinohatchery.core.designsystem.component.RewardRow
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.designsystem.formatSeconds
@@ -51,9 +53,10 @@ fun MeteorResultDialog(
     settlement: MeteorSettlement?,
     onRetry: () -> Unit,
     onLobby: () -> Unit,
+    affectionGains: List<AffectionGainUi> = emptyList(),
 ) {
     Dialog(onDismissRequest = onLobby, properties = DialogProperties(dismissOnClickOutside = false)) {
-        MeteorResultCard(run = run, settlement = settlement, onRetry = onRetry, onLobby = onLobby)
+        MeteorResultCard(run = run, settlement = settlement, onRetry = onRetry, onLobby = onLobby, affectionGains = affectionGains)
     }
 }
 
@@ -64,6 +67,7 @@ fun MeteorResultCard(
     onRetry: () -> Unit,
     onLobby: () -> Unit,
     modifier: Modifier = Modifier,
+    affectionGains: List<AffectionGainUi> = emptyList(),
 ) {
     val isNewBest = settlement?.isNewBest == true
     val title = when {
@@ -81,6 +85,8 @@ fun MeteorResultCard(
         modifier = modifier,
     ) {
         ScoreBlock(run = run, bestClearMillis = settlement?.bestClearMillis, isNewBest = isNewBest)
+        // 16-2 함께 놀기: "트리케라톱스와 더 친해졌어요! ♥ +1".
+        affectionGains.forEach { AffectionGainLine(it) }
         if (settlement != null) {
             RewardSummary(run = run, reward = settlement.reward)
         } else {

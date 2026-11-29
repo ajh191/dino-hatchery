@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
  * 1 → 2 (D-182): 광고 시청 횟수 표만 지우고, 아이의 진행 데이터는 그대로 남는다.
  * 2 → 3 (D-235): 13절 표 4개(quiz_day, daily_mission, daily_bonus, milestone)만 생기고, 진행 데이터는 그대로 남는다.
  * 3 → 5 / 4 → 5 (D-242): 유료 다이아를 없앴다. 4 의 무료·유료 다이아는 합계로 diamond 한 칸에 남고 purchase 표는 지워진다.
+ * 5 → 6 (D-290): 16절 호감도 표(affection, daily_pet)가 생기고, 이미 보유한 공룡은 하트 1 로 시작한다.
  */
 @RunWith(AndroidJUnit4::class)
 class DinoDatabaseMigrationTest {
@@ -137,6 +138,56 @@ class DinoDatabaseMigrationTest {
         }
         db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'purchase'").use {
             assertEquals(0, it.count)
+        }
+        db.close()
+    }
+
+    @Test
+    fun 버전_5에서_6으로_올리면_이미_보유한_공룡은_하트_1로_시작하고_진행_데이터는_남는다() {
+        helper.createDatabase(TEST_DB, 5).apply {
+            execSQL("INSERT INTO wallet (id, gold, diamond) VALUES (0, 2383, 77)")
+            execSQL("INSERT INTO owned_dinosaur (speciesId, count, firstObtainedAt) VALUES ('velociraptor', 2, 100)")
+            execSQL("INSERT INTO owned_dinosaur (speciesId, count, firstObtainedAt) VALUES ('triceratops', 1, 200)")
+            execSQL("INSERT INTO item_inventory (itemType, count) VALUES ('POTION', 3)")
+            close()
+        }
+
+        // 스키마가 6.json 과 같은지까지 확인한다(affection · daily_pet 표).
+        val db = helper.runMigrationsAndValidate(TEST_DB, 6, true, *DatabaseMigrations.ALL)
+
+        db.query("SELECT speciesId, points, level, rewardedLevel FROM affection ORDER BY speciesId").use {
+            val rows = mutableListOf<String>()
+            while (it.moveToNext()) rows += "${it.getString(0)}:${it.getInt(1)}:${it.getInt(2)}:${it.getInt(3)}"
+            assertEquals(listOf("triceratops:0:1:1", "velociraptor:0:1:1"), rows)
+        }
+        db.query("SELECT COUNT(*) FROM daily_pet").use {
+            it.moveToFirst()
+            assertEquals(0, it.getInt(0))
+        }
+        db.query("SELECT gold, diamond FROM wallet WHERE id = 0").use {
+            it.moveToFirst()
+            assertEquals(2383L, it.getLong(0))
+            assertEquals(77L, it.getLong(1)) // 하트 1 에는 단계 보상이 없다 → 다이아 그대로
+        }
+        db.query("SELECT count FROM item_inventory WHERE itemType = 'POTION'").use {
+            it.moveToFirst()
+            assertEquals(3, it.getInt(0))
+        }
+        db.close()
+    }
+
+    @Test
+    fun 버전_3에서_6까지_한_번에_올려도_보유_공룡은_하트_1이다() {
+        helper.createDatabase(TEST_DB, 3).apply {
+            execSQL("INSERT INTO owned_dinosaur (speciesId, count, firstObtainedAt) VALUES ('velociraptor', 1, 100)")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 6, true, *DatabaseMigrations.ALL)
+
+        db.query("SELECT level FROM affection WHERE speciesId = 'velociraptor'").use {
+            it.moveToFirst()
+            assertEquals(1, it.getInt(0))
         }
         db.close()
     }
