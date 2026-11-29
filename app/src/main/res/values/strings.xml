@@ -39,7 +39,7 @@
 
     <!-- 1.1 부화대 -->
     <string name="hatch_remaining_taps">남은 탭 %1$s / %2$s</string>
-    <string name="hatch_hint_start">알을 톡톡 두드려 보세요!</string>
+    <string name="hatch_hint_start">알을 두드려 보세요!</string>
     <string name="hatch_hint_keep_going">계속 두드려요!</string>
     <string name="hatch_hint_crack_1">금이 갔어요! 조금만 더!</string>
     <string name="hatch_hint_crack_2">곧 태어나요!</string>
@@ -348,7 +348,7 @@
     <string name="settings_bgm">배경 음악</string>
     <string name="settings_sfx">효과음</string>
     <string name="settings_vibration">진동</string>
-    <string name="settings_vibration_desc">알을 두드리면 손에 톡톡 느껴져요</string>
+    <string name="settings_vibration_desc">알을 두드리면 손에 느껴져요</string>
     <string name="settings_notification">알림</string>
     <string name="settings_notification_desc">알이 깨어날 준비가 되거나 탐험대가 돌아오면 알려 줘요</string>
     <string name="settings_notification_blocked">기기에서 알림이 꺼져 있어요.\n기기 설정에서 알림을 켜 주세요.</string>
