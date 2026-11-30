@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +38,7 @@ import androidx.navigation.compose.rememberNavController
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoMainTopBar
+import com.dinohatchery.core.designsystem.dino.DinoSpriteCache
 import com.dinohatchery.core.sound.LocalUiSound
 import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.SoundScene
@@ -54,6 +56,8 @@ import com.dinohatchery.feature.quiz.QuizRoute
 import com.dinohatchery.feature.settings.navigateToAccountSettings
 import com.dinohatchery.feature.settings.navigateToSettings
 import com.dinohatchery.feature.start.StartRoute
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * 앱 루트. ViewModel 을 연결하고 상태 없는 [DinoAppContent] 에 넘긴다.
@@ -67,6 +71,11 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
     if (start == null) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         return
+    }
+    // 프로필 팝업의 얼굴 그림을 첫 화면을 띄운 뒤 백그라운드에서 만들어 둔다(D-316).
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(appContext) {
+        withContext(Dispatchers.Default) { DinoSpriteCache.preloadFaces(appContext) }
     }
     // 공통 UI 소리(버튼·탭·팝업·스위치): 디자인 시스템 컴포넌트가 이 플레이어로 낸다(결정 D-260).
     val uiSound = remember(viewModel) { UiSoundPlayer(viewModel::playUiSound) }

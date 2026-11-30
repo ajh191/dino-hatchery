@@ -79,8 +79,10 @@ object ProfileTags {
 /**
  * "프로필" 팝업(바텀시트, FN-SYS-006). 상단 바 프로필을 누르면 열린다.
  * 공룡을 고르면 바로 저장되어 상단 바가 바뀌고, 시트는 열린 채로 둔다.
+ *
+ * 결정(D-316): 공룡 목록을 불러온 뒤에 시트를 띄운다. 빈 시트를 먼저 띄우면 낮은 높이로 다 올라온 뒤 목록이 도착했을 때
+ * Material3 가 새 높이로 애니메이션 없이 옮겨서(updateAnchors → trySnapTo), 앱을 켜고 처음 열 때 아래에서 올라오지 않는다.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileSheet(
     onDismiss: () -> Unit,
@@ -88,16 +90,34 @@ fun ProfileSheet(
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    PlayOnAppear(PopupSound.OPEN)
     DisposableEffect(viewModel) {
         onDispose { viewModel.onEvent(ProfileUiEvent.Closed) }
     }
+    ProfileSheet(
+        uiState = uiState,
+        onEvent = viewModel::onEvent,
+        onDismiss = onDismiss,
+        onManageAccount = onManageAccount,
+    )
+}
+
+/** 상태만 받는 시트(UI 테스트용으로 나눔). 목록([ProfileUiState.roster])이 없으면 아무것도 띄우지 않는다(D-316). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProfileSheet(
+    uiState: ProfileUiState,
+    onEvent: (ProfileUiEvent) -> Unit,
+    onDismiss: () -> Unit,
+    onManageAccount: () -> Unit,
+) {
+    if (uiState.roster == null) return
+    PlayOnAppear(PopupSound.OPEN)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        ProfileContent(uiState = uiState, onEvent = viewModel::onEvent, onManageAccount = onManageAccount)
+        ProfileContent(uiState = uiState, onEvent = onEvent, onManageAccount = onManageAccount)
     }
 }
 

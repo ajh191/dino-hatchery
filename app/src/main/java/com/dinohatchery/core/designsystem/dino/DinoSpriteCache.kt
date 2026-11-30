@@ -58,6 +58,14 @@ object DinoSpriteCache {
     }
 
     /**
+     * 프로필 얼굴을 모두 미리 만들어 둔다 (D-316). 프로필 팝업은 얼굴 30개를 한꺼번에 그리므로, 처음 열 때 메인 스레드에서 만들면
+     * 화면이 멈춰 시트가 올라오는 애니메이션이 끊긴다. 느린 작업이라 백그라운드 스레드에서 부른다(캐시는 여러 스레드에서 써도 된다).
+     */
+    fun preloadFaces(context: Context) {
+        DinoSprites.all.forEach { face(context, it.speciesId) }
+    }
+
+    /**
      * [frame] 의 불투명 픽셀 영역(러닝 게임 히트박스, 명세 11-2). 그리는 그림과 같은 비트맵에서 계산해 캐시한다.
      * 그림이 없거나 완전히 투명하면 null.
      */
