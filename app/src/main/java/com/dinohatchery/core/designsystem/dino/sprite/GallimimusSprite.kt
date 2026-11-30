@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 갈리미무스 도트 스프라이트 — 명세 11-3.
@@ -23,6 +24,9 @@ internal object GallimimusSprite : DinoSprite {
     override val speciesId: String = "gallimimus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFF4F1EA, belly = 0xFFF2A65A, accent1 = 0xFF9C8B7A, accent2 = 0xFFF7D774)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 37, y = 4, size = 18)
 
     /** 이 공룡만 쓰는 다리 (Near = 가까운 쪽, Far = 먼 쪽) */
     private object Legs {

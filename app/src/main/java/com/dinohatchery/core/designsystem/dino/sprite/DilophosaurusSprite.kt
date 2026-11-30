@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 딜로포사우루스 도트 스프라이트 — 명세 11-3.
@@ -22,6 +23,9 @@ internal object DilophosaurusSprite : DinoSprite {
     override val speciesId: String = "dilophosaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFF5D547, belly = 0xFFFFF6CF, accent1 = 0xFFE89A2C, accent2 = 0xFFE5533D)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 32, y = 4, size = 26)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

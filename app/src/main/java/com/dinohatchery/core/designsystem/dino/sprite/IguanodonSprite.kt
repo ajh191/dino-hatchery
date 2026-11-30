@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 이구아노돈 도트 스프라이트 — 명세 11-3.
@@ -22,6 +23,9 @@ internal object IguanodonSprite : DinoSprite {
     override val speciesId: String = "iguanodon"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFF6DBF73, belly = 0xFFEAF7E3, accent1 = 0xFFF7D774, accent2 = null)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 41, y = 25, size = 20)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

@@ -234,6 +234,8 @@ fun HatcheryContent(
             result = result,
             onConfirm = { onEvent(HatcheryUiEvent.DismissHatchResult) },
             onViewInDex = { onViewInDex(result.species.id) },
+            isProfile = uiState.isHatchedDinoProfile,
+            onUseAsProfile = { onEvent(HatcheryUiEvent.UseHatchedAsProfile) },
         )
     }
 }

@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 안킬로사우루스 도트 스프라이트 — 명세 11-3.
@@ -22,6 +23,9 @@ internal object AnkylosaurusSprite : DinoSprite {
     override val speciesId: String = "ankylosaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFF5F7366, belly = 0xFFDCE5DE, accent1 = 0xFFD8B26A, accent2 = 0xFFC99A4F)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 41, y = 38, size = 18)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

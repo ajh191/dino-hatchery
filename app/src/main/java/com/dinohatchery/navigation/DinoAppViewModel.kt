@@ -9,9 +9,13 @@ import com.dinohatchery.data.auth.AuthRepository
 import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.domain.model.AccountProfile
 import com.dinohatchery.domain.model.AccountState
+import com.dinohatchery.domain.model.ProfileDino
+import com.dinohatchery.domain.model.ProfileRoster
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.domain.model.toProfile
+import com.dinohatchery.domain.model.toProfileDino
 import com.dinohatchery.domain.usecase.ObserveDailyMissionsUseCase
+import com.dinohatchery.domain.usecase.ObserveProfileUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,12 +40,14 @@ enum class AppStart {
 /**
  * 공통 Scaffold(상단 바)와 시작 화면 여부의 상태.
  * @param profile 상단 바 계정 프로필(FN-SYS-005). null 이면 아직 불러오는 중이거나 시작 화면에서 고르기 전.
+ * @param profileDino 상단 바에 그릴 프로필 공룡(FN-SYS-006). null 이면 아직 불러오는 중.
  * @param wallet null 이면 아직 불러오는 중.
  * @param startScreenDone null 이면 계정 상태를 불러오는 중. false 면 시작 화면(0.0)을 보여야 한다(첫 실행·로그아웃 뒤).
  * @param hasMissionReward 오늘의 미션에 받을 보상이 있다 → 상단 바 미션 아이콘에 빨간 점(FN-ECON-002).
  */
 data class DinoAppUiState(
     val profile: AccountProfile? = null,
+    val profileDino: ProfileDino? = null,
     val wallet: Wallet? = null,
     val startScreenDone: Boolean? = null,
     val hasMissionReward: Boolean = false,
@@ -56,6 +62,7 @@ class DinoAppViewModel @Inject constructor(
     walletRepository: WalletRepository,
     authRepository: AuthRepository,
     observeDailyMissions: ObserveDailyMissionsUseCase,
+    observeProfile: ObserveProfileUseCase,
     private val soundManager: SoundManager,
 ) : ViewModel() {
 
@@ -65,9 +72,14 @@ class DinoAppViewModel @Inject constructor(
         authRepository.account.map<AccountState, AccountState?> { it }.onStart { emit(null) },
         // 미션을 못 읽어도 상단 바는 그대로(빨간 점만 없음). 자정이 지나면 새 미션 기준으로 바뀐다.
         observeDailyMissions().map { it.hasClaimable }.onStart { emit(false) }.catch { emit(false) },
-    ) { wallet, account, hasMissionReward ->
+        // 프로필 공룡을 못 읽어도 프로필 버튼은 남는다(기본 공룡). 고르거나 기록이 바뀌면 바로 바뀐다(FN-SYS-006).
+        observeProfile().map<ProfileRoster, ProfileDino?> { it.current?.toProfileDino() ?: ProfileDino.DEFAULT }
+            .onStart { emit(null) }
+            .catch { emit(ProfileDino.DEFAULT) },
+    ) { wallet, account, hasMissionReward, profileDino ->
         DinoAppUiState(
             profile = account?.toProfile(),
+            profileDino = profileDino,
             wallet = wallet,
             startScreenDone = account?.startScreenDone,
             hasMissionReward = hasMissionReward,

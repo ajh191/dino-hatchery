@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 오비랍토르 도트 스프라이트 — 명세 11-3.
@@ -22,6 +23,9 @@ internal object OviraptorSprite : DinoSprite {
     override val speciesId: String = "oviraptor"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFF3F5BA9, belly = 0xFFDDE6FA, accent1 = 0xFFF28C38, accent2 = 0xFFF7C95C)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 33, y = 16, size = 22)
 
     /** 몸통+머리 (brood: 알을 품고 앉은 자세, stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

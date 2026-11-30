@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 스테고사우루스 도트 스프라이트 — 명세 11-3.
@@ -22,6 +23,9 @@ internal object StegosaurusSprite : DinoSprite {
     override val speciesId: String = "stegosaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFF4FB3A5, belly = 0xFFE2F5EF, accent1 = 0xFFF29A4A, accent2 = 0xFFFFF4E0)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 42, y = 38, size = 20)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

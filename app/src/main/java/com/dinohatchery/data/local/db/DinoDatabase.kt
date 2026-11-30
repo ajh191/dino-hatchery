@@ -16,6 +16,7 @@ import com.dinohatchery.data.local.db.dao.ItemInventoryDao
 import com.dinohatchery.data.local.db.dao.MilestoneDao
 import com.dinohatchery.data.local.db.dao.MiniGameRecordDao
 import com.dinohatchery.data.local.db.dao.OwnedDinosaurDao
+import com.dinohatchery.data.local.db.dao.ProfileDao
 import com.dinohatchery.data.local.db.dao.QuizDayDao
 import com.dinohatchery.data.local.db.dao.SaveSnapshotDao
 import com.dinohatchery.data.local.db.dao.WalletDao
@@ -31,6 +32,7 @@ import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
 import com.dinohatchery.data.local.db.entity.MilestoneEntity
 import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
+import com.dinohatchery.data.local.db.entity.ProfileEntity
 import com.dinohatchery.data.local.db.entity.QuizDayEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
 
@@ -45,6 +47,7 @@ import com.dinohatchery.data.local.db.entity.WalletEntity
  * - 4: 유료 다이아(wallet.freeDiamond·paidDiamond, purchase 표)가 있던 버전. 그 기능은 없앴다(D-242).
  * - 5: 다시 3 과 같은 모양. 4 → 5 는 다이아 합계를 diamond 한 칸에 남기고 purchase 표를 지운다([DatabaseMigrations]).
  * - 6: 16절 호감도 표 2개(affection, daily_pet)를 더했다(D-290). 이미 보유한 공룡은 하트 1 로 시작한다([DatabaseMigrations.MIGRATION_5_6]).
+ * - 7: 프로필 공룡 표(profile)를 더했다(FN-SYS-006, D-309). 표만 늘어서 자동 마이그레이션이고, 행이 없으면 벨로키랍토르다.
  */
 @Database(
     entities = [
@@ -62,12 +65,14 @@ import com.dinohatchery.data.local.db.entity.WalletEntity
         MilestoneEntity::class,
         AffectionEntity::class,
         DailyPetEntity::class,
+        ProfileEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = DinoDatabase.DropAdWatch::class),
         AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @TypeConverters(Converters::class)
@@ -84,6 +89,7 @@ abstract class DinoDatabase : RoomDatabase() {
     abstract fun dailyMissionDao(): DailyMissionDao
     abstract fun milestoneDao(): MilestoneDao
     abstract fun affectionDao(): AffectionDao
+    abstract fun profileDao(): ProfileDao
 
     /** 클라우드 저장용 전체 읽기·바꾸기 (FN-SYS-004). */
     abstract fun saveSnapshotDao(): SaveSnapshotDao

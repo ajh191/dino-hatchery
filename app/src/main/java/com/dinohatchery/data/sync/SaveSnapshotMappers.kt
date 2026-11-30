@@ -13,8 +13,10 @@ import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
 import com.dinohatchery.data.local.db.entity.MilestoneEntity
 import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
+import com.dinohatchery.data.local.db.entity.ProfileEntity
 import com.dinohatchery.data.local.db.entity.QuizDayEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
+import com.dinohatchery.domain.logic.ProfileRules
 
 /** Room 행 ↔ [SaveSnapshot] 변환. 순수 Kotlin 이라 단위 테스트로 왕복을 확인한다. */
 
@@ -66,9 +68,16 @@ fun SaveSnapshotRows.toSnapshot(updatedAt: Long): SaveSnapshot = SaveSnapshot(
     milestones = milestones.map { MilestoneSnapshot(it.milestoneId, it.achievedAt, it.claimed) },
     affections = affections.map { AffectionSnapshot(it.speciesId, it.points, it.level, it.rewardedLevel) },
     dailyPets = dailyPets.map { DailyPetSnapshot(it.dateKey, it.count) },
+    profileSpeciesId = ProfileRules.resolve(
+        savedId = profile?.profileSpeciesId,
+        ownedIds = dinosaurs.filter { it.count > 0 }.map { it.speciesId }.toSet(),
+    ),
 )
 
-/** 결정(D-157): 복원하면 지갑·부화대 행이 늘 생긴다 → 시드 완료로 보여(RoomInitialSeedStore) 다시 시드되지 않는다. */
+/**
+ * 결정(D-157): 복원하면 지갑·부화대 행이 늘 생긴다 → 시드 완료로 보여(RoomInitialSeedStore) 다시 시드되지 않는다.
+ * 결정(D-310): 사본의 프로필 공룡을 사본에서 보유하지 않으면 벨로키랍토르로 바꿔 넣는다.
+ */
 fun SaveSnapshot.toRows(): SaveSnapshotRows = SaveSnapshotRows(
     wallet = WalletEntity(gold = wallet.gold, diamond = wallet.diamond),
     items = items.map { ItemInventoryEntity(itemType = it.type, count = it.count) },
@@ -113,4 +122,10 @@ fun SaveSnapshot.toRows(): SaveSnapshotRows = SaveSnapshotRows(
     milestones = milestones.map { MilestoneEntity(it.milestoneId, it.achievedAt, it.claimed) },
     affections = affections.map { AffectionEntity(it.speciesId, it.points, it.level, it.rewardedLevel) },
     dailyPets = dailyPets.map { DailyPetEntity(it.dateKey, it.count) },
+    profile = ProfileEntity(
+        profileSpeciesId = ProfileRules.resolve(
+            savedId = profileSpeciesId,
+            ownedIds = dinosaurs.filter { it.count > 0 }.map { it.speciesId }.toSet(),
+        ),
+    ),
 )

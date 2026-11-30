@@ -41,6 +41,8 @@ class RoomLocalChangeSource @Inject constructor(
             "quiz_day",
             "daily_bonus",
             "milestone",
+            // FN-SYS-006(D-309): 프로필을 바꾸면 다른 기기에서도 같은 프로필이 보이게 올린다.
+            "profile",
         )
     }
 }

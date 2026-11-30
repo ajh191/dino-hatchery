@@ -1,29 +1,35 @@
 package com.dinohatchery.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dinohatchery.DinoHatcheryApp
 import com.dinohatchery.MainActivity
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.component.PROFILE_BUTTON_TAG
 import com.dinohatchery.domain.model.CloudUser
+import com.dinohatchery.feature.profile.ProfileTags
 import com.dinohatchery.feature.settings.SettingsTags
 import com.dinohatchery.feature.settings.account.AccountTags
 import com.dinohatchery.feature.start.StartTags
 import com.dinohatchery.testutil.StartAsGuestRule
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,13 +99,22 @@ class DinoAppNavigationTest {
         assertScreen(R.string.screen_dex)
     }
 
-    /** FN-SYS-005: 프로필을 누르면 설정이 열리고 5.2 계정 관리가 바로 보인다. */
+    /** 상단 바 프로필 → "프로필" 팝업. */
+    private fun openProfile() {
+        composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).performClick()
+        composeRule.waitUntil(TIMEOUT_MILLIS) {
+            composeRule.onAllNodesWithTag(ProfileTags.GRID).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /** FN-SYS-006: 프로필 팝업의 [계정 관리] 를 누르면 설정이 열리고 5.2 계정 관리가 바로 보인다. */
     @Test
-    fun 상단_바_프로필을_누르면_계정_관리가_바로_보이고_돌아오면_원래_탭이다() {
+    fun 프로필_팝업의_계정_관리를_누르면_계정_칸이_바로_보이고_돌아오면_원래_탭이다() {
         tab(R.string.tab_dex).performClick()
 
         composeRule.onNodeWithContentDescription("계정: 게스트").assertIsDisplayed()
-        composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).performClick()
+        openProfile()
+        composeRule.onNodeWithTag(ProfileTags.MANAGE_ACCOUNT).performClick()
         assertScreen(R.string.screen_settings)
         composeRule.onNodeWithTag(SettingsTags.ACCOUNT_TITLE).assertIsDisplayed()
         composeRule.onNodeWithTag(AccountTags.LINK_GOOGLE).assertIsDisplayed()
@@ -107,6 +122,29 @@ class DinoAppNavigationTest {
         composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
         tab(R.string.tab_dex).assertIsSelected()
         composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(ProfileTags.GRID).assertDoesNotExist()
+    }
+
+    /** FN-SYS-006: 보유한 공룡만 고를 수 있고, 미획득은 안내만 나온다. 팝업은 열린 채로 있다. */
+    @Test
+    fun 프로필_팝업에서_보유한_공룡은_고를_수_있고_미획득은_안내가_나온다() {
+        openProfile()
+        composeRule.onNodeWithTag(ProfileTags.HINT).assertTextEquals(str(R.string.profile_pick_hint))
+
+        composeRule.onNodeWithTag(ProfileTags.GRID).performScrollToKey("velociraptor")
+        composeRule.onNodeWithTag(ProfileTags.dino("velociraptor"))
+            .assertContentDescriptionEquals("벨로키랍토르, 프로필로 고르기")
+            .performClick()
+            .assertIsSelected()
+
+        val locked = composeRule.onAllNodesWithContentDescription(str(R.string.cd_dino_unmet))
+        assumeTrue("미획득 공룡이 없어 건너뜀", locked.fetchSemanticsNodes().isNotEmpty())
+        locked[0].performClick()
+        composeRule.waitUntil(TIMEOUT_MILLIS) {
+            composeRule.onAllNodesWithText(str(R.string.profile_locked_hint)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag(ProfileTags.dino("velociraptor")).assertIsSelected()
+        composeRule.onNodeWithTag(ProfileTags.GRID).assertIsDisplayed()
     }
 
     /**
@@ -120,7 +158,8 @@ class DinoAppNavigationTest {
         try {
             composeRule.onNodeWithContentDescription("계정: 게스트").assertIsDisplayed()
 
-            composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).performClick()
+            openProfile()
+            composeRule.onNodeWithTag(ProfileTags.MANAGE_ACCOUNT).performClick()
             composeRule.onNodeWithTag(AccountTags.LINK_GOOGLE).assertIsDisplayed()
             runBlocking { auth.saveGoogle(CloudUser(uid = "ui-test-uid", displayName = "공룡 박사"), cloudSavedAt = null) }
             composeRule.waitUntil(TIMEOUT_MILLIS) {

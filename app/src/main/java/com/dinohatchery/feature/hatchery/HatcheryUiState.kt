@@ -46,6 +46,8 @@ data class HatcheryUiState(
     val isHatching: Boolean = false,
     /** 부화 결과 팝업 (1.3.1). null 이면 닫혀 있다. */
     val hatchResult: HatchResult.Hatched? = null,
+    /** 결과 팝업에서 [프로필로 쓰기] 를 눌러 저장까지 끝났다(FN-SYS-006). */
+    val isHatchedDinoProfile: Boolean = false,
     /** 부화대 알의 부화 처리가 실패했다 → 알을 다시 두드리면 다시 시도한다(D-112). */
     val hatchFailed: Boolean = false,
     /** 1.1.3 가속 도구 보유 수량. 모든 [ItemType] 이 키로 있다(불러오기 전에는 비어 있음). */
@@ -82,6 +84,9 @@ sealed interface HatcheryUiEvent {
     data object DismissEggSheet : HatcheryUiEvent
     data class PlaceEgg(val eggId: Long) : HatcheryUiEvent
     data object DismissHatchResult : HatcheryUiEvent
+
+    /** 결과 팝업의 [프로필로 쓰기]: 처음 얻은 공룡을 프로필로 (FN-SYS-006). */
+    data object UseHatchedAsProfile : HatcheryUiEvent
 
     /** 1.1.3 가속 도구 버튼을 눌렀다. 있으면 확인 팝업, 0개면 상점 안내 팝업. */
     data class ItemClicked(val type: ItemType) : HatcheryUiEvent

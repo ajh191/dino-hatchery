@@ -7,10 +7,16 @@ import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.domain.model.AccountProfile
 import com.dinohatchery.domain.model.CloudUser
 import com.dinohatchery.domain.model.CurrencyAmount
+import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.model.ProfileDino
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.testutil.FakeAuthRepository
+import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeSoundManager
 import com.dinohatchery.testutil.MainDispatcherRule
+import com.dinohatchery.testutil.newObserveDailyMissions
+import com.dinohatchery.testutil.newObserveProfile
+import com.dinohatchery.testutil.newSelectProfile
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -25,7 +31,14 @@ class DinoAppViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val missions = com.dinohatchery.testutil.newObserveDailyMissions(com.dinohatchery.testutil.FakeGameData().seedNewUser())
+    private val data = FakeGameData().seedNewUser().own("triceratops")
+    private val missions = newObserveDailyMissions(data)
+
+    private fun newViewModel(
+        wallet: WalletRepository = FakeWalletRepository(),
+        auth: FakeAuthRepository = FakeAuthRepository.guest(),
+        sound: FakeSoundManager = FakeSoundManager(),
+    ) = DinoAppViewModel(wallet, auth, missions, newObserveProfile(data), sound)
 
     private class FakeWalletRepository : WalletRepository {
         override val wallet = MutableSharedFlow<Wallet>(replay = 1)
@@ -37,7 +50,7 @@ class DinoAppViewModelTest {
     @Test
     fun `화면 장면이 바뀌면 그 장면을 SoundManager 에 알린다(BGM·효과음 묶음)`() {
         val sound = FakeSoundManager()
-        val viewModel = DinoAppViewModel(FakeWalletRepository(), FakeAuthRepository.guest(), missions, sound)
+        val viewModel = newViewModel(sound = sound)
 
         viewModel.onSceneChanged(SoundScene.RUNNER)
         viewModel.onSceneChanged(SoundScene.MAIN)
@@ -50,7 +63,7 @@ class DinoAppViewModelTest {
 
     @Test
     fun `재화를 불러오기 전에는 wallet 이 null 이다`() = runTest {
-        val viewModel = DinoAppViewModel(FakeWalletRepository(), FakeAuthRepository.guest(), missions, FakeSoundManager())
+        val viewModel = newViewModel()
 
         viewModel.uiState.test {
             assertNull(awaitItem().wallet)
@@ -60,7 +73,7 @@ class DinoAppViewModelTest {
     @Test
     fun `저장소의 재화 변화가 uiState 로 흘러간다`() = runTest {
         val repository = FakeWalletRepository()
-        val viewModel = DinoAppViewModel(repository, FakeAuthRepository.guest(), missions, FakeSoundManager())
+        val viewModel = newViewModel(wallet = repository)
 
         viewModel.uiState.test {
             assertNull(awaitItem().wallet)
@@ -76,7 +89,7 @@ class DinoAppViewModelTest {
     @Test
     fun `상단 바 프로필은 게스트 시작, 계정 연결, 로그아웃, 다시 게스트를 바로 따라간다`() = runTest {
         val auth = FakeAuthRepository()
-        val viewModel = DinoAppViewModel(FakeWalletRepository(), auth, missions, FakeSoundManager())
+        val viewModel = newViewModel(auth = auth)
 
         viewModel.uiState.test {
             assertNull(expectMostRecentItem().profile)
@@ -96,9 +109,21 @@ class DinoAppViewModelTest {
     }
 
     @Test
+    fun `프로필 공룡을 고르면 상단 바가 바로 바뀐다`() = runTest {
+        val viewModel = newViewModel(wallet = FakeWalletRepository().apply { wallet.emit(Wallet(gold = 1, diamond = 1)) })
+
+        viewModel.uiState.test {
+            assertEquals(ProfileDino.DEFAULT, expectMostRecentItem().profileDino)
+
+            newSelectProfile(data).invoke("triceratops")
+            assertEquals(ProfileDino("triceratops", EggGrade.RARE), awaitItem().profileDino)
+        }
+    }
+
+    @Test
     fun `처음 실행이면 시작 화면, 한 번 고른 뒤에는 메인에서 시작한다`() = runTest {
-        val firstRun = DinoAppViewModel(FakeWalletRepository(), FakeAuthRepository(), missions, FakeSoundManager())
-        val chosen = DinoAppViewModel(FakeWalletRepository(), FakeAuthRepository.guest(), missions, FakeSoundManager())
+        val firstRun = newViewModel(auth = FakeAuthRepository())
+        val chosen = newViewModel()
 
         assertEquals(AppStart.START, firstRun.startDestination.filterNotNull().first())
         assertEquals(AppStart.MAIN, chosen.startDestination.filterNotNull().first())
@@ -107,7 +132,7 @@ class DinoAppViewModelTest {
     @Test
     fun `첫 화면은 한 번만 정하고, 로그아웃하면 시작 화면 미완료가 흘러간다`() = runTest {
         val auth = FakeAuthRepository.guest()
-        val viewModel = DinoAppViewModel(FakeWalletRepository(), auth, missions, FakeSoundManager())
+        val viewModel = newViewModel(auth = auth)
 
         viewModel.uiState.test {
             assertEquals(true, expectMostRecentItem().startScreenDone)

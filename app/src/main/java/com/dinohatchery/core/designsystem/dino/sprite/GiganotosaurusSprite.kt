@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 기가노토사우루스 도트 스프라이트 — 명세 11-3.
@@ -23,6 +24,9 @@ internal object GiganotosaurusSprite : DinoSprite {
     override val speciesId: String = "giganotosaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFC58A5E, belly = 0xFFF7E3CF, accent1 = 0xFF6E3F22, accent2 = null)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 36, y = 17, size = 26)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

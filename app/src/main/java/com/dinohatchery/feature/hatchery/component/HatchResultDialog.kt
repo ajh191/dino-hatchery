@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +51,7 @@ import com.dinohatchery.core.designsystem.DinoColors
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoPopupContent
+import com.dinohatchery.core.designsystem.component.DinoSecondaryButton
 import com.dinohatchery.core.designsystem.component.EggImage
 import com.dinohatchery.core.designsystem.component.GradeBadge
 import com.dinohatchery.core.designsystem.component.KoreanRibbon
@@ -72,7 +76,8 @@ import kotlin.math.sin
 
 /**
  * 1.3.1 부화 결과 팝업: 알 깨짐 연출 → 공룡 카드 등장(실루엣 → 한 줄씩 색 공개 → 통통 튀기, [HatchResultCard]).
- * 신규면 [NEW!] + "도감에 새로 등록됐어요!", 중복이면 보유 수와 환급 보상. [확인] [도감에서 보기].
+ * 신규면 [NEW!] + "도감에 새로 등록됐어요!" + 작은 [프로필로 쓰기](FN-SYS-006), 중복이면 보유 수와 환급 보상. [확인] [도감에서 보기].
+ * 화면이 짧거나 글자가 크면 카드가 스크롤된다 → 버튼이 하나 늘어도 [확인] 이 잘리지 않는다(D-312).
  * 결정: 아이가 연출을 끝까지 보도록 깨짐 단계에서는 바깥 터치·뒤로 가기로 닫히지 않는다.
  */
 @Composable
@@ -80,6 +85,8 @@ fun HatchResultDialog(
     result: HatchResult.Hatched,
     onConfirm: () -> Unit,
     onViewInDex: () -> Unit,
+    isProfile: Boolean,
+    onUseAsProfile: () -> Unit,
 ) {
     var revealed by remember(result) { mutableStateOf(false) }
     Dialog(
@@ -92,7 +99,14 @@ fun HatchResultDialog(
             label = "hatchReveal",
         ) { isRevealed ->
             if (isRevealed) {
-                HatchResultCard(result = result, onConfirm = onConfirm, onViewInDex = onViewInDex)
+                HatchResultCard(
+                    result = result,
+                    onConfirm = onConfirm,
+                    onViewInDex = onViewInDex,
+                    isProfile = isProfile,
+                    onUseAsProfile = onUseAsProfile,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
             } else {
                 CrackingEgg(
                     grade = result.species.grade,
@@ -144,6 +158,7 @@ private fun CrackingEgg(grade: EggGrade, colorVariant: Int, onFinished: () -> Un
  * 2. 위에서 아래로 도트 한 줄씩 색이 채워진다(0.5초, [DinoImage] revealProgress).
  * 3. 두 번 통통 튄다(공중에서는 JUMP 프레임, 정수 픽셀 이동). 그 뒤로는 숨 쉰다(IDLE_A ↔ IDLE_B).
  * 이름·등급·메시지는 색이 다 채워진 뒤 나타난다 → 실루엣일 때 누구인지 미리 보이지 않는다.
+ * @param isProfile [프로필로 쓰기] 를 눌러 저장됐다 → "프로필로 정했어요!" 로 바뀌고 다시 누를 수 없다.
  * @param animateReveal false 면 연출 없이 다 공개된 모습(미리보기용).
  */
 @Composable
@@ -152,6 +167,8 @@ fun HatchResultCard(
     onConfirm: () -> Unit,
     onViewInDex: () -> Unit,
     modifier: Modifier = Modifier,
+    isProfile: Boolean = false,
+    onUseAsProfile: () -> Unit = {},
     animateReveal: Boolean = true,
 ) {
     val species = result.species
@@ -161,6 +178,8 @@ fun HatchResultCard(
     val hop = remember(result) { Animatable(1f) }
     val info = remember(result) { Animatable(start) }
     var settled by remember(result) { mutableStateOf(!animateReveal) }
+    // 공룡이 공개되기 전(버튼이 보이지 않을 때)에는 [프로필로 쓰기] 가 눌리지 않는다.
+    var revealed by remember(result) { mutableStateOf(!animateReveal) }
     LaunchedEffect(result) {
         if (!animateReveal) return@LaunchedEffect
         launch {
@@ -168,6 +187,7 @@ fun HatchResultCard(
         }
         delay(SILHOUETTE_HOLD_MILLIS)
         reveal.animateTo(1f, tween(REVEAL_MILLIS, easing = LinearEasing))
+        revealed = true
         launch { info.animateTo(1f, tween(INFO_FADE_MILLIS)) }
         hop.snapTo(0f)
         hop.animateTo(1f, tween(HOPS_MILLIS, easing = LinearEasing))
@@ -248,8 +268,20 @@ fun HatchResultCard(
             textAlign = TextAlign.Center,
         )
         result.refund?.let { RefundRow(it, infoModifier) }
+        if (result.isNew) {
+            DinoSecondaryButton(
+                text = stringResource(if (isProfile) R.string.hatch_profile_done else R.string.hatch_use_as_profile),
+                onClick = onUseAsProfile,
+                enabled = revealed && !isProfile,
+                iconRes = if (isProfile) R.drawable.ic_check else R.drawable.ic_account,
+                modifier = infoModifier.testTag(HATCH_USE_AS_PROFILE_TAG),
+            )
+        }
     }
 }
+
+/** 테스트에서 [프로필로 쓰기] 버튼을 찾을 때 쓰는 태그. */
+const val HATCH_USE_AS_PROFILE_TAG = "hatch_use_as_profile"
 
 /** 진행도 t(0~1) 동안 점점 낮게 [HOP_COUNT] 번 튄다. 0 = 바닥, 1 = 가장 높이. */
 internal fun hopsHeightFraction(t: Float): Float {

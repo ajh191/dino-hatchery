@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 알로사우루스 도트 스프라이트 — 명세 11-3.
@@ -21,6 +22,9 @@ internal object AllosaurusSprite : DinoSprite {
     override val speciesId: String = "allosaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFF6F8FB5, belly = 0xFFE3ECF6, accent1 = 0xFF3C5A80, accent2 = 0xFFE9894A)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 33, y = 7, size = 28)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

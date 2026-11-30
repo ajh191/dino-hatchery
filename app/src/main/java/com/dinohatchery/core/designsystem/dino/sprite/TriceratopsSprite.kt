@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 트리케라톱스 (네 발 · 뿔) 도트 스프라이트 — 명세 11-3.
@@ -20,6 +21,9 @@ internal object TriceratopsSprite : DinoSprite {
     override val speciesId: String = "triceratops"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFE07B39, belly = 0xFFF5B27A, accent1 = 0xFFFFF4DE, accent2 = 0xFF8E3B1A)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 31, y = 18, size = 32)
 
     /** 몸통+머리(목덜미 판·뿔 3개 포함) */
     private object BodyHead {

@@ -30,9 +30,12 @@ import com.dinohatchery.domain.usecase.HatchEggUseCase
 import com.dinohatchery.domain.usecase.ObserveCharacterRosterUseCase
 import com.dinohatchery.domain.usecase.ObserveCollectionRewardsUseCase
 import com.dinohatchery.domain.usecase.ObserveExpeditionBoardUseCase
+import com.dinohatchery.domain.usecase.ObserveDexUseCase
 import com.dinohatchery.domain.usecase.ObservePlayCharacterUseCase
+import com.dinohatchery.domain.usecase.ObserveProfileUseCase
 import com.dinohatchery.domain.usecase.PlaceEggUseCase
 import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
+import com.dinohatchery.domain.usecase.SelectProfileUseCase
 import com.dinohatchery.domain.usecase.ScheduleHatchReadyNotificationUseCase
 import com.dinohatchery.domain.usecase.ShouldAskNotificationPermissionUseCase
 import com.dinohatchery.domain.usecase.StartExpeditionUseCase
@@ -96,6 +99,7 @@ fun newHatcheryViewModel(
         ),
         placeEgg = PlaceEggUseCase(data.transactionRunner, data.incubatorRepository, data.eggRepository, clock),
         useBoostItem = UseBoostItemUseCase(data.transactionRunner, data.incubatorRepository, data.itemRepository, clock),
+        selectProfile = newSelectProfile(data),
         scheduleHatchReadyNotification = ScheduleHatchReadyNotificationUseCase(scheduler, settings, clock),
         shouldAskNotificationPermission = ShouldAskNotificationPermissionUseCase(permissionChecker, settings),
         hapticManager = haptic,
@@ -103,6 +107,22 @@ fun newHatcheryViewModel(
         gameEventBus = gameEventBus,
     )
 }
+
+/** 프로필 공룡 구독·고르기 (FN-SYS-006). */
+fun newObserveProfile(
+    data: FakeGameData,
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+): ObserveProfileUseCase = ObserveProfileUseCase(
+    observeDex = ObserveDexUseCase(catalog, data.ownedDinosaurRepository),
+    profileRepository = data.profileRepository,
+    affectionRepository = data.affectionRepository,
+)
+
+fun newSelectProfile(
+    data: FakeGameData,
+    catalog: DinosaurCatalogRepository = FakeCatalogRepository(),
+): SelectProfileUseCase =
+    SelectProfileUseCase(data.transactionRunner, catalog, data.ownedDinosaurRepository, data.profileRepository)
 
 /** 보상 지급 UseCase (알 색 변형은 [random]). */
 fun newGrantReward(data: FakeGameData, random: Random = FixedRandom(0)): GrantRewardUseCase =

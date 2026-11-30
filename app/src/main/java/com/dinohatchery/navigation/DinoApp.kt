@@ -16,8 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -40,10 +43,12 @@ import com.dinohatchery.core.sound.SoundScene
 import com.dinohatchery.feature.affection.AffectionCelebrationHost
 import com.dinohatchery.core.sound.UiSoundPlayer
 import com.dinohatchery.domain.model.AccountProfile
+import com.dinohatchery.domain.model.ProfileDino
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.feature.minigame.meteor.MeteorRoute
 import com.dinohatchery.feature.minigame.runner.RunnerRoute
 import com.dinohatchery.feature.mission.navigateToMissions
+import com.dinohatchery.feature.profile.ProfileSheet
 import com.dinohatchery.feature.quiz.QuizRoute
 import com.dinohatchery.feature.settings.navigateToAccountSettings
 import com.dinohatchery.feature.settings.navigateToSettings
@@ -71,6 +76,9 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
             onSceneChanged = viewModel::onSceneChanged,
             // 16-3 하트 단계 상승 축하 팝업: 앱 어디서 올라도 여기서 띄운다. 미니게임 중에는 나올 때까지 기다린다(D-295).
             overlay = { scene -> AffectionCelebrationHost(held = scene.isPlayingGame) },
+            profileSheet = { onDismiss, onManageAccount ->
+                ProfileSheet(onDismiss = onDismiss, onManageAccount = onManageAccount)
+            },
         )
     }
 }
@@ -88,7 +96,10 @@ fun DinoAppContent(
     onSceneChanged: (SoundScene) -> Unit = {},
     /** 모든 화면 위에 그릴 것(축하 팝업 등). 지금 소리 장면을 받는다(미니게임 중인지). */
     overlay: @Composable (SoundScene) -> Unit = {},
+    /** 상단 바 프로필을 누르면 여는 "프로필" 팝업(FN-SYS-006): (닫기, [계정 관리] → 설정 5.2). */
+    profileSheet: @Composable (onDismiss: () -> Unit, onManageAccount: () -> Unit) -> Unit = { _, _ -> },
 ) {
+    var isProfileOpen by rememberSaveable { mutableStateOf(false) }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val currentTab = currentDestination?.topLevelDestination()
@@ -113,9 +124,10 @@ fun DinoAppContent(
             if (showAppBars) {
                 DinoMainTopBar(
                     profile = uiState.profile,
+                    profileDino = uiState.profileDino,
                     gold = uiState.wallet?.gold,
                     diamond = uiState.wallet?.diamond,
-                    onProfileClick = navController::navigateToAccountSettings,
+                    onProfileClick = { isProfileOpen = true },
                     onSettingsClick = navController::navigateToSettings,
                     hasMissionReward = uiState.hasMissionReward,
                     onMissionClick = navController::navigateToMissions,
@@ -140,6 +152,16 @@ fun DinoAppContent(
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),
+        )
+    }
+    // 상단 바가 있는 탭 화면에서만 연다.
+    if (isProfileOpen && showAppBars) {
+        profileSheet(
+            { isProfileOpen = false },
+            {
+                isProfileOpen = false
+                navController.navigateToAccountSettings()
+            },
         )
     }
     overlay(scene)
@@ -204,7 +226,11 @@ private fun NavDestination.topLevelDestination(): TopLevelDestination? =
 private fun DinoAppContentPreview() {
     DinoTheme {
         DinoAppContent(
-            uiState = DinoAppUiState(profile = AccountProfile.Guest, wallet = Wallet(gold = 1_000, diamond = 50)),
+            uiState = DinoAppUiState(
+                profile = AccountProfile.Guest,
+                profileDino = ProfileDino.DEFAULT,
+                wallet = Wallet(gold = 1_000, diamond = 50),
+            ),
         )
     }
 }

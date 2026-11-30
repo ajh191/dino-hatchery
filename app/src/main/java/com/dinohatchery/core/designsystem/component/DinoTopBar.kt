@@ -39,6 +39,7 @@ import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.withUiSound
 import com.dinohatchery.domain.model.AccountProfile
+import com.dinohatchery.domain.model.ProfileDino
 
 /** 테스트에서 상단 바 미션 아이콘·빨간 점을 찾을 때 쓰는 태그. */
 const val MISSION_BUTTON_TAG = "mission_button"
@@ -55,7 +56,7 @@ const val CURRENCY_BAR_TAG = "currency_bar"
  * 폭은 아이콘 → 재화바 → 프로필 이름 순서로 주고, 이름이 남은 폭에 맞춰 "…" 로 줄어든다. 프로필 최소 폭([ProfileChipMinWidth])은
  * 늘 남겨 두고, 그래도 모자라면(아주 좁은 화면·아주 큰 글자) 재화 글자가 작아진다 → 서로 겹치거나 숫자가 잘리지 않는다.
  *
- * [profile] 이 null 이면 아직 불러오는 중이라 자리만 비워 둔다("Guest" 가 잠깐 보였다 바뀌지 않게).
+ * [profile]·[profileDino] 가 null 이면 아직 불러오는 중이라 자리만 비워 둔다("Guest" 나 기본 공룡이 잠깐 보였다 바뀌지 않게).
  * [gold]/[diamond] 가 null 이면 아직 불러오는 중이라 재화바를 비워 둔다(0 → 값 카운트업 방지).
  * [hasMissionReward] 면 미션 아이콘에 작은 빨간 점(받을 보상이 있어요). 재촉하는 숫자·깜빡임은 넣지 않는다.
  */
@@ -63,6 +64,7 @@ const val CURRENCY_BAR_TAG = "currency_bar"
 @Composable
 fun DinoMainTopBar(
     profile: AccountProfile?,
+    profileDino: ProfileDino?,
     gold: Long?,
     diamond: Long?,
     onProfileClick: () -> Unit,
@@ -86,9 +88,10 @@ fun DinoMainTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(ProfileCurrencyGap),
                 ) {
-                    if (profile != null) {
+                    if (profile != null && profileDino != null) {
                         ProfileChip(
                             profile = profile,
+                            dino = profileDino,
                             onClick = onProfileClick,
                             modifier = Modifier.weight(1f, fill = false),
                         )
@@ -187,6 +190,7 @@ private fun DinoMainTopBarPreview() {
     DinoTheme {
         DinoMainTopBar(
             profile = AccountProfile.Guest,
+            profileDino = ProfileDino.DEFAULT,
             gold = 1_000,
             diamond = 50,
             onProfileClick = {},
@@ -214,6 +218,7 @@ private fun DinoMainTopBarLargeAmountPreview() {
             ).forEach { profile ->
                 DinoMainTopBar(
                     profile = profile,
+                    profileDino = ProfileDino.DEFAULT,
                     gold = 9_999_999,
                     diamond = 99_999,
                     onProfileClick = {},

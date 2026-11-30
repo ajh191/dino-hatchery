@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 시조새(아르카이옵테릭스) 도트 스프라이트 — 명세 11-3.
@@ -22,6 +23,9 @@ internal object ArchaeopteryxSprite : DinoSprite {
     override val speciesId: String = "archaeopteryx"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFF8C7B6B, belly = 0xFFD8CBBE, accent1 = 0xFF3A3A44, accent2 = null)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 36, y = 13, size = 22)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

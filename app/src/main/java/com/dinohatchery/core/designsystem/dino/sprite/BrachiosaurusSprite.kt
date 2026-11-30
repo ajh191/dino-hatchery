@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 브라키오사우루스 (목 긴 네 발) 도트 스프라이트 — 명세 11-3.
@@ -21,6 +22,9 @@ internal object BrachiosaurusSprite : DinoSprite {
     override val speciesId: String = "brachiosaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFF8FD3E8, belly = 0xFFFFFDE8, accent1 = 0xFF5FAFCB, accent2 = 0xFF6CC0DC)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 38, y = 6, size = 24)
 
     /** 몸통+목+머리(머리 위 코 혹 포함) */
     private object BodyHead {

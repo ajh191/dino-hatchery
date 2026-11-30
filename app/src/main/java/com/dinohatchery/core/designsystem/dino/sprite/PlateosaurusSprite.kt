@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 플라테오사우루스 도트 스프라이트 — 명세 11-3.
@@ -22,6 +23,9 @@ internal object PlateosaurusSprite : DinoSprite {
     override val speciesId: String = "plateosaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFA3B04A, belly = 0xFFF5F0D2, accent1 = 0xFF6E7A2C, accent2 = null)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 35, y = 6, size = 20)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

@@ -53,6 +53,7 @@ class DinoSpriteBasicsTest {
         val sprite = object : DinoSprite {
             override val speciesId = "test"
             override val palette = DinoPalette(main = 0xFF000000, belly = 0xFF000000)
+            override val profileCrop = ProfileCrop(x = 0, y = 0)
 
             // 앞 칸을 먼저 적어도 칸 순서(뒤 → 앞)대로 그린다.
             override val poses = mapOf(

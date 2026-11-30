@@ -19,6 +19,7 @@ import com.dinohatchery.data.repository.IncubatorRepository
 import com.dinohatchery.data.repository.ItemRepository
 import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
+import com.dinohatchery.data.repository.ProfileRepository
 import com.dinohatchery.data.repository.TransactionRunner
 import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.domain.model.AddDinosaurResult
@@ -90,6 +91,9 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
 
     /** 16절: 날짜 키 → 그날 쓰다듬은 횟수. */
     val petCountsState = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    /** FN-SYS-006: 저장된 프로필 공룡 id. 고른 적이 없으면 null. */
+    val profileState = MutableStateFlow<String?>(null)
 
     /** true 면 호감도 저장이 예외를 던진다(롤백 검증용). */
     var failAffectionSave = false
@@ -392,6 +396,14 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         }
     }
 
+    val profileRepository = object : ProfileRepository {
+        override val profileSpeciesId: Flow<String?> = profileState
+
+        override suspend fun save(speciesId: String) {
+            profileState.value = speciesId
+        }
+    }
+
     val transactionRunner = object : TransactionRunner {
         private val lock = Mutex()
 
@@ -411,6 +423,7 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 milestonesState.value,
                 affectionsState.value,
                 petCountsState.value,
+                profileState.value,
             )
             try {
                 block()
@@ -429,6 +442,7 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
                 milestonesState.value = snapshot.milestones
                 affectionsState.value = snapshot.affections
                 petCountsState.value = snapshot.petCounts
+                profileState.value = snapshot.profile
                 throw e
             }
         }
@@ -449,6 +463,7 @@ class FakeGameData(val clock: FakeClock = FakeClock()) {
         val milestones: Map<String, Long>,
         val affections: Map<String, Affection>,
         val petCounts: Map<String, Int>,
+        val profile: String?,
     )
 }
 

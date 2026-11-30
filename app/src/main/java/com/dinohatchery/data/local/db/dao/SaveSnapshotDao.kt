@@ -16,6 +16,7 @@ import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
 import com.dinohatchery.data.local.db.entity.MilestoneEntity
 import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
+import com.dinohatchery.data.local.db.entity.ProfileEntity
 import com.dinohatchery.data.local.db.entity.QuizDayEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
 
@@ -37,6 +38,8 @@ data class SaveSnapshotRows(
     /** 16절(D-291): 호감도·오늘 쓰다듬기 횟수. */
     val affections: List<AffectionEntity> = emptyList(),
     val dailyPets: List<DailyPetEntity> = emptyList(),
+    /** FN-SYS-006(D-309): 프로필 공룡. 고른 적이 없으면 null. */
+    val profile: ProfileEntity? = null,
 )
 
 /**
@@ -63,6 +66,7 @@ abstract class SaveSnapshotDao {
         milestones = milestones(),
         affections = affections(),
         dailyPets = dailyPets(),
+        profile = profile(),
     )
 
     /**
@@ -107,6 +111,7 @@ abstract class SaveSnapshotDao {
         insertMilestones(rows.milestones)
         insertAffections(rows.affections)
         insertDailyPets(rows.dailyPets)
+        rows.profile?.let { insertProfile(it) }
     }
 
     /** 진행 데이터를 모두 지운다(로그아웃 초기화·기록 바꾸기). */
@@ -126,6 +131,7 @@ abstract class SaveSnapshotDao {
         deleteMilestones()
         deleteAffections()
         deleteDailyPets()
+        deleteProfile()
     }
 
     @Query("SELECT * FROM wallet WHERE id = 0")
@@ -169,6 +175,15 @@ abstract class SaveSnapshotDao {
 
     @Query("SELECT * FROM daily_pet ORDER BY dateKey")
     protected abstract suspend fun dailyPets(): List<DailyPetEntity>
+
+    @Query("SELECT * FROM profile WHERE id = 0")
+    protected abstract suspend fun profile(): ProfileEntity?
+
+    @Query("DELETE FROM profile")
+    protected abstract suspend fun deleteProfile()
+
+    @Insert
+    protected abstract suspend fun insertProfile(entity: ProfileEntity)
 
     @Query("DELETE FROM affection")
     protected abstract suspend fun deleteAffections()

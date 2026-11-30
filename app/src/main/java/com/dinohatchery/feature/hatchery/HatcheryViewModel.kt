@@ -16,10 +16,12 @@ import com.dinohatchery.domain.model.Incubator
 import com.dinohatchery.domain.model.IncubatorProgress
 import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.PlaceEggResult
+import com.dinohatchery.domain.model.SelectProfileResult
 import com.dinohatchery.domain.model.TapOutcome
 import com.dinohatchery.domain.usecase.HatchEggUseCase
 import com.dinohatchery.domain.usecase.PlaceEggUseCase
 import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
+import com.dinohatchery.domain.usecase.SelectProfileUseCase
 import com.dinohatchery.domain.mission.GameEvent
 import com.dinohatchery.domain.mission.GameEventBus
 import com.dinohatchery.domain.usecase.ScheduleHatchReadyNotificationUseCase
@@ -76,6 +78,7 @@ class HatcheryViewModel @Inject constructor(
     private val hatchEgg: HatchEggUseCase,
     private val placeEgg: PlaceEggUseCase,
     private val useBoostItem: UseBoostItemUseCase,
+    private val selectProfile: SelectProfileUseCase,
     private val scheduleHatchReadyNotification: ScheduleHatchReadyNotificationUseCase,
     private val shouldAskNotificationPermission: ShouldAskNotificationPermissionUseCase,
     private val hapticManager: HapticManager,
@@ -104,6 +107,7 @@ class HatcheryViewModel @Inject constructor(
         val isEggSheetOpen: Boolean = false,
         val isHatching: Boolean = false,
         val hatchResult: HatchResult.Hatched? = null,
+        val isHatchedDinoProfile: Boolean = false,
         /** 부화 처리에 실패한 알. 부화대 알이 이 알일 때만 "다시 두드려 주세요" 를 보여 준다. */
         val hatchFailedEggId: Long? = null,
         val dialog: HatcheryDialog? = null,
@@ -142,6 +146,7 @@ class HatcheryViewModel @Inject constructor(
             isEggSheetOpen = s.isEggSheetOpen,
             isHatching = s.isHatching,
             hatchResult = s.hatchResult,
+            isHatchedDinoProfile = s.isHatchedDinoProfile,
             hatchFailed = eggUi != null && eggUi.eggId == s.hatchFailedEggId,
             items = itemCounts,
             dialog = s.dialog,
@@ -171,8 +176,9 @@ class HatcheryViewModel @Inject constructor(
             is HatcheryUiEvent.PlaceEgg -> onPlaceEgg(event.eggId)
             HatcheryUiEvent.DismissHatchResult -> {
                 if (screen.value.hatchResult != null) gameEventBus.send(GameEvent.HatchRevealClosed)
-                screen.update { it.copy(hatchResult = null) }
+                screen.update { it.copy(hatchResult = null, isHatchedDinoProfile = false) }
             }
+            HatcheryUiEvent.UseHatchedAsProfile -> onUseHatchedAsProfile()
             is HatcheryUiEvent.ItemClicked -> onItemClicked(event.type)
             HatcheryUiEvent.ConfirmUseItem -> onConfirmUseItem()
             HatcheryUiEvent.DismissDialog -> screen.update { it.copy(dialog = null) }
@@ -448,6 +454,16 @@ class HatcheryViewModel @Inject constructor(
                     hatchFailedEggId = if (hatched == null && result != HatchResult.NoEgg) eggId else null,
                 )
             }
+        }
+    }
+
+    /** 실패해도(저장 오류) 버튼이 그대로 남아 다시 누를 수 있고, 프로필 팝업에서도 고를 수 있다. */
+    private fun onUseHatchedAsProfile() {
+        val result = screen.value.hatchResult?.takeIf { it.isNew } ?: return
+        viewModelScope.launch {
+            val selected = runCatching { selectProfile(result.species.id) }.getOrNull() == SelectProfileResult.SELECTED
+            // 저장하는 사이 팝업을 닫았거나 다음 알이 부화했으면 표시하지 않는다.
+            if (selected) screen.update { if (it.hatchResult === result) it.copy(isHatchedDinoProfile = true) else it }
         }
     }
 

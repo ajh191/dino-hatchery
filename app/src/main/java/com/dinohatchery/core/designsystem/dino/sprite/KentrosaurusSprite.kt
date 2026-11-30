@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 켄트로사우루스 도트 스프라이트 — 명세 11-3.
@@ -23,6 +24,9 @@ internal object KentrosaurusSprite : DinoSprite {
     override val speciesId: String = "kentrosaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFD8954F, belly = 0xFFFBE9D4, accent1 = 0xFFF4E6C8, accent2 = null)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 43, y = 41, size = 18)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

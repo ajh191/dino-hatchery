@@ -25,6 +25,7 @@ import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.domain.model.AccountProfile
+import com.dinohatchery.domain.model.ProfileDino
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,6 +55,7 @@ class DinoMainTopBarTest {
                     Box(modifier = Modifier.requiredWidth(case.widthDp.dp)) {
                         DinoMainTopBar(
                             profile = case.profile,
+                            profileDino = ProfileDino.DEFAULT,
                             gold = GOLD,
                             diamond = DIAMOND,
                             onProfileClick = { profileClicks++ },

@@ -31,6 +31,7 @@ import com.dinohatchery.data.repository.ItemRepository
 import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.data.repository.OwnedDinosaurRepository
 import com.dinohatchery.data.repository.PlayCharacterRepository
+import com.dinohatchery.data.repository.ProfileRepository
 import com.dinohatchery.data.repository.RoomCollectionRewardRepository
 import com.dinohatchery.data.repository.RoomEggRepository
 import com.dinohatchery.data.repository.RoomExpeditionRepository
@@ -38,6 +39,7 @@ import com.dinohatchery.data.repository.RoomIncubatorRepository
 import com.dinohatchery.data.repository.RoomItemRepository
 import com.dinohatchery.data.repository.RoomMiniGameRecordRepository
 import com.dinohatchery.data.repository.RoomOwnedDinosaurRepository
+import com.dinohatchery.data.repository.RoomProfileRepository
 import com.dinohatchery.data.repository.RoomWalletRepository
 import com.dinohatchery.data.repository.SettingsRepository
 import com.dinohatchery.data.repository.TransactionRunner
@@ -99,6 +101,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindAffectionRepository(impl: RoomAffectionRepository): AffectionRepository
+
+    @Binds
+    abstract fun bindProfileRepository(impl: RoomProfileRepository): ProfileRepository
 
     @Binds
     abstract fun bindDinosaurCatalogRepository(impl: AssetDinosaurCatalogRepository): DinosaurCatalogRepository

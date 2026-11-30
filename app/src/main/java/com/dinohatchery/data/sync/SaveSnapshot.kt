@@ -1,5 +1,6 @@
 package com.dinohatchery.data.sync
 
+import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.EggSource
 import com.dinohatchery.domain.model.ItemType
@@ -33,6 +34,8 @@ import kotlinx.serialization.json.longOrNull
  *   버전 3 을 쓰던 앱이 4 를 덮어쓰지 않도록 3 을 다시 쓰지 않고 올렸다.
  * - 버전 5(D-291): 16절 호감도(affections)·오늘 쓰다듬기 횟수(dailyPets)·간식 아이템(SNACK_*)을 더했다.
  *   버전 4 이하는 빈 목록으로 읽는다(보유 공룡은 하트 1). 이전 앱이 간식 아이템 이름을 읽지 못하고, 다시 올려 호감도를 지우지 않도록 올렸다.
+ * - 버전 6(D-309): 프로필 공룡(profileSpeciesId, FN-SYS-006)을 더했다. 버전 5 이하는 벨로키랍토르로 읽는다.
+ *   이전 앱이 다시 올려 고른 프로필을 지우지 않도록 올렸다.
  */
 @Serializable
 data class SaveSnapshot(
@@ -53,6 +56,7 @@ data class SaveSnapshot(
     val milestones: List<MilestoneSnapshot> = emptyList(),
     val affections: List<AffectionSnapshot> = emptyList(),
     val dailyPets: List<DailyPetSnapshot> = emptyList(),
+    val profileSpeciesId: String = GameConfig.Profile.DEFAULT_SPECIES_ID,
 ) {
     fun toJson(): String = json.encodeToString(serializer(), this)
 
@@ -60,7 +64,7 @@ data class SaveSnapshot(
     fun toJsonElement(): JsonElement = json.encodeToJsonElement(serializer(), this)
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 5
+        const val CURRENT_SCHEMA_VERSION = 6
 
         /** 유료 다이아가 있던 형식(지갑이 두 칸). */
         private const val PAID_DIAMOND_SCHEMA_VERSION = 3

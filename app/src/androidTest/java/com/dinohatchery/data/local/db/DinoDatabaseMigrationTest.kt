@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
  * 2 → 3 (D-235): 13절 표 4개(quiz_day, daily_mission, daily_bonus, milestone)만 생기고, 진행 데이터는 그대로 남는다.
  * 3 → 5 / 4 → 5 (D-242): 유료 다이아를 없앴다. 4 의 무료·유료 다이아는 합계로 diamond 한 칸에 남고 purchase 표는 지워진다.
  * 5 → 6 (D-290): 16절 호감도 표(affection, daily_pet)가 생기고, 이미 보유한 공룡은 하트 1 로 시작한다.
+ * 6 → 7 (D-309): 프로필 공룡 표(profile)만 생기고(행 없음 = 벨로키랍토르), 진행 데이터는 그대로 남는다.
  */
 @RunWith(AndroidJUnit4::class)
 class DinoDatabaseMigrationTest {
@@ -188,6 +189,34 @@ class DinoDatabaseMigrationTest {
         db.query("SELECT level FROM affection WHERE speciesId = 'velociraptor'").use {
             it.moveToFirst()
             assertEquals(1, it.getInt(0))
+        }
+        db.close()
+    }
+
+    @Test
+    fun 버전_6에서_7로_올리면_프로필_표가_비어_있고_진행_데이터는_남는다() {
+        helper.createDatabase(TEST_DB, 6).apply {
+            execSQL("INSERT INTO wallet (id, gold, diamond) VALUES (0, 2052, 50)")
+            execSQL("INSERT INTO owned_dinosaur (speciesId, count, firstObtainedAt) VALUES ('triceratops', 1, 200)")
+            execSQL("INSERT INTO affection (speciesId, points, level, rewardedLevel) VALUES ('triceratops', 27, 3, 3)")
+            close()
+        }
+
+        // 스키마가 7.json 과 같은지까지 확인한다(profile 표).
+        val db = helper.runMigrationsAndValidate(TEST_DB, 7, true, *DatabaseMigrations.ALL)
+
+        db.query("SELECT COUNT(*) FROM profile").use {
+            it.moveToFirst()
+            assertEquals(0, it.getInt(0))
+        }
+        db.query("SELECT gold FROM wallet WHERE id = 0").use {
+            it.moveToFirst()
+            assertEquals(2052L, it.getLong(0))
+        }
+        db.query("SELECT points, level FROM affection WHERE speciesId = 'triceratops'").use {
+            it.moveToFirst()
+            assertEquals(27, it.getInt(0))
+            assertEquals(3, it.getInt(1))
         }
         db.close()
     }

@@ -97,7 +97,7 @@ fun rememberAnimatedDinoPose(animation: DinoAnimation): DinoPose {
     return animation.frames[index % animation.frames.size]
 }
 
-private val SilhouetteFilter = ColorFilter.tint(Color(DinoSpriteSpec.SILHOUETTE_ARGB))
+internal val SilhouetteFilter = ColorFilter.tint(Color(DinoSpriteSpec.SILHOUETTE_ARGB))
 private val GrayscaleFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 private fun DrawScope.drawDinoFrame(image: ImageBitmap, colorFilter: ColorFilter?) {

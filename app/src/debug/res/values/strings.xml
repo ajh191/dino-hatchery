@@ -8,6 +8,7 @@
     <string name="debug_play_runner">러닝</string>
     <string name="debug_play_meteor">운석</string>
     <string name="debug_no_ability">능력 정보가 없어요</string>
+    <string name="debug_profile_section">프로필 얼굴 (상단 바 · 격자 · 실루엣)</string>
     <string name="debug_sim_section">러닝 밸런스 시뮬레이터</string>
     <string name="debug_sim_hint">30종이 같은 장애물 순서·같은 시드로 자동 플레이해요. 평균 거리·평균 골드를 표로 보여 줘요(수십 초 걸려요).</string>
     <string name="debug_sim_run">시뮬레이터 돌리기</string>

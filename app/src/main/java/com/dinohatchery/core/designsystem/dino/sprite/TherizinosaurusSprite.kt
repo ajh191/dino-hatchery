@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 테리지노사우루스 도트 스프라이트 — 명세 11-3.
@@ -23,6 +24,9 @@ internal object TherizinosaurusSprite : DinoSprite {
     override val speciesId: String = "therizinosaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFC9A27E, belly = 0xFFFFF2DF, accent1 = 0xFF7DBE6A, accent2 = 0xFFF7F1E3)
+
+    /** 프로필 얼굴 (FN-SYS-006). 얼굴이 또렷하게 앞다리는 빼고 그린다. */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 27, y = 12, size = 20, hiddenSlots = ProfileCrop.FRONT_LEGS)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

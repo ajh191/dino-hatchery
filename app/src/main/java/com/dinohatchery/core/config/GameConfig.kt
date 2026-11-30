@@ -582,6 +582,12 @@ object GameConfig {
         const val DEFAULT_SPECIES_ID = "velociraptor"
     }
 
+    /** [FN-SYS-006] 프로필 공룡. */
+    object Profile {
+        /** 처음 프로필이자, 저장된 공룡을 보유하지 않게 됐을 때 돌아가는 공룡(기본 캐릭터와 같다). */
+        const val DEFAULT_SPECIES_ID = Character.DEFAULT_SPECIES_ID
+    }
+
     /** [FN-SHOP-001] 알 상자 가격. 리스트는 "이 중 하나로 결제" 선택지다. */
     object EggPrice {
         val COMMON: List<CurrencyAmount> = listOf(CurrencyAmount(Currency.GOLD, 500))

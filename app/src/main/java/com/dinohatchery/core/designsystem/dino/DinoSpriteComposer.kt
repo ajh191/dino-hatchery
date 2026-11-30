@@ -12,11 +12,22 @@ data class PixelBounds(val left: Int, val top: Int, val right: Int, val bottom: 
  */
 object DinoSpriteComposer {
 
-    /** [pose] 의 레이어를 칸 순서(뒤 → 앞)대로 겹쳐 64줄 × 64글자 격자를 만든다. 칸 밖으로 나간 픽셀은 버린다(검증에서 걸림). */
-    fun compose(sprite: DinoSprite, pose: DinoPose): List<String> {
+    /** 프로필 얼굴용 IDLE_A 격자: [ProfileCrop.hiddenSlots] 칸을 빼고 겹친다(자르기는 그릴 때, [DinoSpriteLayout.placeCrop]). */
+    fun composeFace(sprite: DinoSprite): List<String> =
+        compose(sprite, DinoPose.IDLE_A, hiddenSlots = sprite.profileCrop.hiddenSlots)
+
+    /**
+     * [pose] 의 레이어를 칸 순서(뒤 → 앞)대로 겹쳐 64줄 × 64글자 격자를 만든다. 칸 밖으로 나간 픽셀은 버린다(검증에서 걸림).
+     * [hiddenSlots] 칸의 레이어는 그리지 않는다.
+     */
+    fun compose(
+        sprite: DinoSprite,
+        pose: DinoPose,
+        hiddenSlots: Set<DinoLayerSlot> = emptySet(),
+    ): List<String> {
         val size = DinoSpriteSpec.SIZE
         val grid = Array(size) { CharArray(size) { DinoPixel.TRANSPARENT } }
-        val placements = sprite.poses[pose].orEmpty().sortedBy { it.slot.ordinal }
+        val placements = sprite.poses[pose].orEmpty().filterNot { it.slot in hiddenSlots }.sortedBy { it.slot.ordinal }
         for (placement in placements) {
             val layer = placement.layer
             layer.rows.forEachIndexed { row, line ->

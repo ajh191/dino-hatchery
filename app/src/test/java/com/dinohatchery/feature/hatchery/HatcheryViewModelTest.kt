@@ -248,6 +248,42 @@ class HatcheryViewModelTest {
     }
 
     @Test
+    fun `처음 얻은 공룡은 결과 팝업에서 바로 프로필로 쓸 수 있다`() = runTest {
+        val vm = newViewModel()
+        subscribe(vm)
+        repeat(100) { vm.tap(); clock.advance(100) }
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.hatchResult!!.isNew)
+        assertFalse(vm.uiState.value.isHatchedDinoProfile)
+
+        vm.onEvent(HatcheryUiEvent.UseHatchedAsProfile)
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.isHatchedDinoProfile)
+        assertEquals("eoraptor", data.profileState.value)
+
+        // 팝업을 닫으면 표시도 지워져 다음 부화에 남지 않는다.
+        vm.onEvent(HatcheryUiEvent.DismissHatchResult)
+        assertFalse(vm.uiState.value.isHatchedDinoProfile)
+    }
+
+    @Test
+    fun `이미 있던 공룡이 또 나오면 프로필로 쓰기가 동작하지 않는다`() = runTest {
+        data.own("eoraptor")
+        val vm = newViewModel()
+        subscribe(vm)
+        repeat(100) { vm.tap(); clock.advance(100) }
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.hatchResult!!.isNew)
+
+        vm.onEvent(HatcheryUiEvent.UseHatchedAsProfile)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isHatchedDinoProfile)
+        assertNull(data.profileState.value)
+    }
+
+    @Test
     fun `100퍼센트인데 부화 처리 전에 꺼졌던 알은 다시 열면 이어서 부화한다`() = runTest {
         data.putOnIncubator(data.eggsState.value.first { it.eggId == 1L }, remainingTaps = 0)
 

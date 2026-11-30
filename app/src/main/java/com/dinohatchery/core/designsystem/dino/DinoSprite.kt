@@ -38,14 +38,31 @@ data class LayerPlacement(
 )
 
 /**
- * 프로필 얼굴로 보여 줄 정사각형 영역 (64×64 프레임 안의 픽셀 좌표, FN-SYS-005).
+ * 프로필 얼굴로 보여 줄 정사각형 영역 (IDLE_A 64×64 프레임 안의 픽셀 좌표, FN-SYS-006).
  * 이 영역은 칸 안에 늘 다 들어오고, 정수 배율 때문에 남는 자리에는 둘레의 도트가 이어서 보인다.
+ * 머리 크기가 공룡마다 달라서(18~32픽셀) 얼굴이 둥근 칸을 꽉 채우게 공룡마다 정한다.
+ *
+ * @param hiddenSlots 얼굴을 그릴 때만 빼는 칸. 들어 올린 팔이 얼굴을 가리거나 손가락만 턱 밑에 점처럼 남는 공룡에 쓴다(결정 D-307).
+ *   PNG 시트로 바꾼 공룡은 레이어가 없어서 IDLE_A 그림 그대로 자른다.
  */
-data class ProfileCrop(val x: Int, val y: Int, val size: Int) {
+data class ProfileCrop(
+    val x: Int,
+    val y: Int,
+    val size: Int = DEFAULT_SIZE,
+    val hiddenSlots: Set<DinoLayerSlot> = emptySet(),
+) {
     init {
         require(size > 0 && x >= 0 && y >= 0 && x + size <= DinoSpriteSpec.SIZE && y + size <= DinoSpriteSpec.SIZE) {
             "얼굴 영역은 ${DinoSpriteSpec.SIZE}×${DinoSpriteSpec.SIZE} 칸 안에 있어야 해요 (x=$x, y=$y, size=$size)"
         }
+    }
+
+    companion object {
+        /** 명세 11-2 기본 크기. */
+        const val DEFAULT_SIZE = 32
+
+        /** 앞다리(팔) 두 칸. */
+        val FRONT_LEGS: Set<DinoLayerSlot> = setOf(DinoLayerSlot.FRONT_LEG_NEAR, DinoLayerSlot.FRONT_LEG_FAR)
     }
 }
 
@@ -61,6 +78,6 @@ interface DinoSprite {
     /** 6포즈 모두. 같은 칸(slot)이 여러 번 나오면 적힌 순서대로 그린다. */
     val poses: Map<DinoPose, List<LayerPlacement>>
 
-    /** IDLE_A 프레임의 얼굴 영역. null 이면 아직 정하지 않은 공룡(프로필로 쓰지 않는다). */
-    val profileCrop: ProfileCrop? get() = null
+    /** IDLE_A 프레임의 얼굴 영역. 기본값이 없어서 새 공룡을 더할 때 빠뜨리면 컴파일되지 않는다. */
+    val profileCrop: ProfileCrop
 }

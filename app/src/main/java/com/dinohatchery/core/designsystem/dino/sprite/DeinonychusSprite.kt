@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 데이노니쿠스 도트 스프라이트 — 명세 11-3.
@@ -22,6 +23,9 @@ internal object DeinonychusSprite : DinoSprite {
     override val speciesId: String = "deinonychus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFF7A7F8C, belly = 0xFFE6E8EC, accent1 = 0xFF2F323A, accent2 = 0xFFD9483B)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 35, y = 14, size = 26)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

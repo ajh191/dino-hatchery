@@ -22,8 +22,8 @@ internal object VelociraptorSprite : DinoSprite {
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFB5763E, belly = 0xFFFFF0DA, accent1 = 0xFFF28C28, accent2 = null)
 
-    /** 머리 깃털부터 주둥이 끝까지 + 가슴 윗부분. 둥근 칸에서도 주둥이가 잘리지 않는다. */
-    override val profileCrop: ProfileCrop = ProfileCrop(x = 32, y = 12, size = 28)
+    /** 프로필 얼굴 (FN-SYS-006). 얼굴이 또렷하게 앞다리는 빼고 그린다. */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 33, y = 11, size = 28, hiddenSlots = ProfileCrop.FRONT_LEGS)
 
     /** 몸통+머리 */
     private object BodyHead {

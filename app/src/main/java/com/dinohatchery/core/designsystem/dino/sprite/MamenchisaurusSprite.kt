@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 마멘키사우루스 도트 스프라이트 — 명세 11-3.
@@ -23,6 +24,9 @@ internal object MamenchisaurusSprite : DinoSprite {
     override val speciesId: String = "mamenchisaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFD9A35C, belly = 0xFFFBEBD0, accent1 = 0xFF8E5A28, accent2 = null)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 44, y = 2, size = 18)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

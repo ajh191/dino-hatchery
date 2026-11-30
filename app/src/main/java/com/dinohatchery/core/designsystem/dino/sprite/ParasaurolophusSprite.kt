@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 파라사우롤로푸스 도트 스프라이트 — 명세 11-3.
@@ -22,6 +23,9 @@ internal object ParasaurolophusSprite : DinoSprite {
     override val speciesId: String = "parasaurolophus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFF7FB8E6, belly = 0xFFEEF6FD, accent1 = 0xFF2F5E9E, accent2 = null)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 30, y = 9, size = 26)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

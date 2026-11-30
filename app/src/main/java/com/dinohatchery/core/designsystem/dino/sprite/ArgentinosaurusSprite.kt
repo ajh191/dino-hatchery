@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 아르헨티노사우루스 도트 스프라이트 — 명세 11-3.
@@ -23,6 +24,9 @@ internal object ArgentinosaurusSprite : DinoSprite {
     override val speciesId: String = "argentinosaurus"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFF9E9182, belly = 0xFFEEE7DD, accent1 = 0xFF6F6457, accent2 = null)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 44, y = 8, size = 18)
 
     /** 이 공룡만 쓰는 다리 (Near = 가까운 쪽, Far = 먼 쪽) */
     private object Legs {

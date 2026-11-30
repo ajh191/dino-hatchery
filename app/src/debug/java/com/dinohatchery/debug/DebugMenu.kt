@@ -178,6 +178,8 @@ private fun DebugMenuContent(
             contentPadding = PaddingValues(DinoDimens.SpaceL),
             verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
         ) {
+            // FN-SYS-006: 30종 프로필 얼굴이 또렷한지 확인.
+            item { DebugProfileFaces(rows.map { it.species }) }
             item {
                 Text(stringResource(R.string.debug_sim_section), style = MaterialTheme.typography.titleLarge)
                 Text(

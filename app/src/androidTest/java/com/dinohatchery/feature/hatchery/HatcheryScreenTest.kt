@@ -18,12 +18,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dinohatchery.MainActivity
 import com.dinohatchery.R
+import com.dinohatchery.core.designsystem.component.PROFILE_BUTTON_TAG
 import com.dinohatchery.data.asset.DinosaurCatalogParser
 import com.dinohatchery.data.local.db.DinoDatabase
 import com.dinohatchery.domain.model.DinosaurSpecies
@@ -31,8 +33,10 @@ import com.dinohatchery.feature.dex.DEX_GRID_TAG
 import com.dinohatchery.feature.dex.component.DEX_DETAIL_IMAGE_TAG
 import com.dinohatchery.feature.dex.component.DEX_PROGRESS_TAG
 import com.dinohatchery.feature.dex.component.dexCardTag
+import com.dinohatchery.feature.hatchery.component.HATCH_USE_AS_PROFILE_TAG
 import com.dinohatchery.feature.hatchery.component.REMAINING_TAPS_TAG
 import com.dinohatchery.feature.hatchery.component.TAPPABLE_EGG_TAG
+import com.dinohatchery.feature.profile.ProfileTags
 import com.dinohatchery.testutil.StartAsGuestRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -166,6 +170,39 @@ class HatcheryScreenTest {
         composeRule.onNodeWithTag(DEX_GRID_TAG).performScrollToKey(hatched.id)
         composeRule.onNodeWithTag(dexCardTag(hatched.id))
             .assert(hasContentDescription(hatched.nameKo, substring = true))
+    }
+
+    /** FN-SYS-006 완료 기준: 새로 부화 → [프로필로 쓰기] → 프로필 팝업에서 고른 상태 → 앱(화면)을 다시 만들어도 그대로. */
+    @Test
+    fun 새로_부화한_공룡을_프로필로_쓰면_팝업에_고른_상태로_보이고_다시_켜도_유지된다() {
+        val hatched = hatchCommonEgg()
+        val useAsProfile = composeRule.onAllNodes(hasTestTag(HATCH_USE_AS_PROFILE_TAG))
+        assumeTrue("이미 있던 공룡이라 건너뜀", useAsProfile.fetchSemanticsNodes().isNotEmpty())
+
+        composeRule.onNodeWithTag(HATCH_USE_AS_PROFILE_TAG).performScrollTo().performClick()
+        composeRule.waitUntil(LOAD_TIMEOUT) {
+            composeRule.onAllNodesWithText(str(R.string.hatch_profile_done)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNode(hasText(str(R.string.action_ok))).performScrollTo().performClick()
+        assertProfileIs(hatched)
+
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitForIdle()
+        // 시트는 다시 만들어도 열려 있다(rememberSaveable).
+        composeRule.waitUntil(LOAD_TIMEOUT) {
+            composeRule.onAllNodes(hasTestTag(ProfileTags.GRID)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag(ProfileTags.GRID).performScrollToKey(hatched.id)
+        composeRule.onNodeWithTag(ProfileTags.dino(hatched.id)).assertIsSelected()
+    }
+
+    private fun assertProfileIs(species: DinosaurSpecies) {
+        composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).performClick()
+        composeRule.waitUntil(LOAD_TIMEOUT) {
+            composeRule.onAllNodes(hasTestTag(ProfileTags.GRID)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag(ProfileTags.GRID).performScrollToKey(species.id)
+        composeRule.onNodeWithTag(ProfileTags.dino(species.id)).assertIsSelected()
     }
 
     private fun dexTab() = composeRule.onNode(hasText(str(R.string.tab_dex)) and isSelectable())

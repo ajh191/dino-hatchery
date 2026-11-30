@@ -1,5 +1,6 @@
 package com.dinohatchery.data.sync
 
+import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.data.local.db.dao.SaveSnapshotRows
 import com.dinohatchery.data.local.db.entity.AffectionEntity
 import com.dinohatchery.data.local.db.entity.CollectionRewardEntity
@@ -13,6 +14,7 @@ import com.dinohatchery.data.local.db.entity.ItemInventoryEntity
 import com.dinohatchery.data.local.db.entity.MilestoneEntity
 import com.dinohatchery.data.local.db.entity.MiniGameRecordEntity
 import com.dinohatchery.data.local.db.entity.OwnedDinosaurEntity
+import com.dinohatchery.data.local.db.entity.ProfileEntity
 import com.dinohatchery.data.local.db.entity.QuizDayEntity
 import com.dinohatchery.data.local.db.entity.WalletEntity
 import com.dinohatchery.domain.model.EggGrade
@@ -79,6 +81,7 @@ class SaveSnapshotTest {
             AffectionEntity("velociraptor", points = 27, level = 3, rewardedLevel = 3),
         ),
         dailyPets = listOf(DailyPetEntity("2026-11-22", count = 2)),
+        profile = ProfileEntity(profileSpeciesId = "koreanosaurus"),
     )
 
     private val currentVersion = "\"schemaVersion\":${SaveSnapshot.CURRENT_SCHEMA_VERSION}"
@@ -173,6 +176,39 @@ class SaveSnapshotTest {
         assertEquals(4, restored.schemaVersion)
         assertTrue(restored.affections.isEmpty() && restored.dailyPets.isEmpty())
         assertEquals(2, restored.dinosaurs.size)
+    }
+
+    @Test
+    fun `고른 프로필 공룡이 저장·복원 뒤에도 그대로다`() {
+        val restored = SaveSnapshot.fromJson(rows.toSnapshot(updatedAt = 1).toJson())
+        assertEquals("koreanosaurus", restored.profileSpeciesId)
+        assertEquals(ProfileEntity(profileSpeciesId = "koreanosaurus"), restored.toRows().profile)
+    }
+
+    @Test
+    fun `보유하지 않은 프로필 공룡은 올릴 때도 내려받을 때도 벨로키랍토르로 바뀐다`() {
+        val default = GameConfig.Profile.DEFAULT_SPECIES_ID
+        val notOwned = rows.copy(profile = ProfileEntity(profileSpeciesId = "tyrannosaurus"))
+        assertEquals(default, notOwned.toSnapshot(updatedAt = 1).profileSpeciesId)
+
+        val cloud = rows.toSnapshot(updatedAt = 1).copy(profileSpeciesId = "tyrannosaurus")
+        assertEquals(default, cloud.toRows().profile?.profileSpeciesId)
+
+        // 보유 기록은 있지만 0마리인 공룡도 보유하지 않은 것이다.
+        val zero = rows.copy(dinosaurs = rows.dinosaurs.map { if (it.speciesId == "koreanosaurus") it.copy(count = 0) else it })
+        assertEquals(default, zero.toSnapshot(updatedAt = 1).profileSpeciesId)
+    }
+
+    @Test
+    fun `프로필이 없던 형식(버전 5)과 고른 적 없는 기록은 벨로키랍토르로 읽는다`() {
+        val default = GameConfig.Profile.DEFAULT_SPECIES_ID
+        val v5 = rows.toSnapshot(updatedAt = 1)
+            .toJson()
+            .replace(currentVersion, "\"schemaVersion\":5")
+            .replace(",\"profileSpeciesId\":\"koreanosaurus\"", "")
+        assertTrue("profileSpeciesId" !in v5)
+        assertEquals(default, SaveSnapshot.fromJson(v5).profileSpeciesId)
+        assertEquals(default, rows.copy(profile = null).toSnapshot(updatedAt = 1).profileSpeciesId)
     }
 
     @Test

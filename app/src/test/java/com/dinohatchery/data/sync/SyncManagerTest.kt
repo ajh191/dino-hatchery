@@ -180,6 +180,33 @@ class SyncManagerTest {
     }
 
     @Test
+    fun `다른 기기에서 로그인하면 고른 프로필 공룡이 그대로 유지된다`() = runTest {
+        val first = FakeAuthRepository.guest().apply { firebaseUid = user.uid }
+        newSync(FakeSaveSnapshotStore(clock, playedSave().copy(profileSpeciesId = "koreanosaurus")), first).beginMerge(user)
+        assertEquals("koreanosaurus", cloud.documents.getValue(user.uid).profileSpeciesId)
+
+        // 새 기기(초기 상태)에서 같은 계정으로 로그인.
+        val newDevice = FakeSaveSnapshotStore(clock)
+        val step = newSync(newDevice, FakeAuthRepository().apply { firebaseUid = user.uid }).beginMerge(user)
+
+        assertEquals(MergeStep.Done(restoredFromCloud = true), step)
+        assertEquals("koreanosaurus", newDevice.data.profileSpeciesId)
+    }
+
+    @Test
+    fun `계정 기록을 골랐는데 그 기록의 프로필 공룡을 보유하지 않으면 벨로키랍토르로 돌아간다`() = runTest {
+        cloud.documents[user.uid] = newUserSnapshot(clock.now).withDinosaurs("tyrannosaurus").copy(profileSpeciesId = "koreanosaurus")
+        val auth = FakeAuthRepository.guest().apply { firebaseUid = user.uid }
+        val store = FakeSaveSnapshotStore(clock, playedSave().copy(profileSpeciesId = "koreanosaurus"))
+        val sync = newSync(store, auth)
+        sync.beginMerge(user)
+
+        assertEquals(MergeStep.Done(restoredFromCloud = true), sync.resolveMerge(SaveChoice.CLOUD))
+
+        assertEquals(GameConfig.Profile.DEFAULT_SPECIES_ID, store.data.profileSpeciesId)
+    }
+
+    @Test
     fun `둘 다 진행 기록이 있으면 묻고 계정 기록을 고르면 내려받는다`() = runTest {
         val cloudSave = newUserSnapshot(clock.now - 86_400_000L).withDinosaurs("tyrannosaurus")
             .copy(wallet = WalletSnapshot(gold = 9_000, diamond = 80))

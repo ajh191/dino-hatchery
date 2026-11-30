@@ -19,6 +19,7 @@ import com.dinohatchery.data.repository.RoomExpeditionRepository
 import com.dinohatchery.data.repository.RoomIncubatorRepository
 import com.dinohatchery.data.repository.RoomItemRepository
 import com.dinohatchery.data.repository.RoomOwnedDinosaurRepository
+import com.dinohatchery.data.repository.RoomProfileRepository
 import com.dinohatchery.data.repository.RoomWalletRepository
 import com.dinohatchery.domain.model.ClaimCollectionResult
 import com.dinohatchery.domain.model.ClaimExpeditionResult
@@ -32,6 +33,7 @@ import com.dinohatchery.domain.usecase.GrantRewardUseCase
 import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
 import com.dinohatchery.domain.usecase.StartExpeditionUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -205,6 +207,26 @@ class RoomSaveSnapshotStoreTest {
 
         assertEquals(false, saved)
         assertEquals(cloud.incubator.remainingTaps, store.export().incubator.remainingTaps)
+    }
+
+    @Test
+    fun 고른_프로필_공룡이_다른_DB_에서도_유지되고_보유하지_않으면_기본값으로_저장된다() = runBlocking {
+        db.ownedDinosaurDao().addOne("koreanosaurus", clock.now)
+        RoomProfileRepository(db.profileDao()).save("koreanosaurus")
+
+        val exported = newStore(db).export()
+        assertEquals("koreanosaurus", exported.profileSpeciesId)
+        val restored = newStore(restoreDb)
+        restored.import(SaveSnapshot.fromJson(exported.toJson()))
+        assertEquals("koreanosaurus", restoreDb.profileDao().observeSpeciesId().first())
+
+        // 사본에 그 공룡이 없으면(병합·복원) 저장된 값 자체가 벨로키랍토르로 바뀐다 → 나중에 부화시켜도 저절로 바뀌지 않는다.
+        restored.import(exported.copy(dinosaurs = exported.dinosaurs.filterNot { it.speciesId == "koreanosaurus" }))
+        assertEquals(GameConfig.Profile.DEFAULT_SPECIES_ID, restoreDb.profileDao().observeSpeciesId().first())
+
+        // 로그아웃하면 고른 것도 지워진다.
+        newStore(db).resetToNewUser()
+        assertEquals(null, db.profileDao().observeSpeciesId().first())
     }
 
     @Test

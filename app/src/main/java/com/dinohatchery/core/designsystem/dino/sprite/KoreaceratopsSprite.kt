@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 코리아케라톱스 도트 스프라이트 — 명세 11-3.
@@ -23,6 +24,9 @@ internal object KoreaceratopsSprite : DinoSprite {
     override val speciesId: String = "koreaceratops"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFF6DE7A, belly = 0xFFFFF8DC, accent1 = 0xFFE8893A, accent2 = 0xFF7FC8EA)
+
+    /** 프로필 얼굴 (FN-SYS-006). */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 39, y = 35, size = 18)
 
     /** 몸통+머리 (stand: 서기·달리기·점프, slide: 낮춘 자세) */
     private object BodyHead {

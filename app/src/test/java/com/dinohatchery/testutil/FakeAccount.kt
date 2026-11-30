@@ -11,6 +11,8 @@ import com.dinohatchery.data.sync.LocalChangeSource
 import com.dinohatchery.data.sync.SaveSnapshot
 import com.dinohatchery.data.sync.SaveSnapshotStore
 import com.dinohatchery.data.sync.WalletSnapshot
+import com.dinohatchery.data.sync.toRows
+import com.dinohatchery.data.sync.toSnapshot
 import com.dinohatchery.domain.model.AccountMode
 import com.dinohatchery.domain.model.AccountState
 import com.dinohatchery.domain.model.CloudUser
@@ -48,6 +50,7 @@ fun SaveSnapshot.withDinosaurs(vararg speciesIds: String, at: Long = updatedAt):
 
 /**
  * Room 대신 쓰는 메모리 진행 데이터. [export] 는 지금 시각을 updatedAt 으로 붙인다(실제 구현과 같다).
+ * [import] 는 실제 구현처럼 Room 행으로 바꿔 넣는다 → 미보유 프로필 공룡을 되돌리는 규칙(D-310)도 그대로 거친다.
  * 넣을 때 알 id 를 새로 매기는 것(D-168)은 Room 연결 테스트(RoomSaveSnapshotStoreTest)에서 확인한다.
  */
 class FakeSaveSnapshotStore(private val clock: FakeClock, initial: SaveSnapshot = newUserSnapshot(clock.now)) : SaveSnapshotStore {
@@ -63,7 +66,7 @@ class FakeSaveSnapshotStore(private val clock: FakeClock, initial: SaveSnapshot 
     override suspend fun export(): SaveSnapshot = data.copy(updatedAt = clock.nowMillis())
 
     override suspend fun import(snapshot: SaveSnapshot) {
-        data = snapshot
+        data = snapshot.toRows().toSnapshot(updatedAt = snapshot.updatedAt)
         importCount++
     }
 

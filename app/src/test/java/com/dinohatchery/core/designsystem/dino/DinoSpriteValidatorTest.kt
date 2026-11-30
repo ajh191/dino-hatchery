@@ -100,6 +100,7 @@ class DinoSpriteValidatorTest {
         val sprite = object : DinoSprite {
             override val speciesId = "test"
             override val palette = this@DinoSpriteValidatorTest.palette
+            override val profileCrop = ProfileCrop(x = 0, y = 0)
             override val poses = DinoPose.entries.associateWith { listOf(LayerPlacement(DinoLayerSlot.BODY_HEAD, layer)) }
         }
         val problems = DinoSpriteValidator.validateSprite(sprite)
@@ -112,6 +113,7 @@ class DinoSpriteValidatorTest {
         val sprite = object : DinoSprite {
             override val speciesId = "test"
             override val palette = this@DinoSpriteValidatorTest.palette
+            override val profileCrop = ProfileCrop(x = 0, y = 0)
             override val poses = mapOf(DinoPose.IDLE_A to listOf(LayerPlacement(DinoLayerSlot.BODY_HEAD, layer)))
         }
         val problems = DinoSpriteValidator.validateSprite(sprite)

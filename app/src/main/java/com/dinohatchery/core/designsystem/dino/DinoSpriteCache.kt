@@ -26,6 +26,9 @@ object DinoSpriteCache {
     private val frames = ConcurrentHashMap<Key, ImageBitmap>()
     private val bounds = ConcurrentHashMap<Key, PixelBounds>()
 
+    /** 프로필 얼굴용 프레임(64×64). 뺄 칸이 없는 공룡은 [frames] 의 IDLE_A 와 같은 그림이다. */
+    private val faces = ConcurrentHashMap<String, ImageBitmap>()
+
     fun frame(context: Context, speciesId: String, pose: DinoPose): ImageBitmap? {
         frames[Key(speciesId, pose)]?.let { return it }
         val sheet = loadSheetFrames(context, speciesId)
@@ -34,8 +37,24 @@ object DinoSpriteCache {
             return frames[Key(speciesId, pose)]
         }
         val sprite = DinoSprites.find(speciesId) ?: return null
-        val image = gridBitmap(sprite, pose)
+        val image = gridBitmap(DinoSpriteComposer.compose(sprite, pose), sprite.palette)
         return frames.putIfAbsent(Key(speciesId, pose), image) ?: image
+    }
+
+    /**
+     * 프로필 얼굴로 자를 64×64 그림 (FN-SYS-006). PNG 시트가 있으면 그 IDLE_A, 없으면 [ProfileCrop.hiddenSlots] 를 뺀 격자.
+     * 그림이 없는 공룡은 null.
+     */
+    fun face(context: Context, speciesId: String): ImageBitmap? {
+        faces[speciesId]?.let { return it }
+        val sprite = DinoSprites.find(speciesId) ?: return null
+        val image = if (sprite.profileCrop.hiddenSlots.isEmpty()) {
+            frame(context, speciesId, DinoPose.IDLE_A)
+        } else {
+            loadSheetFrames(context, speciesId)?.get(DinoPose.IDLE_A)
+                ?: gridBitmap(DinoSpriteComposer.composeFace(sprite), sprite.palette)
+        } ?: return null
+        return faces.putIfAbsent(speciesId, image) ?: image
     }
 
     /**
@@ -52,9 +71,9 @@ object DinoSpriteCache {
         return bounds.putIfAbsent(key, found) ?: found
     }
 
-    private fun gridBitmap(sprite: DinoSprite, pose: DinoPose): ImageBitmap {
+    private fun gridBitmap(grid: List<String>, palette: DinoPalette): ImageBitmap {
         val size = DinoSpriteSpec.SIZE
-        val pixels = DinoSpriteComposer.toArgb(DinoSpriteComposer.compose(sprite, pose), sprite.palette)
+        val pixels = DinoSpriteComposer.toArgb(grid, palette)
         return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
 
