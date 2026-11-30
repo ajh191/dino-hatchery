@@ -1,5 +1,6 @@
 package com.dinohatchery.feature.hatchery
 
+import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -25,6 +26,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dinohatchery.MainActivity
 import com.dinohatchery.R
+import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.designsystem.component.PROFILE_BUTTON_TAG
 import com.dinohatchery.data.asset.DinosaurCatalogParser
 import com.dinohatchery.data.local.db.DinoDatabase
@@ -87,19 +89,32 @@ class HatcheryScreenTest {
         return text.substringBefore('/').filter(Char::isDigit).toInt()
     }
 
+    /**
+     * FN-MAIN-001 탭 제한(D-284: 최근 1초 20번). 멀티터치는 손가락마다 1번으로 세고 같은 제한을 받는다.
+     * 안드로이드는 손가락을 한 번에 16개까지만 받아서, 15개로 [TOUCH_ROUNDS]번 눌러 제한을 넘긴다.
+     */
     @Test
-    fun 손가락_15개가_동시에_닿아도_10번만_차감된다() {
+    fun 손가락_15개로_두_번_눌러도_1초_제한만큼만_차감된다() {
+        val limit = GameConfig.TapLimit.MAX_TAPS_PER_WINDOW
+        val touches = SIMULTANEOUS_TOUCHES * TOUCH_ROUNDS
+        assertTrue("누르는 횟수($touches)가 제한($limit)보다 많아야 해요", touches > limit)
         ensureEggOnIncubator()
         val before = remainingTaps()
-        assumeTrue("남은 탭이 15 미만이라 건너뜀", before >= SIMULTANEOUS_TOUCHES)
+        assumeTrue("남은 탭이 $touches 미만이라 건너뜀", before >= touches)
 
+        val startedAt = SystemClock.elapsedRealtime()
         composeRule.onNodeWithTag(TAPPABLE_EGG_TAG).performTouchInput {
-            repeat(SIMULTANEOUS_TOUCHES) { pointer -> down(pointer, center) }
-            repeat(SIMULTANEOUS_TOUCHES) { pointer -> up(pointer) }
+            repeat(TOUCH_ROUNDS) {
+                repeat(SIMULTANEOUS_TOUCHES) { pointer -> down(pointer, center) }
+                repeat(SIMULTANEOUS_TOUCHES) { pointer -> up(pointer) }
+            }
         }
+        val elapsed = SystemClock.elapsedRealtime() - startedAt
         composeRule.waitForIdle()
 
-        assertEquals(before - 10, remainingTaps())
+        // 기기가 느려 1초를 넘겼으면 앞의 탭이 창에서 빠져 더 받아들여질 수 있다 → 제한을 확인할 수 없다.
+        assumeTrue("누르는 데 ${elapsed}ms 걸려 건너뜀", elapsed < GameConfig.TapLimit.WINDOW_MILLIS)
+        assertEquals(before - limit * GameConfig.Egg.TAPS_PER_TOUCH, remainingTaps())
     }
 
     /**
@@ -211,6 +226,7 @@ class HatcheryScreenTest {
         const val LOAD_TIMEOUT = 5_000L
         const val HATCH_TIMEOUT = 10_000L
         const val SIMULTANEOUS_TOUCHES = 15
+        const val TOUCH_ROUNDS = 2
         const val COMMON_TAPS = 100
         const val TAP_INTERVAL_MILLIS = 110L
     }
