@@ -15,4 +15,24 @@ object DinoSpriteLayout {
         val size = if (scale >= 1) spriteSize * scale else side.coerceAtLeast(0)
         return SpritePlacement(left = (widthPx - size) / 2, top = (heightPx - size) / 2, size = size, scale = scale)
     }
+
+    /**
+     * 얼굴 영역([crop])이 칸에 다 들어오는 가장 큰 정수 배율로 키우고, 그 영역을 칸 가운데에 둔다 (FN-SYS-005).
+     * 결정(D-304): 돌려주는 값은 **프레임 전체**의 위치다(칸 밖은 clip 으로 가린다). 얼굴 영역만 그리면 배율이 맞아떨어지지 않는
+     * 화면에서 목이 칸 가운데서 뚝 잘려 보이는데, 이렇게 하면 남는 자리에 몸통 도트가 이어진다.
+     */
+    fun placeCrop(
+        widthPx: Int,
+        heightPx: Int,
+        crop: ProfileCrop,
+        spriteSize: Int = DinoSpriteSpec.SIZE,
+    ): SpritePlacement {
+        val scale = (minOf(widthPx, heightPx) / crop.size).coerceAtLeast(1)
+        return SpritePlacement(
+            left = (widthPx - crop.size * scale) / 2 - crop.x * scale,
+            top = (heightPx - crop.size * scale) / 2 - crop.y * scale,
+            size = spriteSize * scale,
+            scale = scale,
+        )
+    }
 }

@@ -29,5 +29,20 @@ data class AccountState(
     val isGoogle: Boolean get() = mode == AccountMode.GOOGLE && uid != null
 }
 
+/** 상단 바 프로필에 보일 계정 (FN-SYS-005). 화면에 보일 글자는 화면이 strings.xml 로 정한다. */
+sealed interface AccountProfile {
+    data object Guest : AccountProfile
+
+    /** @param displayName Google 계정 표시 이름. 비어 있으면 null → 화면이 "공룡 친구" 로 보여 준다. */
+    data class Google(val displayName: String?) : AccountProfile
+}
+
+/** 프로필에 보일 계정. 아직 시작 화면에서 고르지 않았으면(첫 실행·로그아웃 직후) null → 로그인 직후 "Guest" 가 잠깐 보이지 않는다. */
+fun AccountState.toProfile(): AccountProfile? = when {
+    !startScreenDone -> null
+    isGoogle -> AccountProfile.Google(displayName?.trim()?.ifEmpty { null })
+    else -> AccountProfile.Guest
+}
+
 /** Firebase 로 로그인한 Google 계정. 앱은 uid 와 표시 이름만 쓴다(명세 9절). */
 data class CloudUser(val uid: String, val displayName: String?)

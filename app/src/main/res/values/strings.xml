@@ -18,6 +18,12 @@
     <string name="screen_coming_soon">곧 만나요!</string>
 
     <!-- 상단 바 / 재화 -->
+    <!-- 계정 프로필 (FN-SYS-005). "Guest" 는 명세에 정해진 영어 그대로 쓴다. 읽어 줄 때는 "게스트". -->
+    <string name="profile_guest">Guest</string>
+    <string name="profile_guest_spoken">게스트</string>
+    <string name="profile_no_name">공룡 친구</string>
+    <string name="cd_profile">계정: %1$s</string>
+    <string name="cd_profile_open">계정 관리 열기</string>
     <string name="cd_settings">설정 열기</string>
     <string name="cd_back">뒤로 가기</string>
     <string name="cd_gold">골드</string>
@@ -672,4 +678,5 @@
     <string name="preview_popup_message">미니게임에서 골드를 모아 보세요!</string>
     <string name="preview_popup_confirm">미니게임 하러 가기</string>
     <string name="preview_display_name">공룡 박사</string>
+    <string name="preview_display_name_long">공룡을 아주아주 좋아하는 친구</string>
 </resources>

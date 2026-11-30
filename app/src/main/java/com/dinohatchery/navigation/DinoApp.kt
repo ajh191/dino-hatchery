@@ -39,11 +39,13 @@ import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.SoundScene
 import com.dinohatchery.feature.affection.AffectionCelebrationHost
 import com.dinohatchery.core.sound.UiSoundPlayer
+import com.dinohatchery.domain.model.AccountProfile
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.feature.minigame.meteor.MeteorRoute
 import com.dinohatchery.feature.minigame.runner.RunnerRoute
 import com.dinohatchery.feature.mission.navigateToMissions
 import com.dinohatchery.feature.quiz.QuizRoute
+import com.dinohatchery.feature.settings.navigateToAccountSettings
 import com.dinohatchery.feature.settings.navigateToSettings
 import com.dinohatchery.feature.start.StartRoute
 
@@ -74,7 +76,7 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
 }
 
 /**
- * 공통 Scaffold: 상단 재화바 + 미션·설정 아이콘, 하단 탭 4개 (명세 4절).
+ * 공통 Scaffold: 상단 계정 프로필 + 재화바 + 미션·설정 아이콘, 하단 탭 4개 (명세 4절).
  * 결정: 상단/하단 바는 하단 탭 화면에서만 보이고, 설정처럼 탭 밖 화면은 자체 상단 바를 가진다.
  */
 @Composable
@@ -110,8 +112,10 @@ fun DinoAppContent(
         topBar = {
             if (showAppBars) {
                 DinoMainTopBar(
+                    profile = uiState.profile,
                     gold = uiState.wallet?.gold,
                     diamond = uiState.wallet?.diamond,
+                    onProfileClick = navController::navigateToAccountSettings,
                     onSettingsClick = navController::navigateToSettings,
                     hasMissionReward = uiState.hasMissionReward,
                     onMissionClick = navController::navigateToMissions,
@@ -199,6 +203,8 @@ private fun NavDestination.topLevelDestination(): TopLevelDestination? =
 @Composable
 private fun DinoAppContentPreview() {
     DinoTheme {
-        DinoAppContent(uiState = DinoAppUiState(wallet = Wallet(gold = 1_000, diamond = 50)))
+        DinoAppContent(
+            uiState = DinoAppUiState(profile = AccountProfile.Guest, wallet = Wallet(gold = 1_000, diamond = 50)),
+        )
     }
 }

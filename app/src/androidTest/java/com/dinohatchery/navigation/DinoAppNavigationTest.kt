@@ -8,13 +8,22 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dinohatchery.DinoHatcheryApp
 import com.dinohatchery.MainActivity
 import com.dinohatchery.R
+import com.dinohatchery.core.designsystem.component.PROFILE_BUTTON_TAG
+import com.dinohatchery.domain.model.CloudUser
+import com.dinohatchery.feature.settings.SettingsTags
+import com.dinohatchery.feature.settings.account.AccountTags
+import com.dinohatchery.feature.start.StartTags
 import com.dinohatchery.testutil.StartAsGuestRule
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,5 +91,62 @@ class DinoAppNavigationTest {
         composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
         tab(R.string.tab_dex).assertIsSelected()
         assertScreen(R.string.screen_dex)
+    }
+
+    /** FN-SYS-005: 프로필을 누르면 설정이 열리고 5.2 계정 관리가 바로 보인다. */
+    @Test
+    fun 상단_바_프로필을_누르면_계정_관리가_바로_보이고_돌아오면_원래_탭이다() {
+        tab(R.string.tab_dex).performClick()
+
+        composeRule.onNodeWithContentDescription("계정: 게스트").assertIsDisplayed()
+        composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).performClick()
+        assertScreen(R.string.screen_settings)
+        composeRule.onNodeWithTag(SettingsTags.ACCOUNT_TITLE).assertIsDisplayed()
+        composeRule.onNodeWithTag(AccountTags.LINK_GOOGLE).assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
+        tab(R.string.tab_dex).assertIsSelected()
+        composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).assertIsDisplayed()
+    }
+
+    /**
+     * FN-SYS-005 완료 기준: 게스트 → (설정에서) 계정 연결 → 돌아오면 Google 이름 → 로그아웃 → 다시 게스트.
+     * Google 로그인 창은 자동으로 누를 수 없어서, 로그인·로그아웃이 끝날 때 앱이 하는 계정 저장(DataStore)만 똑같이 한다.
+     * Firebase 에 로그인된 uid 와 달라서 클라우드에는 아무것도 올리지 않는다(SyncManager.upload).
+     */
+    @Test
+    fun 상단_바_프로필은_계정_연결과_로그아웃을_바로_따라간다() {
+        val auth = (composeRule.activity.application as DinoHatcheryApp).authRepository
+        try {
+            composeRule.onNodeWithContentDescription("계정: 게스트").assertIsDisplayed()
+
+            composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).performClick()
+            composeRule.onNodeWithTag(AccountTags.LINK_GOOGLE).assertIsDisplayed()
+            runBlocking { auth.saveGoogle(CloudUser(uid = "ui-test-uid", displayName = "공룡 박사"), cloudSavedAt = null) }
+            composeRule.waitUntil(TIMEOUT_MILLIS) {
+                composeRule.onAllNodesWithTag(AccountTags.SIGN_OUT).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
+            composeRule.onNodeWithContentDescription("계정: 공룡 박사").assertIsDisplayed()
+
+            // 로그아웃 → 시작 화면(상단 바 없음) → 게스트로 시작.
+            runBlocking { auth.clearAccount() }
+            composeRule.waitUntil(TIMEOUT_MILLIS) {
+                composeRule.onAllNodesWithTag(StartTags.GUEST).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).assertDoesNotExist()
+            composeRule.onNodeWithTag(StartTags.GUEST).performClick()
+            composeRule.waitUntil(TIMEOUT_MILLIS) {
+                composeRule.onAllNodesWithTag(PROFILE_BUTTON_TAG).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithContentDescription("계정: 게스트").assertIsDisplayed()
+        } finally {
+            // 중간에 실패해도 가짜 계정이 남지 않게 한다.
+            runBlocking { auth.saveGuest() }
+        }
+    }
+
+    private companion object {
+        const val TIMEOUT_MILLIS = 5_000L
     }
 }

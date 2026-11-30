@@ -6,6 +6,7 @@ import com.dinohatchery.core.designsystem.dino.DinoPose
 import com.dinohatchery.core.designsystem.dino.DinoSprite
 import com.dinohatchery.core.designsystem.dino.LayerPlacement
 import com.dinohatchery.core.designsystem.dino.PixelLayer
+import com.dinohatchery.core.designsystem.dino.ProfileCrop
 
 /**
  * 벨로키랍토르 (두 발 · 깃털) 도트 스프라이트 — 명세 11-3.
@@ -20,6 +21,9 @@ internal object VelociraptorSprite : DinoSprite {
     override val speciesId: String = "velociraptor"
 
     override val palette: DinoPalette = DinoPalette(main = 0xFFB5763E, belly = 0xFFFFF0DA, accent1 = 0xFFF28C28, accent2 = null)
+
+    /** 머리 깃털부터 주둥이 끝까지 + 가슴 윗부분. 둥근 칸에서도 주둥이가 잘리지 않는다. */
+    override val profileCrop: ProfileCrop = ProfileCrop(x = 32, y = 12, size = 28)
 
     /** 몸통+머리 */
     private object BodyHead {

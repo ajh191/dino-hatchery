@@ -27,9 +27,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,6 +54,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.dinohatchery.BuildConfig
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
@@ -67,22 +74,35 @@ import com.dinohatchery.feature.settings.account.AccountUiState
 import com.dinohatchery.feature.settings.account.AccountViewModel
 import com.dinohatchery.feature.start.component.rememberGoogleSignInLauncher
 import kotlinx.serialization.Serializable
+import kotlin.math.roundToInt
 
-/** 5.0 시스템 / 설정 (상단 우측 톱니 아이콘으로 진입, 하단 탭 없음). */
+/**
+ * 5.0 시스템 / 설정 (상단 우측 톱니 아이콘이나 왼쪽 계정 프로필로 진입, 하단 탭 없음).
+ * @param showAccount true 면 5.2 계정 관리가 바로 보이게 연다(상단 바 프로필, FN-SYS-005).
+ */
 @Serializable
-data object SettingsRoute
+data class SettingsRoute(val showAccount: Boolean = false)
 
 /** 톱니 아이콘 연타로 설정 화면이 여러 번 쌓이지 않게 singleTop 으로 연다. */
 fun NavController.navigateToSettings() =
-    navigate(SettingsRoute) { launchSingleTop = true }
+    navigate(SettingsRoute()) { launchSingleTop = true }
+
+/** 설정을 5.2 계정 관리 자리에서 연다(상단 바 프로필, FN-SYS-005). */
+fun NavController.navigateToAccountSettings() =
+    navigate(SettingsRoute(showAccount = true)) { launchSingleTop = true }
 
 fun NavGraphBuilder.settingsScreen(
     onBackClick: () -> Unit,
     onOpenDebugMenu: () -> Unit = {},
     onOpenSoundTest: () -> Unit = {},
 ) {
-    composable<SettingsRoute> {
-        SettingsScreen(onBackClick = onBackClick, onOpenDebugMenu = onOpenDebugMenu, onOpenSoundTest = onOpenSoundTest)
+    composable<SettingsRoute> { entry ->
+        SettingsScreen(
+            onBackClick = onBackClick,
+            showAccount = entry.toRoute<SettingsRoute>().showAccount,
+            onOpenDebugMenu = onOpenDebugMenu,
+            onOpenSoundTest = onOpenSoundTest,
+        )
     }
 }
 
@@ -92,6 +112,7 @@ object SettingsTags {
     const val SFX = "settings_sfx"
     const val VIBRATION = "settings_vibration"
     const val NOTIFICATION = "settings_notification"
+    const val ACCOUNT_TITLE = "settings_account_title"
 }
 
 /**
@@ -104,6 +125,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
     accountViewModel: AccountViewModel = hiltViewModel(),
+    showAccount: Boolean = false,
     onOpenDebugMenu: () -> Unit = {},
     onOpenSoundTest: () -> Unit = {},
 ) {
@@ -148,6 +170,7 @@ fun SettingsScreen(
         modifier = modifier,
         accountUiState = accountUiState,
         onAccountEvent = accountViewModel::onEvent,
+        showAccount = showAccount,
         onOpenDebugMenu = onOpenDebugMenu,
         onOpenSoundTest = onOpenSoundTest,
     )
@@ -161,9 +184,22 @@ fun SettingsContent(
     modifier: Modifier = Modifier,
     accountUiState: AccountUiState = AccountUiState(),
     onAccountEvent: (AccountUiEvent) -> Unit = {},
+    showAccount: Boolean = false,
     onOpenDebugMenu: () -> Unit = {},
     onOpenSoundTest: () -> Unit = {},
 ) {
+    // [showAccount] 로 열면 계정 칸이 놓인 뒤 그 자리로 한 번만 옮긴다(불러오기가 끝나야 위치를 안다).
+    // 옮겼는지 저장해 두므로 디버그 화면에 다녀와도 아이가 옮겨 둔 자리를 다시 바꾸지 않는다.
+    val scrollState = rememberScrollState()
+    var accountScrollPending by rememberSaveable { mutableStateOf(showAccount) }
+    var accountTop by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(accountTop) {
+        val top = accountTop
+        if (accountScrollPending && top != null) {
+            scrollState.scrollTo(top)
+            accountScrollPending = false
+        }
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -179,7 +215,7 @@ fun SettingsContent(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = DinoDimens.SpaceL, vertical = DinoDimens.SpaceM),
             verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
         ) {
@@ -247,7 +283,10 @@ fun SettingsContent(
             if (accountUiState.account != null) {
                 SectionTitle(
                     text = stringResource(R.string.settings_section_account),
-                    modifier = Modifier.padding(top = DinoDimens.SpaceS),
+                    modifier = Modifier
+                        .onGloballyPositioned { accountTop = it.positionInParent().y.roundToInt() }
+                        .padding(top = DinoDimens.SpaceS)
+                        .testTag(SettingsTags.ACCOUNT_TITLE),
                 )
                 AccountSection(uiState = accountUiState, onEvent = onAccountEvent)
             }

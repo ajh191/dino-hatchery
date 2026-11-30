@@ -4,6 +4,8 @@ import app.cash.turbine.test
 import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.SoundScene
 import com.dinohatchery.data.repository.WalletRepository
+import com.dinohatchery.domain.model.AccountProfile
+import com.dinohatchery.domain.model.CloudUser
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.testutil.FakeAuthRepository
@@ -68,6 +70,28 @@ class DinoAppViewModelTest {
 
             repository.wallet.emit(Wallet(gold = 1_500, diamond = 50))
             assertEquals(1_500L, awaitItem().wallet?.gold)
+        }
+    }
+
+    @Test
+    fun `상단 바 프로필은 게스트 시작, 계정 연결, 로그아웃, 다시 게스트를 바로 따라간다`() = runTest {
+        val auth = FakeAuthRepository()
+        val viewModel = DinoAppViewModel(FakeWalletRepository(), auth, missions, FakeSoundManager())
+
+        viewModel.uiState.test {
+            assertNull(expectMostRecentItem().profile)
+
+            auth.saveGuest()
+            assertEquals(AccountProfile.Guest, awaitItem().profile)
+
+            auth.saveGoogle(CloudUser(uid = "uid-1", displayName = "공룡 박사"), cloudSavedAt = null)
+            assertEquals(AccountProfile.Google("공룡 박사"), awaitItem().profile)
+
+            auth.clearAccount()
+            assertNull(awaitItem().profile)
+
+            auth.saveGuest()
+            assertEquals(AccountProfile.Guest, awaitItem().profile)
         }
     }
 
