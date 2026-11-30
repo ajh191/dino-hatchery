@@ -207,6 +207,59 @@ class SyncManagerTest {
     }
 
     @Test
+    fun `자동 저장에도 닉네임이 담기고 다른 기기에서 로그인하면 같은 닉네임을 쓴다`() = runTest {
+        val auth = FakeAuthRepository.google(user.uid, user.displayName)
+        val sync = newSync(FakeSaveSnapshotStore(clock, playedSave()), auth)
+        auth.saveNickname("티라노대장")
+        assertEquals(UploadResult.CONFIRMED, sync.saveNow())
+        assertEquals("티라노대장", cloud.documents.getValue(user.uid).nickname)
+
+        val newDevice = FakeAuthRepository().apply { firebaseUid = user.uid }
+        newSync(FakeSaveSnapshotStore(clock), newDevice).beginMerge(user)
+
+        assertEquals("티라노대장", newDevice.state.value.nickname)
+        assertFalse(newDevice.state.value.shouldAskNickname)
+    }
+
+    @Test
+    fun `이 기기 기록을 골라도 계정에 있던 닉네임은 지워지지 않는다`() = runTest {
+        cloud.documents[user.uid] = newUserSnapshot(clock.now).withDinosaurs("tyrannosaurus").copy(nickname = "티라노대장")
+        val auth = FakeAuthRepository.guest().apply { firebaseUid = user.uid }
+        val store = FakeSaveSnapshotStore(clock, playedSave())
+        val sync = newSync(store, auth)
+        sync.beginMerge(user)
+
+        assertEquals(MergeStep.Done(restoredFromCloud = false), sync.resolveMerge(SaveChoice.DEVICE))
+
+        assertEquals("티라노대장", auth.state.value.nickname)
+        assertEquals("티라노대장", cloud.documents.getValue(user.uid).nickname)
+        assertEquals(store.data.dinosaurs, cloud.documents.getValue(user.uid).dinosaurs)
+    }
+
+    @Test
+    fun `클라우드가 초기 상태여서 기기 기록을 올릴 때도 계정 닉네임을 지킨다`() = runTest {
+        cloud.documents[user.uid] = newUserSnapshot(clock.now).copy(nickname = "티라노대장")
+        val auth = FakeAuthRepository.guest().apply { firebaseUid = user.uid }
+
+        val step = newSync(FakeSaveSnapshotStore(clock, playedSave()), auth).beginMerge(user)
+
+        assertEquals(MergeStep.Done(restoredFromCloud = false), step)
+        assertEquals("티라노대장", auth.state.value.nickname)
+        assertEquals("티라노대장", cloud.documents.getValue(user.uid).nickname)
+    }
+
+    @Test
+    fun `클라우드의 닉네임이 규칙에 맞지 않으면 쓰지 않고 다시 묻는다`() = runTest {
+        cloud.documents[user.uid] = playedSave().copy(nickname = "a@b.com")
+        val auth = FakeAuthRepository().apply { firebaseUid = user.uid }
+
+        newSync(FakeSaveSnapshotStore(clock), auth).beginMerge(user)
+
+        assertEquals(null, auth.state.value.nickname)
+        assertTrue(auth.state.value.shouldAskNickname)
+    }
+
+    @Test
     fun `둘 다 진행 기록이 있으면 묻고 계정 기록을 고르면 내려받는다`() = runTest {
         val cloudSave = newUserSnapshot(clock.now - 86_400_000L).withDinosaurs("tyrannosaurus")
             .copy(wallet = WalletSnapshot(gold = 9_000, diamond = 80))

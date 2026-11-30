@@ -17,8 +17,12 @@ sealed interface AccountUi {
     /** "게스트로 플레이 중이에요" + [Google 계정 연결하기] + "앱을 지우면 기록이 사라질 수 있어요". */
     data object Guest : AccountUi
 
-    /** 표시 이름, 마지막 저장 시각(null = 아직 저장 전), [지금 저장하기] [로그아웃]. */
-    data class Google(val displayName: String?, val lastSaved: DisplayTime?) : AccountUi
+    /** 표시 이름, 닉네임(null = 아직 정하지 않음), 마지막 저장 시각(null = 아직 저장 전), [지금 저장하기] [로그아웃]. */
+    data class Google(
+        val displayName: String?,
+        val lastSaved: DisplayTime?,
+        val nickname: String? = null,
+    ) : AccountUi
 }
 
 sealed interface AccountDialog {
@@ -27,6 +31,9 @@ sealed interface AccountDialog {
 
     /** 계정 연결 끝. [restoredFromCloud] = 계정에 있던 기록을 불러왔다(아니면 기기 기록을 올렸다). */
     data class Linked(val restoredFromCloud: Boolean) : AccountDialog
+
+    /** 닉네임 정하기·바꾸기. [current] 가 null 이면 처음 정한다. */
+    data class EditNickname(val current: String?, val saveFailed: Boolean = false) : AccountDialog
 
     /** "로그아웃할까요? 이 기기에서는 기록이 지워지지만 계정에는 남아 있어요" */
     data object ConfirmSignOut : AccountDialog
@@ -43,6 +50,8 @@ sealed interface AccountUiEvent {
     data class SaveChosen(val choice: SaveChoice) : AccountUiEvent
     data object SaveChoiceCancelled : AccountUiEvent
     data object SaveNowClicked : AccountUiEvent
+    data object EditNicknameClicked : AccountUiEvent
+    data class NicknameConfirmed(val nickname: String) : AccountUiEvent
     data object SignOutClicked : AccountUiEvent
     data object SignOutConfirmed : AccountUiEvent
     data object DismissDialog : AccountUiEvent

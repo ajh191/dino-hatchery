@@ -22,6 +22,18 @@ class AccountProfileTest {
     }
 
     @Test
+    fun `닉네임을 정했으면 Google 표시 이름 대신 닉네임을 보여 준다`() {
+        assertEquals(AccountProfile.Google("티라노대장"), google("홍길동").copy(nickname = "티라노대장").toProfile())
+        assertEquals(AccountProfile.Google("티라노대장"), google(null).copy(nickname = "티라노대장").toProfile())
+    }
+
+    @Test
+    fun `게스트는 닉네임이 남아 있어도 게스트로 보인다`() {
+        val guest = AccountState(mode = AccountMode.GUEST, nickname = "티라노대장", startScreenDone = true)
+        assertEquals(AccountProfile.Guest, guest.toProfile())
+    }
+
+    @Test
     fun `표시 이름이 없거나 빈칸뿐이면 null 로 넘긴다(화면이 공룡 친구로 보여 준다)`() {
         listOf(null, "", "   ").forEach { name ->
             assertEquals(AccountProfile.Google(displayName = null), google(name).toProfile())

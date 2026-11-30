@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 연필: 닉네임 정하기·바꾸기 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M4,16 L14,6 L18,10 L8,20 L4,20 Z M15.5,4.5 L17,3 L21,7 L19.5,8.5 Z" />
+</vector>

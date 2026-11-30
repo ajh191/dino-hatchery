@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
@@ -47,10 +48,11 @@ fun DinoPopup(
     onDismiss: () -> Unit = onDismissRequest,
     /** 열릴 때 소리 (ui_popup, 재화 부족 같은 안내는 ui_soft_error). */
     sound: PopupSound = PopupSound.OPEN,
+    properties: DialogProperties = DialogProperties(),
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     PlayOnAppear(sound)
-    Dialog(onDismissRequest = onDismissRequest) {
+    Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         DinoPopupContent(
             title = title,
             confirmText = confirmText,

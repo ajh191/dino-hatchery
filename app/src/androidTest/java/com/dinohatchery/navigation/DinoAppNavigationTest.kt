@@ -15,14 +15,19 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dinohatchery.DinoHatcheryApp
 import com.dinohatchery.MainActivity
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.component.PROFILE_BUTTON_TAG
 import com.dinohatchery.domain.model.CloudUser
+import com.dinohatchery.feature.nickname.NicknameTags
 import com.dinohatchery.feature.profile.ProfileTags
 import com.dinohatchery.feature.settings.SettingsTags
 import com.dinohatchery.feature.settings.account.AccountTags
@@ -167,6 +172,20 @@ class DinoAppNavigationTest {
             }
             composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
             composeRule.onNodeWithContentDescription("계정: 공룡 박사").assertIsDisplayed()
+
+            // D-314: 메인으로 돌아오면 닉네임을 묻는다. 잘못 쓰면 이유를 알려 주고, 정하면 상단 바에 닉네임이 보인다.
+            composeRule.waitUntil(TIMEOUT_MILLIS) {
+                composeRule.onAllNodesWithTag(NicknameTags.INPUT).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag(NicknameTags.INPUT).performTextInput("a@b.com")
+            composeRule.onNodeWithText(str(R.string.nickname_confirm)).performScrollTo().performClick()
+            composeRule.onNodeWithText(str(R.string.nickname_bad_character)).assertExists()
+            composeRule.onNodeWithTag(NicknameTags.INPUT).performTextReplacement("티라노대장")
+            composeRule.onNodeWithText(str(R.string.nickname_confirm)).performScrollTo().performClick()
+            composeRule.waitUntil(TIMEOUT_MILLIS) {
+                composeRule.onAllNodesWithContentDescription("계정: 티라노대장").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag(NicknameTags.INPUT).assertDoesNotExist()
 
             // 로그아웃 → 시작 화면(상단 바 없음) → 게스트로 시작.
             runBlocking { auth.clearAccount() }

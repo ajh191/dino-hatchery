@@ -36,6 +36,8 @@ import kotlinx.serialization.json.longOrNull
  *   버전 4 이하는 빈 목록으로 읽는다(보유 공룡은 하트 1). 이전 앱이 간식 아이템 이름을 읽지 못하고, 다시 올려 호감도를 지우지 않도록 올렸다.
  * - 버전 6(D-309): 프로필 공룡(profileSpeciesId, FN-SYS-006)을 더했다. 버전 5 이하는 벨로키랍토르로 읽는다.
  *   이전 앱이 다시 올려 고른 프로필을 지우지 않도록 올렸다.
+ * - 버전 7(D-314): 닉네임(nickname)을 더했다. 버전 6 이하는 닉네임 없음으로 읽는다. 이전 앱이 다시 올려 지우지 않도록 올렸다.
+ *   닉네임은 게임 기록이 아니라 계정에 딸린 값이라 Room 이 아닌 계정 DataStore 에 있고, SyncManager 가 올리고 내려받을 때 붙이고 꺼낸다.
  */
 @Serializable
 data class SaveSnapshot(
@@ -57,6 +59,7 @@ data class SaveSnapshot(
     val affections: List<AffectionSnapshot> = emptyList(),
     val dailyPets: List<DailyPetSnapshot> = emptyList(),
     val profileSpeciesId: String = GameConfig.Profile.DEFAULT_SPECIES_ID,
+    val nickname: String? = null,
 ) {
     fun toJson(): String = json.encodeToString(serializer(), this)
 
@@ -64,7 +67,7 @@ data class SaveSnapshot(
     fun toJsonElement(): JsonElement = json.encodeToJsonElement(serializer(), this)
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 6
+        const val CURRENT_SCHEMA_VERSION = 7
 
         /** 유료 다이아가 있던 형식(지갑이 두 칸). */
         private const val PAID_DIAMOND_SCHEMA_VERSION = 3

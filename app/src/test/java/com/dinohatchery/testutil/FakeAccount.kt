@@ -133,6 +133,9 @@ class FakeAuthRepository(initial: AccountState = AccountState()) : AuthRepositor
     /** 다음 Google 로그인 결과. null = 실패. */
     var nextSignIn: CloudUser? = null
 
+    /** true 면 닉네임 저장이 예외를 던진다(저장 공간 부족 등). */
+    var failNicknameSave = false
+
     var signOutFirebaseCount = 0
         private set
 
@@ -144,14 +147,35 @@ class FakeAuthRepository(initial: AccountState = AccountState()) : AuthRepositor
     override fun currentFirebaseUid(): String? = firebaseUid
 
     override suspend fun saveGuest() = state.update {
-        it.copy(mode = AccountMode.GUEST, uid = null, displayName = null, lastCloudSavedAt = null, startScreenDone = true)
+        it.copy(
+            mode = AccountMode.GUEST,
+            uid = null,
+            displayName = null,
+            nickname = null,
+            nicknameAsked = false,
+            lastCloudSavedAt = null,
+            startScreenDone = true,
+        )
     }
 
-    override suspend fun saveGoogle(user: CloudUser, cloudSavedAt: Long?) = state.update {
+    override suspend fun saveNickname(nickname: String): Boolean {
+        check(!failNicknameSave) { "닉네임 저장 실패(테스트)" }
+        if (state.value.mode != AccountMode.GOOGLE) return false
+        state.update { it.copy(nickname = nickname, nicknameAsked = true) }
+        return true
+    }
+
+    override suspend fun skipNickname() = state.update {
+        if (it.mode == AccountMode.GOOGLE) it.copy(nicknameAsked = true) else it
+    }
+
+    override suspend fun saveGoogle(user: CloudUser, cloudSavedAt: Long?, nickname: String?) = state.update {
         it.copy(
             mode = AccountMode.GOOGLE,
             uid = user.uid,
             displayName = user.displayName,
+            nickname = nickname,
+            nicknameAsked = false,
             lastCloudSavedAt = cloudSavedAt,
             startScreenDone = true,
         )

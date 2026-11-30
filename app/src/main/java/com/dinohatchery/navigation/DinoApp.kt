@@ -48,6 +48,7 @@ import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.feature.minigame.meteor.MeteorRoute
 import com.dinohatchery.feature.minigame.runner.RunnerRoute
 import com.dinohatchery.feature.mission.navigateToMissions
+import com.dinohatchery.feature.nickname.NicknamePromptHost
 import com.dinohatchery.feature.profile.ProfileSheet
 import com.dinohatchery.feature.quiz.QuizRoute
 import com.dinohatchery.feature.settings.navigateToAccountSettings
@@ -79,6 +80,7 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
             profileSheet = { onDismiss, onManageAccount ->
                 ProfileSheet(onDismiss = onDismiss, onManageAccount = onManageAccount)
             },
+            nicknamePrompt = { NicknamePromptHost() },
         )
     }
 }
@@ -98,6 +100,8 @@ fun DinoAppContent(
     overlay: @Composable (SoundScene) -> Unit = {},
     /** 상단 바 프로필을 누르면 여는 "프로필" 팝업(FN-SYS-006): (닫기, [계정 관리] → 설정 5.2). */
     profileSheet: @Composable (onDismiss: () -> Unit, onManageAccount: () -> Unit) -> Unit = { _, _ -> },
+    /** Google 로그인 뒤 한 번 묻는 "닉네임을 정해 볼까요?" (D-314). 메인(하단 탭) 화면에서만 그린다. */
+    nicknamePrompt: @Composable () -> Unit = {},
 ) {
     var isProfileOpen by rememberSaveable { mutableStateOf(false) }
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -164,6 +168,7 @@ fun DinoAppContent(
             },
         )
     }
+    if (currentTab != null) nicknamePrompt()
     overlay(scene)
 }
 

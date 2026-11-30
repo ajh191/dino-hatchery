@@ -98,6 +98,41 @@ class AccountDataStoreTest {
     }
 
     @Test
+    fun `닉네임은 Google 로그인일 때만 저장되고 로그아웃하거나 게스트가 되면 지워진다`() = runTest {
+        val store = newStore()
+        store.setGuest()
+        assertFalse(store.setNickname("티라노대장"))
+        store.setNicknameAsked()
+        assertNull(store.account.first().nickname)
+        assertFalse(store.account.first().nicknameAsked)
+
+        store.setGoogle(user, cloudSavedAt = null)
+        assertTrue(store.account.first().shouldAskNickname)
+        assertTrue(store.setNickname("티라노대장"))
+        assertEquals("티라노대장", store.account.first().nickname)
+        assertFalse(store.account.first().shouldAskNickname)
+
+        store.clear()
+        assertEquals(AccountState(), store.account.first())
+
+        store.setGoogle(user, cloudSavedAt = null, nickname = "공룡왕")
+        store.setGuest()
+        assertNull(store.account.first().nickname)
+    }
+
+    @Test
+    fun `나중에 하기로 했으면 다시 묻지 않고, 다른 계정으로 로그인하면 닉네임이 넘어가지 않고 다시 묻는다`() = runTest {
+        val store = newStore()
+        store.setGoogle(user, cloudSavedAt = null, nickname = "공룡왕")
+        store.setGoogle(CloudUser(uid = "uid-2", displayName = null), cloudSavedAt = null)
+        assertNull(store.account.first().nickname)
+        assertTrue(store.account.first().shouldAskNickname)
+
+        store.setNicknameAsked()
+        assertFalse(store.account.first().shouldAskNickname)
+    }
+
+    @Test
     fun `마지막으로 논 시각은 계정 종류와 따로 남는다`() = runTest {
         val store = newStore()
         store.setLastPlayedAt(42L)

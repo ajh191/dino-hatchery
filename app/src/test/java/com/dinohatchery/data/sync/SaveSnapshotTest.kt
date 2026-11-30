@@ -200,6 +200,18 @@ class SaveSnapshotTest {
     }
 
     @Test
+    fun `닉네임이 저장·복원 뒤에도 그대로고, 없던 형식(버전 6)은 닉네임 없음으로 읽는다`() {
+        val snapshot = rows.toSnapshot(updatedAt = 1).copy(nickname = "티라노대장")
+        assertEquals("티라노대장", SaveSnapshot.fromJson(snapshot.toJson()).nickname)
+
+        val v6 = snapshot.toJson()
+            .replace(currentVersion, "\"schemaVersion\":6")
+            .replace(",\"nickname\":\"티라노대장\"", "")
+        assertTrue("nickname" !in v6)
+        assertEquals(null, SaveSnapshot.fromJson(v6).nickname)
+    }
+
+    @Test
     fun `프로필이 없던 형식(버전 5)과 고른 적 없는 기록은 벨로키랍토르로 읽는다`() {
         val default = GameConfig.Profile.DEFAULT_SPECIES_ID
         val v5 = rows.toSnapshot(updatedAt = 1)

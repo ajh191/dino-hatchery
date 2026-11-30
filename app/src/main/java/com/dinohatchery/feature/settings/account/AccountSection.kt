@@ -30,6 +30,7 @@ import com.dinohatchery.core.designsystem.component.DinoPopup
 import com.dinohatchery.core.designsystem.component.DinoPrimaryButton
 import com.dinohatchery.core.designsystem.component.DinoSecondaryButton
 import com.dinohatchery.core.designsystem.displayTimeText
+import com.dinohatchery.feature.nickname.NicknameDialog
 import com.dinohatchery.feature.start.component.ChooseSaveDialog
 import com.dinohatchery.feature.start.component.SignInFailedDialog
 
@@ -37,6 +38,7 @@ import com.dinohatchery.feature.start.component.SignInFailedDialog
 object AccountTags {
     const val LINK_GOOGLE = "account_link_google"
     const val SAVE_NOW = "account_save_now"
+    const val EDIT_NICKNAME = "account_edit_nickname"
     const val SIGN_OUT = "account_sign_out"
 }
 
@@ -110,6 +112,22 @@ private fun GoogleAccount(account: AccountUi.Google, enabled: Boolean, onEvent: 
         },
     )
     Text(
+        text = account.nickname?.let { stringResource(R.string.account_nickname, it) }
+            ?: stringResource(R.string.account_no_nickname),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    DinoSecondaryButton(
+        text = stringResource(
+            if (account.nickname == null) R.string.action_set_nickname else R.string.action_change_nickname,
+        ),
+        onClick = { onEvent(AccountUiEvent.EditNicknameClicked) },
+        enabled = enabled,
+        iconRes = R.drawable.ic_edit,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(AccountTags.EDIT_NICKNAME),
+    )
+    Text(
         text = account.lastSaved?.let { stringResource(R.string.account_last_saved, displayTimeText(it)) }
             ?: stringResource(R.string.account_not_saved_yet),
         style = MaterialTheme.typography.bodyLarge,
@@ -166,6 +184,13 @@ private fun AccountDialogs(dialog: AccountDialog?, onEvent: (AccountUiEvent) -> 
             message = stringResource(
                 if (dialog.restoredFromCloud) R.string.account_linked_restored else R.string.account_linked_uploaded,
             ),
+            onDismiss = dismiss,
+        )
+        is AccountDialog.EditNickname -> NicknameDialog(
+            current = dialog.current,
+            saveFailed = dialog.saveFailed,
+            dismissText = stringResource(R.string.action_cancel),
+            onConfirm = { onEvent(AccountUiEvent.NicknameConfirmed(it)) },
             onDismiss = dismiss,
         )
         AccountDialog.ConfirmSignOut -> DinoPopup(
@@ -232,6 +257,7 @@ private fun AccountSectionGooglePreview() {
             uiState = AccountUiState(
                 account = AccountUi.Google(
                     displayName = stringResource(R.string.preview_display_name),
+                    nickname = stringResource(R.string.preview_nickname),
                     lastSaved = DisplayTime(year = 2026, month = 11, day = 15, isPm = true, hour = 4, minute = 7, showYear = false),
                 ),
                 isWorking = true,

@@ -588,6 +588,17 @@ object GameConfig {
         const val DEFAULT_SPECIES_ID = Character.DEFAULT_SPECIES_ID
     }
 
+    /** Google 로그인 사용자의 닉네임 (D-315). */
+    object Nickname {
+        const val MIN_LENGTH = 2
+
+        /** 보통 폭의 화면(411dp) 상단 바에서 한글이 줄어들지 않고 다 보이는 길이. */
+        const val MAX_LENGTH = 8
+
+        /** 전화번호를 쓰지 않게 숫자는 이만큼만. */
+        const val MAX_DIGITS = 4
+    }
+
     /** [FN-SHOP-001] 알 상자 가격. 리스트는 "이 중 하나로 결제" 선택지다. */
     object EggPrice {
         val COMMON: List<CurrencyAmount> = listOf(CurrencyAmount(Currency.GOLD, 500))

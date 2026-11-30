@@ -5,6 +5,7 @@ import com.dinohatchery.core.coroutine.ApplicationScope
 import com.dinohatchery.core.time.Clock
 import com.dinohatchery.data.auth.AuthRepository
 import com.dinohatchery.data.remote.CloudSaveDataSource
+import com.dinohatchery.domain.logic.NicknameRules
 import com.dinohatchery.domain.model.CloudUser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -111,6 +112,11 @@ class SyncManager @Inject constructor(
         scope.launch { recordPlayedAndUpload() }
     }
 
+    /** 닉네임이 바뀌었다(D-314). 계정 DataStore 는 [LocalChangeSource] 가 보지 않으므로 직접 올린다. 서버 확인은 기다리지 않는다. */
+    fun onNicknameChanged() {
+        scope.launch { mutex.withLock { upload(waitMillis = 0) } }
+    }
+
     /** [지금 저장하기] (5.2). */
     suspend fun saveNow(): UploadResult = mutex.withLock {
         upload(waitMillis = GameConfig.CloudSave.CONFIRM_WAIT_MILLIS)
@@ -128,7 +134,7 @@ class SyncManager @Inject constructor(
         val deviceLastPlayedAt = guarded { auth.account.first().lastPlayedAt }
         val cloudSnapshot = loaded.snapshot
         when (val decision = SaveMergeRules.decide(device, deviceLastPlayedAt, cloudSnapshot)) {
-            MergeDecision.UploadDevice -> uploadDeviceAndCommit(user, device)
+            MergeDecision.UploadDevice -> uploadDeviceAndCommit(user, device, cloudSnapshot)
             MergeDecision.DownloadCloud -> importCloudAndCommit(user, checkNotNull(cloudSnapshot))
             is MergeDecision.AskUser -> {
                 pendingMerge = PendingMerge(user, checkNotNull(cloudSnapshot))
@@ -143,7 +149,7 @@ class SyncManager @Inject constructor(
         when (choice) {
             SaveChoice.DEVICE -> {
                 val device = guarded { store.export() } ?: return@withLock MergeStep.Failed
-                uploadDeviceAndCommit(pending.user, device)
+                uploadDeviceAndCommit(pending.user, device, pending.cloud)
             }
             SaveChoice.CLOUD -> importCloudAndCommit(pending.user, pending.cloud)
         }
@@ -194,7 +200,7 @@ class SyncManager @Inject constructor(
         // Firebase 로그인이 끊겼으면 서버가 거절한다 → 쌓아 두지 않는다.
         if (auth.currentFirebaseUid() != uid) return UploadResult.FAILED
         val snapshot = guarded { store.export() } ?: return UploadResult.FAILED
-        return send(uid, snapshot, waitMillis)
+        return send(uid, snapshot.copy(nickname = account.nickname), waitMillis)
     }
 
     /**
@@ -215,24 +221,44 @@ class SyncManager @Inject constructor(
         }
     }
 
-    private suspend fun uploadDeviceAndCommit(user: CloudUser, device: SaveSnapshot): MergeStep =
-        when (send(user.uid, device, GameConfig.CloudSave.CONFIRM_WAIT_MILLIS)) {
-            UploadResult.CONFIRMED -> commit(user, cloudSavedAt = device.updatedAt, restoredFromCloud = false)
+    /**
+     * 결정(D-314): 게임 기록은 기기 것을 올려도 닉네임은 계정([cloudSnapshot])의 것을 지킨다.
+     * 닉네임은 게임 기록이 아니라 계정에 딸린 값이라, 기기 기록을 골랐다고 정해 둔 닉네임이 사라지면 안 된다.
+     */
+    private suspend fun uploadDeviceAndCommit(
+        user: CloudUser,
+        device: SaveSnapshot,
+        cloudSnapshot: SaveSnapshot?,
+    ): MergeStep {
+        val nickname = NicknameRules.validOrNull(cloudSnapshot?.nickname)
+        return when (send(user.uid, device.copy(nickname = nickname), GameConfig.CloudSave.CONFIRM_WAIT_MILLIS)) {
+            UploadResult.CONFIRMED -> commit(user, cloudSavedAt = device.updatedAt, restoredFromCloud = false, nickname)
             // 연결이 느려 확인이 늦다: 기기에 쌓여 있어 곧 올라간다. 서버가 받으면 그때 저장 시각을 적는다.
-            UploadResult.PENDING -> commit(user, cloudSavedAt = null, restoredFromCloud = false)
+            UploadResult.PENDING -> commit(user, cloudSavedAt = null, restoredFromCloud = false, nickname)
             UploadResult.FAILED, UploadResult.NOT_SIGNED_IN -> MergeStep.Failed
         }
+    }
 
     /** 기록 바꾸기와 계정 확정은 화면을 떠나도 끝까지 한다(기록만 바뀌고 계정은 게스트인 반쪽 상태를 줄인다). */
     private suspend fun importCloudAndCommit(user: CloudUser, cloudSnapshot: SaveSnapshot): MergeStep =
         withContext(NonCancellable) {
             guarded { store.import(cloudSnapshot) } ?: return@withContext MergeStep.Failed
-            commit(user, cloudSavedAt = cloudSnapshot.updatedAt, restoredFromCloud = true)
+            commit(
+                user = user,
+                cloudSavedAt = cloudSnapshot.updatedAt,
+                restoredFromCloud = true,
+                nickname = NicknameRules.validOrNull(cloudSnapshot.nickname),
+            )
         }
 
-    private suspend fun commit(user: CloudUser, cloudSavedAt: Long?, restoredFromCloud: Boolean): MergeStep =
+    private suspend fun commit(
+        user: CloudUser,
+        cloudSavedAt: Long?,
+        restoredFromCloud: Boolean,
+        nickname: String?,
+    ): MergeStep =
         withContext(NonCancellable) {
-            guarded { auth.saveGoogle(user, cloudSavedAt) } ?: return@withContext MergeStep.Failed
+            guarded { auth.saveGoogle(user, cloudSavedAt, nickname) } ?: return@withContext MergeStep.Failed
             MergeStep.Done(restoredFromCloud = restoredFromCloud)
         }
 

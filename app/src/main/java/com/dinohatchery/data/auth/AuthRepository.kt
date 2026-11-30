@@ -28,8 +28,17 @@ interface AuthRepository {
     /** 게스트로 시작한다(시작 화면 완료). */
     suspend fun saveGuest()
 
-    /** Google 계정으로 확정한다(시작 화면 완료). [cloudSavedAt] = 클라우드에 있다고 확인한 사본의 시각. */
-    suspend fun saveGoogle(user: CloudUser, cloudSavedAt: Long?)
+    /**
+     * Google 계정으로 확정한다(시작 화면 완료). [cloudSavedAt] = 클라우드에 있다고 확인한 사본의 시각,
+     * [nickname] = 그 계정의 클라우드 기록에 있던 닉네임.
+     */
+    suspend fun saveGoogle(user: CloudUser, cloudSavedAt: Long?, nickname: String? = null)
+
+    /** 닉네임을 저장한다(D-314). Google 로그인이 아니면 false 이고 아무것도 바꾸지 않는다. */
+    suspend fun saveNickname(nickname: String): Boolean
+
+    /** 닉네임을 나중에 정하기로 했다 → 다시 묻지 않는다. */
+    suspend fun skipNickname()
 
     /** 클라우드가 [savedAt] 사본을 받았다(같은 계정일 때만, 더 새 시각만 적는다). */
     suspend fun recordCloudSave(uid: String, savedAt: Long)
@@ -71,7 +80,12 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun saveGuest() = accountDataStore.setGuest()
 
-    override suspend fun saveGoogle(user: CloudUser, cloudSavedAt: Long?) = accountDataStore.setGoogle(user, cloudSavedAt)
+    override suspend fun saveGoogle(user: CloudUser, cloudSavedAt: Long?, nickname: String?) =
+        accountDataStore.setGoogle(user, cloudSavedAt, nickname)
+
+    override suspend fun saveNickname(nickname: String): Boolean = accountDataStore.setNickname(nickname)
+
+    override suspend fun skipNickname() = accountDataStore.setNicknameAsked()
 
     override suspend fun recordCloudSave(uid: String, savedAt: Long) = accountDataStore.recordCloudSave(uid, savedAt)
 
