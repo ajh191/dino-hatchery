@@ -67,6 +67,7 @@ import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.Period
 import com.dinohatchery.domain.model.ProfileChoice
 import com.dinohatchery.domain.model.ProfileRoster
+import com.dinohatchery.feature.nickname.NicknameDialog
 import kotlinx.serialization.Serializable
 
 /**
@@ -89,6 +90,7 @@ fun NavGraphBuilder.profileScreen(onBackClick: () -> Unit, onManageAccount: () -
 /** 테스트에서 프로필 화면의 부분을 찾을 때 쓰는 태그. */
 object ProfileTags {
     const val MANAGE_ACCOUNT = "profile_manage_account"
+    const val EDIT_NICKNAME = "profile_edit_nickname"
     const val PROGRESS = "profile_progress"
     const val HINT = "profile_hint"
     const val GRID = "profile_grid"
@@ -140,6 +142,15 @@ fun ProfileScreenContent(
                 .padding(top = DinoDimens.SpaceS),
         )
     }
+    uiState.nicknameEdit?.let { edit ->
+        NicknameDialog(
+            current = edit.current,
+            saveFailed = edit.saveFailed,
+            dismissText = stringResource(R.string.action_cancel),
+            onConfirm = { onEvent(ProfileUiEvent.NicknameConfirmed(it)) },
+            onDismiss = { onEvent(ProfileUiEvent.NicknameDismissed) },
+        )
+    }
 }
 
 /** 위쪽(지금 프로필·[계정 관리]·모은 공룡·안내)은 그대로 있고, 아래 얼굴 격자만 스크롤된다 → 고른 얼굴이 늘 보인다. */
@@ -157,7 +168,12 @@ fun ProfileContent(
             .padding(horizontal = DinoDimens.SpaceL),
         verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
     ) {
-        ProfileHeader(account = uiState.account, current = roster.current, onManageAccount = onManageAccount)
+        ProfileHeader(
+            uiState = uiState,
+            current = roster.current,
+            onEditNickname = { onEvent(ProfileUiEvent.EditNicknameClicked) },
+            onManageAccount = onManageAccount,
+        )
         Text(
             text = stringResource(
                 R.string.profile_progress,
@@ -200,44 +216,68 @@ fun ProfileContent(
     }
 }
 
+/**
+ * 지금 프로필 얼굴 옆에 이름 + [계정 관리]. Google 로그인이면 그 아래에 [닉네임 정하기/바꾸기] 를 화면 폭으로 둔다(D-318).
+ * 닉네임 버튼까지 얼굴 옆에 두면 글자 1.5배에서 "닉네임 정하/기" 처럼 낱말 중간에서 줄이 바뀐다.
+ */
 @Composable
-private fun ProfileHeader(account: AccountProfile?, current: DinosaurSpecies?, onManageAccount: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceL),
-    ) {
-        if (current != null) {
-            val description = stringResource(R.string.cd_dinosaur_image, current.nameKo)
-            DinoProfileImage(
-                speciesId = current.id,
-                grade = current.grade,
-                size = HeaderImageSize,
-                modifier = Modifier.semantics {
-                    contentDescription = description
-                    role = Role.Image
-                },
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
+private fun ProfileHeader(
+    uiState: ProfileUiState,
+    current: DinosaurSpecies?,
+    onEditNickname: () -> Unit,
+    onManageAccount: () -> Unit,
+) {
+    val account = uiState.account
+    Column(verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceL),
         ) {
-            if (account != null) {
-                Text(
-                    text = accountProfileName(account),
-                    style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            if (current != null) {
+                val description = stringResource(R.string.cd_dinosaur_image, current.nameKo)
+                DinoProfileImage(
+                    speciesId = current.id,
+                    grade = current.grade,
+                    size = HeaderImageSize,
+                    modifier = Modifier.semantics {
+                        contentDescription = description
+                        role = Role.Image
+                    },
                 )
             }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
+            ) {
+                if (account != null) {
+                    Text(
+                        text = accountProfileName(account),
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                DinoSecondaryButton(
+                    text = stringResource(R.string.profile_manage_account),
+                    onClick = onManageAccount,
+                    iconRes = R.drawable.ic_account,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(ProfileTags.MANAGE_ACCOUNT),
+                )
+            }
+        }
+        if (uiState.canEditNickname) {
             DinoSecondaryButton(
-                text = stringResource(R.string.profile_manage_account),
-                onClick = onManageAccount,
-                iconRes = R.drawable.ic_account,
+                text = stringResource(
+                    if (uiState.nickname == null) R.string.action_set_nickname else R.string.action_change_nickname,
+                ),
+                onClick = onEditNickname,
+                iconRes = R.drawable.ic_edit,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag(ProfileTags.MANAGE_ACCOUNT),
+                    .testTag(ProfileTags.EDIT_NICKNAME),
             )
         }
     }
@@ -375,6 +415,7 @@ private fun ProfileScreenPreview() {
                     progress = CollectionProgress(discovered = owned.size, total = choices.size),
                 ),
                 showLockedHint = true,
+                canEditNickname = true,
             ),
             onEvent = {},
             onBackClick = {},

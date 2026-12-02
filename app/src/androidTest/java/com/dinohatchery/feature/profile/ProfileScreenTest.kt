@@ -4,11 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dinohatchery.R
@@ -19,12 +22,13 @@ import com.dinohatchery.domain.logic.ProfileRules
 import com.dinohatchery.domain.model.AccountProfile
 import com.dinohatchery.domain.model.Dex
 import com.dinohatchery.domain.model.OwnedDinosaur
+import com.dinohatchery.feature.nickname.NicknameTags
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** D-317: 프로필은 뒤로 가기 상단 바가 있는 전체 화면이다. */
+/** D-317: 프로필은 뒤로 가기 상단 바가 있는 전체 화면이다. D-318: Google 사용자는 여기서 닉네임을 정한다. */
 @RunWith(AndroidJUnit4::class)
 class ProfileScreenTest {
 
@@ -34,6 +38,7 @@ class ProfileScreenTest {
     private var uiState by mutableStateOf(ProfileUiState(account = AccountProfile.Guest))
     private var backClicks = 0
     private var manageClicks = 0
+    private val events = mutableListOf<ProfileUiEvent>()
 
     private fun str(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
@@ -49,7 +54,7 @@ class ProfileScreenTest {
             DinoTheme {
                 ProfileScreenContent(
                     uiState = uiState,
-                    onEvent = {},
+                    onEvent = { events += it },
                     onBackClick = { backClicks++ },
                     onManageAccount = { manageClicks++ },
                 )
@@ -78,5 +83,33 @@ class ProfileScreenTest {
 
         assertEquals(1, manageClicks)
         assertEquals(1, backClicks)
+    }
+
+    @Test
+    fun 게스트는_닉네임_버튼이_없다() {
+        uiState = loadedState()
+        setScreen()
+        composeRule.onNodeWithTag(ProfileTags.EDIT_NICKNAME).assertDoesNotExist()
+    }
+
+    @Test
+    fun Google_사용자는_닉네임_버튼을_눌러_팝업에서_정한다() {
+        uiState = loadedState().copy(account = AccountProfile.Google("공룡 박사"), canEditNickname = true)
+        setScreen()
+
+        composeRule.onNodeWithTag(ProfileTags.EDIT_NICKNAME)
+            .assertTextEquals(str(R.string.action_set_nickname))
+            .performClick()
+        assertEquals(listOf<ProfileUiEvent>(ProfileUiEvent.EditNicknameClicked), events)
+
+        uiState = uiState.copy(nicknameEdit = NicknameEdit(current = null))
+        composeRule.onNodeWithTag(NicknameTags.INPUT).performTextInput("티라노대장")
+        composeRule.onNodeWithText(str(R.string.nickname_confirm)).performScrollTo().performClick()
+        assertEquals(ProfileUiEvent.NicknameConfirmed("티라노대장"), events.last())
+
+        // 닉네임이 있으면 [닉네임 바꾸기].
+        uiState = uiState.copy(nickname = "티라노대장", nicknameEdit = null)
+        composeRule.onNodeWithTag(NicknameTags.INPUT).assertDoesNotExist()
+        composeRule.onNodeWithTag(ProfileTags.EDIT_NICKNAME).assertTextEquals(str(R.string.action_change_nickname))
     }
 }
