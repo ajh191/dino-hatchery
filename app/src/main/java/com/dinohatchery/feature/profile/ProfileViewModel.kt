@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * 프로필 팝업 상태 (FN-SYS-006). [roster] 가 null 이면 아직 불러오는 중.
+ * 프로필 화면 상태 (FN-SYS-006). [roster] 가 null 이면 아직 불러오는 중.
  * @param showLockedHint 방금 미획득 공룡을 눌렀다 → "알을 부화시키면 고를 수 있어요!" 를 잠깐 보여 준다.
  */
 data class ProfileUiState(
@@ -35,11 +35,11 @@ sealed interface ProfileUiEvent {
     /** 공룡 칸을 눌렀다(보유·미획득 모두). */
     data class DinoClicked(val speciesId: String) : ProfileUiEvent
 
-    /** 팝업을 닫았다 → 다시 열 때 안내가 남아 있지 않게 지운다. */
+    /** 화면을 떠났다(뒤로 가기·[계정 관리]) → 돌아왔을 때 안내가 남아 있지 않게 지운다. */
     data object Closed : ProfileUiEvent
 }
 
-/** 프로필 팝업. 보유 여부는 [SelectProfileUseCase] 가 다시 확인하고, 여기서는 안내 문구의 타이밍만 다룬다. */
+/** 프로필 화면. 보유 여부는 [SelectProfileUseCase] 가 다시 확인하고, 여기서는 안내 문구의 타이밍만 다룬다. */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     authRepository: AuthRepository,

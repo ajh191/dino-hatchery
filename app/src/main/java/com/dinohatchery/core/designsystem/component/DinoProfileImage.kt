@@ -26,7 +26,7 @@ import com.dinohatchery.domain.model.EggGrade
 
 /**
  * 프로필 공룡 그림 (FN-SYS-006): 동그란 칸에 공룡 얼굴 + 등급 색 둥근 테두리.
- * 상단 바·프로필 팝업·디버그 미리보기가 모두 이 함수로 그린다.
+ * 상단 바·프로필 화면·디버그 미리보기가 모두 이 함수로 그린다.
  * - 얼굴: [DinoFaceImage] (FilterQuality.None + 정수 배율).
  * - 테두리 색은 도트 카드 테두리([PixelFrameDefaults.grade])와 같다: 바깥 외곽선 + 안쪽은 빛을 받는 왼쪽 위 / 오른쪽 아래.
  *   결정(D-308): 등급은 dinosaurs.json 에만 있어서(그림 쪽에서 다시 정하지 않게) [grade] 로 받는다. 프로필 칸은 움직이지 않는다.

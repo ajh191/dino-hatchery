@@ -457,7 +457,7 @@ class HatcheryViewModel @Inject constructor(
         }
     }
 
-    /** 실패해도(저장 오류) 버튼이 그대로 남아 다시 누를 수 있고, 프로필 팝업에서도 고를 수 있다. */
+    /** 실패해도(저장 오류) 버튼이 그대로 남아 다시 누를 수 있고, 프로필 화면에서도 고를 수 있다. */
     private fun onUseHatchedAsProfile() {
         val result = screen.value.hatchResult?.takeIf { it.isNew } ?: return
         viewModelScope.launch {

@@ -3,7 +3,7 @@ package com.dinohatchery.domain.model
 import com.dinohatchery.core.config.GameConfig
 
 /**
- * 프로필 팝업의 공룡 한 칸 (FN-SYS-006).
+ * 프로필 화면의 공룡 한 칸 (FN-SYS-006).
  * @param isOwned 보유한 공룡만 고를 수 있다. 아니면 실루엣 + 자물쇠.
  * @param isCurrent 지금 프로필인 공룡(체크 표시).
  * @param isBestFriend 하트 5 공룡(작은 하트 표시, 16-3).

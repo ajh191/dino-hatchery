@@ -24,7 +24,8 @@
     <string name="profile_no_name">공룡 친구</string>
     <string name="cd_profile">계정: %1$s</string>
     <string name="cd_profile_open">프로필 열기</string>
-    <!-- 프로필 팝업 (FN-SYS-006) -->
+    <!-- 프로필 화면 (FN-SYS-006) -->
+    <string name="screen_profile">프로필</string>
     <string name="profile_manage_account">계정 관리</string>
     <string name="profile_progress">모은 공룡 %1$s / %2$s</string>
     <string name="profile_pick_hint">프로필로 쓸 공룡을 골라 보세요!</string>

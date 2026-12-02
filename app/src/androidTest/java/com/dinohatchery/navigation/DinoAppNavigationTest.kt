@@ -104,17 +104,22 @@ class DinoAppNavigationTest {
         assertScreen(R.string.screen_dex)
     }
 
-    /** 상단 바 프로필 → "프로필" 팝업. */
+    /** 상단 바 프로필 → "프로필" 화면(D-317: 탭 밖 전체 화면 → 하단 탭이 없다). */
     private fun openProfile() {
         composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).performClick()
         composeRule.waitUntil(TIMEOUT_MILLIS) {
             composeRule.onAllNodesWithTag(ProfileTags.GRID).fetchSemanticsNodes().isNotEmpty()
         }
+        assertScreen(R.string.screen_profile)
+        composeRule.onNodeWithTag(BOTTOM_BAR_TAG).assertDoesNotExist()
     }
 
-    /** FN-SYS-006: 프로필 팝업의 [계정 관리] 를 누르면 설정이 열리고 5.2 계정 관리가 바로 보인다. */
+    /**
+     * FN-SYS-006: 프로필 화면의 [계정 관리] 를 누르면 설정이 열리고 5.2 계정 관리가 바로 보인다.
+     * 설정에서 뒤로 가면 프로필 화면, 한 번 더 뒤로 가면 원래 탭이다.
+     */
     @Test
-    fun 프로필_팝업의_계정_관리를_누르면_계정_칸이_바로_보이고_돌아오면_원래_탭이다() {
+    fun 프로필_화면의_계정_관리를_누르면_계정_칸이_바로_보이고_뒤로_가면_프로필_그다음_원래_탭이다() {
         tab(R.string.tab_dex).performClick()
 
         composeRule.onNodeWithContentDescription("계정: 게스트").assertIsDisplayed()
@@ -125,14 +130,18 @@ class DinoAppNavigationTest {
         composeRule.onNodeWithTag(AccountTags.LINK_GOOGLE).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
+        assertScreen(R.string.screen_profile)
+        composeRule.onNodeWithTag(ProfileTags.GRID).assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
         tab(R.string.tab_dex).assertIsSelected()
         composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).assertIsDisplayed()
         composeRule.onNodeWithTag(ProfileTags.GRID).assertDoesNotExist()
     }
 
-    /** FN-SYS-006: 보유한 공룡만 고를 수 있고, 미획득은 안내만 나온다. 팝업은 열린 채로 있다. */
+    /** FN-SYS-006: 보유한 공룡만 고를 수 있고, 미획득은 안내만 나온다. 화면은 그대로 있다. */
     @Test
-    fun 프로필_팝업에서_보유한_공룡은_고를_수_있고_미획득은_안내가_나온다() {
+    fun 프로필_화면에서_보유한_공룡은_고를_수_있고_미획득은_안내가_나온다() {
         openProfile()
         composeRule.onNodeWithTag(ProfileTags.HINT).assertTextEquals(str(R.string.profile_pick_hint))
 
@@ -170,6 +179,10 @@ class DinoAppNavigationTest {
             composeRule.waitUntil(TIMEOUT_MILLIS) {
                 composeRule.onAllNodesWithTag(AccountTags.SIGN_OUT).fetchSemanticsNodes().isNotEmpty()
             }
+            // 설정 → 프로필 화면(이름이 바로 바뀐다) → 원래 탭.
+            composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
+            assertScreen(R.string.screen_profile)
+            composeRule.onNodeWithText("공룡 박사").assertIsDisplayed()
             composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
             composeRule.onNodeWithContentDescription("계정: 공룡 박사").assertIsDisplayed()
 

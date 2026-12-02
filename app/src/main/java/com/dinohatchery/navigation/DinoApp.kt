@@ -16,11 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -51,9 +48,8 @@ import com.dinohatchery.feature.minigame.meteor.MeteorRoute
 import com.dinohatchery.feature.minigame.runner.RunnerRoute
 import com.dinohatchery.feature.mission.navigateToMissions
 import com.dinohatchery.feature.nickname.NicknamePromptHost
-import com.dinohatchery.feature.profile.ProfileSheet
+import com.dinohatchery.feature.profile.navigateToProfile
 import com.dinohatchery.feature.quiz.QuizRoute
-import com.dinohatchery.feature.settings.navigateToAccountSettings
 import com.dinohatchery.feature.settings.navigateToSettings
 import com.dinohatchery.feature.start.StartRoute
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +68,7 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         return
     }
-    // 프로필 팝업의 얼굴 그림을 첫 화면을 띄운 뒤 백그라운드에서 만들어 둔다(D-316).
+    // 프로필 화면의 얼굴 그림을 첫 화면을 띄운 뒤 백그라운드에서 만들어 둔다(D-316).
     val appContext = LocalContext.current.applicationContext
     LaunchedEffect(appContext) {
         withContext(Dispatchers.Default) { DinoSpriteCache.preloadFaces(appContext) }
@@ -86,9 +82,6 @@ fun DinoApp(viewModel: DinoAppViewModel = hiltViewModel()) {
             onSceneChanged = viewModel::onSceneChanged,
             // 16-3 하트 단계 상승 축하 팝업: 앱 어디서 올라도 여기서 띄운다. 미니게임 중에는 나올 때까지 기다린다(D-295).
             overlay = { scene -> AffectionCelebrationHost(held = scene.isPlayingGame) },
-            profileSheet = { onDismiss, onManageAccount ->
-                ProfileSheet(onDismiss = onDismiss, onManageAccount = onManageAccount)
-            },
             nicknamePrompt = { NicknamePromptHost() },
         )
     }
@@ -107,12 +100,9 @@ fun DinoAppContent(
     onSceneChanged: (SoundScene) -> Unit = {},
     /** 모든 화면 위에 그릴 것(축하 팝업 등). 지금 소리 장면을 받는다(미니게임 중인지). */
     overlay: @Composable (SoundScene) -> Unit = {},
-    /** 상단 바 프로필을 누르면 여는 "프로필" 팝업(FN-SYS-006): (닫기, [계정 관리] → 설정 5.2). */
-    profileSheet: @Composable (onDismiss: () -> Unit, onManageAccount: () -> Unit) -> Unit = { _, _ -> },
     /** Google 로그인 뒤 한 번 묻는 "닉네임을 정해 볼까요?" (D-314). 메인(하단 탭) 화면에서만 그린다. */
     nicknamePrompt: @Composable () -> Unit = {},
 ) {
-    var isProfileOpen by rememberSaveable { mutableStateOf(false) }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val currentTab = currentDestination?.topLevelDestination()
@@ -140,7 +130,8 @@ fun DinoAppContent(
                     profileDino = uiState.profileDino,
                     gold = uiState.wallet?.gold,
                     diamond = uiState.wallet?.diamond,
-                    onProfileClick = { isProfileOpen = true },
+                    // "프로필" 화면(FN-SYS-006, D-317): 탭 밖 전체 화면이라 상단·하단 바 없이 뜬다.
+                    onProfileClick = navController::navigateToProfile,
                     onSettingsClick = navController::navigateToSettings,
                     hasMissionReward = uiState.hasMissionReward,
                     onMissionClick = navController::navigateToMissions,
@@ -165,16 +156,6 @@ fun DinoAppContent(
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),
-        )
-    }
-    // 상단 바가 있는 탭 화면에서만 연다.
-    if (isProfileOpen && showAppBars) {
-        profileSheet(
-            { isProfileOpen = false },
-            {
-                isProfileOpen = false
-                navController.navigateToAccountSettings()
-            },
         )
     }
     if (currentTab != null) nicknamePrompt()

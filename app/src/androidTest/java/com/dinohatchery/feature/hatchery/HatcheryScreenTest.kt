@@ -187,9 +187,9 @@ class HatcheryScreenTest {
             .assert(hasContentDescription(hatched.nameKo, substring = true))
     }
 
-    /** FN-SYS-006 완료 기준: 새로 부화 → [프로필로 쓰기] → 프로필 팝업에서 고른 상태 → 앱(화면)을 다시 만들어도 그대로. */
+    /** FN-SYS-006 완료 기준: 새로 부화 → [프로필로 쓰기] → 프로필 화면에서 고른 상태 → 앱(화면)을 다시 만들어도 그대로. */
     @Test
-    fun 새로_부화한_공룡을_프로필로_쓰면_팝업에_고른_상태로_보이고_다시_켜도_유지된다() {
+    fun 새로_부화한_공룡을_프로필로_쓰면_프로필_화면에_고른_상태로_보이고_다시_켜도_유지된다() {
         val hatched = hatchCommonEgg()
         val useAsProfile = composeRule.onAllNodes(hasTestTag(HATCH_USE_AS_PROFILE_TAG))
         assumeTrue("이미 있던 공룡이라 건너뜀", useAsProfile.fetchSemanticsNodes().isNotEmpty())
@@ -203,7 +203,7 @@ class HatcheryScreenTest {
 
         composeRule.activityRule.scenario.recreate()
         composeRule.waitForIdle()
-        // 시트는 다시 만들어도 열려 있다(rememberSaveable).
+        // 프로필 화면은 다시 만들어도 열려 있다(내비게이션 백스택이 복원된다).
         composeRule.waitUntil(LOAD_TIMEOUT) {
             composeRule.onAllNodes(hasTestTag(ProfileTags.GRID)).fetchSemanticsNodes().isNotEmpty()
         }

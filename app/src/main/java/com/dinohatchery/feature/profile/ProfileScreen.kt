@@ -6,7 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,12 +18,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -44,18 +44,20 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
 import com.dinohatchery.R
 import com.dinohatchery.core.config.GameConfig
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.AffectionHeartBadge
+import com.dinohatchery.core.designsystem.component.DinoBackTopBar
 import com.dinohatchery.core.designsystem.component.DinoProfileImage
 import com.dinohatchery.core.designsystem.component.DinoSecondaryButton
 import com.dinohatchery.core.designsystem.component.accountProfileName
 import com.dinohatchery.core.designsystem.formatAmount
 import com.dinohatchery.core.sound.LocalUiSound
-import com.dinohatchery.core.sound.PlayOnAppear
-import com.dinohatchery.core.sound.PopupSound
 import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.model.AccountProfile
 import com.dinohatchery.domain.model.CollectionProgress
@@ -65,8 +67,26 @@ import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.Period
 import com.dinohatchery.domain.model.ProfileChoice
 import com.dinohatchery.domain.model.ProfileRoster
+import kotlinx.serialization.Serializable
 
-/** 테스트에서 프로필 팝업의 부분을 찾을 때 쓰는 태그. */
+/**
+ * "프로필" 화면(FN-SYS-006). 상단 바 프로필을 누르면 열린다.
+ * 결정(D-317): 바텀시트 팝업이 아니라 탭 밖 전체 화면이다(하단 탭 없음, 뒤로 가기 상단 바, D-008).
+ */
+@Serializable
+data object ProfileRoute
+
+/** 상단 바 프로필을 연타해도 화면이 두 겹 쌓이지 않는다. */
+fun NavController.navigateToProfile() {
+    navigate(ProfileRoute) { launchSingleTop = true }
+}
+
+/** @param onManageAccount [계정 관리] → 설정 5.2. 프로필 화면 위에 쌓여서, 설정에서 뒤로 가면 프로필로 돌아온다. */
+fun NavGraphBuilder.profileScreen(onBackClick: () -> Unit, onManageAccount: () -> Unit) {
+    composable<ProfileRoute> { ProfileScreen(onBackClick = onBackClick, onManageAccount = onManageAccount) }
+}
+
+/** 테스트에서 프로필 화면의 부분을 찾을 때 쓰는 태그. */
 object ProfileTags {
     const val MANAGE_ACCOUNT = "profile_manage_account"
     const val PROGRESS = "profile_progress"
@@ -76,48 +96,49 @@ object ProfileTags {
     fun dino(speciesId: String) = "profile_dino_$speciesId"
 }
 
-/**
- * "프로필" 팝업(바텀시트, FN-SYS-006). 상단 바 프로필을 누르면 열린다.
- * 공룡을 고르면 바로 저장되어 상단 바가 바뀌고, 시트는 열린 채로 둔다.
- *
- * 결정(D-316): 공룡 목록을 불러온 뒤에 시트를 띄운다. 빈 시트를 먼저 띄우면 낮은 높이로 다 올라온 뒤 목록이 도착했을 때
- * Material3 가 새 높이로 애니메이션 없이 옮겨서(updateAnchors → trySnapTo), 앱을 켜고 처음 열 때 아래에서 올라오지 않는다.
- */
+/** 공룡을 고르면 바로 저장되어 상단 바가 바뀌고, 화면은 그대로 둔다. 뒤로 가기는 저장 없이 돌아가기만 한다. */
 @Composable
-fun ProfileSheet(
-    onDismiss: () -> Unit,
+fun ProfileScreen(
+    onBackClick: () -> Unit,
     onManageAccount: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // [계정 관리] 로 설정에 갔다가 돌아왔을 때 "알을 부화시키면…" 안내가 남아 있지 않게 한다.
     DisposableEffect(viewModel) {
         onDispose { viewModel.onEvent(ProfileUiEvent.Closed) }
     }
-    ProfileSheet(
+    ProfileScreenContent(
         uiState = uiState,
         onEvent = viewModel::onEvent,
-        onDismiss = onDismiss,
+        onBackClick = onBackClick,
         onManageAccount = onManageAccount,
     )
 }
 
-/** 상태만 받는 시트(UI 테스트용으로 나눔). 목록([ProfileUiState.roster])이 없으면 아무것도 띄우지 않는다(D-316). */
-@OptIn(ExperimentalMaterial3Api::class)
+/** 상태만 받는 화면(UI 테스트·미리보기용으로 나눔). 목록([ProfileUiState.roster])을 불러오기 전에는 상단 바만 그린다. */
 @Composable
-fun ProfileSheet(
+fun ProfileScreenContent(
     uiState: ProfileUiState,
     onEvent: (ProfileUiEvent) -> Unit,
-    onDismiss: () -> Unit,
+    onBackClick: () -> Unit,
     onManageAccount: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    if (uiState.roster == null) return
-    PlayOnAppear(PopupSound.OPEN)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        ProfileContent(uiState = uiState, onEvent = onEvent, onManageAccount = onManageAccount)
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { DinoBackTopBar(title = stringResource(R.string.screen_profile), onBackClick = onBackClick) },
+    ) { padding ->
+        ProfileContent(
+            uiState = uiState,
+            onEvent = onEvent,
+            onManageAccount = onManageAccount,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(top = DinoDimens.SpaceS),
+        )
     }
 }
 
@@ -165,9 +186,10 @@ fun ProfileContent(
             columns = GridCells.Fixed(GRID_COLUMNS),
             horizontalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS),
             verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceM),
+            contentPadding = PaddingValues(bottom = DinoDimens.SpaceL),
             modifier = Modifier
-                .weight(1f, fill = false)
-                .padding(bottom = DinoDimens.SpaceL)
+                .weight(1f)
+                .fillMaxWidth()
                 .selectableGroup()
                 .testTag(ProfileTags.GRID),
         ) {
@@ -332,7 +354,7 @@ private fun previewSpecies(id: String, name: String, grade: EggGrade) = Dinosaur
 @Preview(showBackground = true, widthDp = 360, heightDp = 640)
 @Preview(name = "글자 1.5배", showBackground = true, widthDp = 360, heightDp = 640, fontScale = 1.5f)
 @Composable
-private fun ProfileContentPreview() {
+private fun ProfileScreenPreview() {
     val owned = listOf(
         previewSpecies("velociraptor", "벨로키랍토르", EggGrade.COMMON),
         previewSpecies("triceratops", "트리케라톱스", EggGrade.RARE),
@@ -344,7 +366,7 @@ private fun ProfileContentPreview() {
         ProfileChoice(it, isOwned = true, isCurrent = it == owned[1], isBestFriend = it == owned[0])
     } + locked.map { ProfileChoice(it, isOwned = false, isCurrent = false, isBestFriend = false) }
     DinoTheme {
-        ProfileContent(
+        ProfileScreenContent(
             uiState = ProfileUiState(
                 account = AccountProfile.Google(stringResource(R.string.preview_display_name_long)),
                 roster = ProfileRoster(
@@ -355,6 +377,7 @@ private fun ProfileContentPreview() {
                 showLockedHint = true,
             ),
             onEvent = {},
+            onBackClick = {},
             onManageAccount = {},
         )
     }

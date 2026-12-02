@@ -77,8 +77,8 @@ import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 
 /**
- * 5.0 시스템 / 설정 (상단 우측 톱니 아이콘이나 프로필 팝업의 [계정 관리] 로 진입, 하단 탭 없음).
- * @param showAccount true 면 5.2 계정 관리가 바로 보이게 연다(프로필 팝업의 [계정 관리], FN-SYS-006).
+ * 5.0 시스템 / 설정 (상단 우측 톱니 아이콘이나 프로필 화면의 [계정 관리] 로 진입, 하단 탭 없음).
+ * @param showAccount true 면 5.2 계정 관리가 바로 보이게 연다(프로필 화면의 [계정 관리], FN-SYS-006).
  */
 @Serializable
 data class SettingsRoute(val showAccount: Boolean = false)
@@ -87,7 +87,7 @@ data class SettingsRoute(val showAccount: Boolean = false)
 fun NavController.navigateToSettings() =
     navigate(SettingsRoute()) { launchSingleTop = true }
 
-/** 설정을 5.2 계정 관리 자리에서 연다(프로필 팝업의 [계정 관리], FN-SYS-006). */
+/** 설정을 5.2 계정 관리 자리에서 연다(프로필 화면의 [계정 관리], FN-SYS-006). */
 fun NavController.navigateToAccountSettings() =
     navigate(SettingsRoute(showAccount = true)) { launchSingleTop = true }
 

@@ -35,7 +35,7 @@ import com.dinohatchery.domain.model.ProfileDino
 const val PROFILE_BUTTON_TAG = "profile_button"
 
 /**
- * 상단 바 맨 왼쪽의 계정 프로필 (FN-SYS-005): 동그란 공룡 얼굴 + 이름. 누르면 [onClick](프로필 팝업, FN-SYS-006).
+ * 상단 바 맨 왼쪽의 계정 프로필 (FN-SYS-005): 동그란 공룡 얼굴 + 이름. 누르면 [onClick](프로필 화면, FN-SYS-006).
  * - Google 계정 사진은 내려받지도 보여 주지도 않는다(명세 9절). 그림은 아이가 고른 공룡([dino])의 도트 얼굴.
  * - 이름은 한 줄이고, 자리가 모자라거나 [NameMaxWidth] 보다 길면 끝을 "…" 로 줄인다. 터치 영역은 56dp 이상.
  * - 접근성: 줄어든 글자 대신 "계정: (전체 이름)" 을 읽는다. 게스트는 "계정: 게스트".
@@ -79,7 +79,7 @@ fun ProfileChip(
     }
 }
 
-/** 화면에 보일 계정 이름: 게스트 = "Guest", Google = 표시 이름(없으면 "공룡 친구"). 상단 바와 프로필 팝업이 함께 쓴다. */
+/** 화면에 보일 계정 이름: 게스트 = "Guest", Google = 표시 이름(없으면 "공룡 친구"). 상단 바와 프로필 화면이 함께 쓴다. */
 @Composable
 fun accountProfileName(profile: AccountProfile): String = when (profile) {
     AccountProfile.Guest -> stringResource(R.string.profile_guest)
