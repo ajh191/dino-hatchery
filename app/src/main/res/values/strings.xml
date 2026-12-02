@@ -431,8 +431,6 @@
     <string name="account_link_desc">연결하면 지금까지의 기록이 그대로 계정에 저장돼요</string>
     <string name="account_google_title">%1$s 님으로 로그인했어요</string>
     <string name="account_google_title_no_name">Google 계정으로 로그인했어요</string>
-    <string name="account_nickname">닉네임: %1$s</string>
-    <string name="account_no_nickname">아직 닉네임을 정하지 않았어요</string>
     <string name="action_set_nickname">닉네임 정하기</string>
     <string name="action_change_nickname">닉네임 바꾸기</string>
     <!-- 닉네임 팝업: Google 로그인 사용자 (D-314·315) -->
@@ -704,6 +702,5 @@
     <string name="preview_popup_message">미니게임에서 골드를 모아 보세요!</string>
     <string name="preview_popup_confirm">미니게임 하러 가기</string>
     <string name="preview_display_name">공룡 박사</string>
-    <string name="preview_nickname">티라노대장</string>
     <string name="preview_display_name_long">공룡을 아주아주 좋아하는 친구</string>
 </resources>

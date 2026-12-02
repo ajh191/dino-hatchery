@@ -35,7 +35,7 @@ class SaveNicknameUseCase @Inject constructor(
         }
 }
 
-/** [나중에 할게요]: 다시 묻지 않는다. 설정 5.2 나 프로필 화면에서 언제든 정할 수 있다. */
+/** [나중에 할게요]: 다시 묻지 않는다. 프로필 화면에서 언제든 정할 수 있다(D-319). */
 class SkipNicknameUseCase @Inject constructor(
     private val auth: AuthRepository,
 ) {

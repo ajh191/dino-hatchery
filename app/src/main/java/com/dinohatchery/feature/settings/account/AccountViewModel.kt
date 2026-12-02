@@ -11,8 +11,6 @@ import com.dinohatchery.data.sync.SaveChoice
 import com.dinohatchery.data.sync.SignOutResult
 import com.dinohatchery.data.sync.UploadResult
 import com.dinohatchery.domain.model.AccountState
-import com.dinohatchery.domain.usecase.SaveNicknameResult
-import com.dinohatchery.domain.usecase.SaveNicknameUseCase
 import com.dinohatchery.domain.usecase.SaveNowUseCase
 import com.dinohatchery.domain.usecase.SignInWithGoogleUseCase
 import com.dinohatchery.domain.usecase.SignOutUseCase
@@ -34,14 +32,13 @@ import javax.inject.Inject
 /**
  * 5.2 계정 관리 (FN-SYS-003·004). 설정 화면 안의 한 칸이라 설정 ViewModel 과 나눠 둔다.
  * - 게스트: [Google 계정 연결하기] → 로그인 → 병합(처음 쓰는 계정이면 지금 기록을 그대로 올림) → "계정에 연결했어요!"
- * - 로그인: 닉네임 정하기·바꾸기(D-314), [지금 저장하기], [로그아웃] → 확인 팝업 → 마지막 저장 → 로컬 초기화 → (계정 상태를 보고 앱이) 시작 화면으로.
+ * - 로그인: [지금 저장하기], [로그아웃] → 확인 팝업 → 마지막 저장 → 로컬 초기화 → (계정 상태를 보고 앱이) 시작 화면으로.
  */
 @HiltViewModel
 class AccountViewModel @Inject constructor(
     authRepository: AuthRepository,
     private val signInWithGoogle: SignInWithGoogleUseCase,
     private val saveNow: SaveNowUseCase,
-    private val saveNickname: SaveNicknameUseCase,
     private val signOut: SignOutUseCase,
     private val clock: Clock,
 ) : ViewModel() {
@@ -68,8 +65,6 @@ class AccountViewModel @Inject constructor(
             is AccountUiEvent.SaveChosen -> onSaveChosen(event.choice)
             AccountUiEvent.SaveChoiceCancelled -> onSaveChoiceCancelled()
             AccountUiEvent.SaveNowClicked -> onSaveNow()
-            AccountUiEvent.EditNicknameClicked -> onEditNickname()
-            is AccountUiEvent.NicknameConfirmed -> onNicknameConfirmed(event.nickname)
             AccountUiEvent.SignOutClicked -> showDialog(AccountDialog.ConfirmSignOut)
             AccountUiEvent.SignOutConfirmed -> onSignOutConfirmed()
             AccountUiEvent.DismissDialog -> showDialog(null)
@@ -127,24 +122,6 @@ class AccountViewModel @Inject constructor(
         }
     }
 
-    private fun onEditNickname() {
-        val account = uiState.value.account as? AccountUi.Google ?: return
-        if (screen.value.isWorking) return
-        showDialog(AccountDialog.EditNickname(current = account.nickname))
-    }
-
-    /** 저장되면 닫고(이름은 계정 상태를 따라 바로 바뀐다), 실패하면 쓰던 글자를 둔 채 다시 해 보자고 알린다. */
-    private fun onNicknameConfirmed(nickname: String) {
-        val editing = screen.value.dialog as? AccountDialog.EditNickname ?: return
-        viewModelScope.launch {
-            val saved = safely<SaveNicknameResult?>(null) { saveNickname(nickname) } == SaveNicknameResult.Saved
-            // 저장하는 사이 팝업을 닫았으면 그대로 둔다.
-            if (screen.value.dialog is AccountDialog.EditNickname) {
-                showDialog(if (saved) null else editing.copy(saveFailed = true))
-            }
-        }
-    }
-
     private fun onSignOutConfirmed() {
         if (screen.value.isWorking) return
         screen.update { it.copy(isWorking = true, dialog = null) }
@@ -178,7 +155,6 @@ class AccountViewModel @Inject constructor(
         if (isGoogle) {
             AccountUi.Google(
                 displayName = displayName,
-                nickname = nickname,
                 lastSaved = lastCloudSavedAt?.let { DisplayTime.of(it, clock.nowMillis(), clock.zoneId()) },
             )
         } else {

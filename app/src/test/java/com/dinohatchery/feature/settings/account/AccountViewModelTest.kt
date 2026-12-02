@@ -7,7 +7,6 @@ import com.dinohatchery.data.sync.SyncManager
 import com.dinohatchery.domain.model.AccountState
 import com.dinohatchery.domain.model.CloudUser
 import com.dinohatchery.domain.usecase.RescheduleExpeditionNotificationsUseCase
-import com.dinohatchery.domain.usecase.SaveNicknameUseCase
 import com.dinohatchery.domain.usecase.SaveNowUseCase
 import com.dinohatchery.domain.usecase.SignInWithGoogleUseCase
 import com.dinohatchery.domain.usecase.SignOutUseCase
@@ -28,7 +27,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,7 +59,6 @@ class AccountViewModelTest {
             authRepository = auth,
             signInWithGoogle = SignInWithGoogleUseCase(auth, sync, reschedule),
             saveNow = SaveNowUseCase(sync),
-            saveNickname = SaveNicknameUseCase(auth, sync),
             signOut = SignOutUseCase(sync, hatchScheduler, playCharacter),
             clock = clock,
         )
@@ -148,45 +145,6 @@ class AccountViewModelTest {
         advanceUntilIdle()
         assertEquals(AccountDialog.SaveFailed, vm.uiState.value.dialog)
         assertFalse(vm.uiState.value.isWorking)
-    }
-
-    @Test
-    fun `설정에서 닉네임을 정하고 바꿀 수 있고, 저장하지 못하면 다시 해 볼 수 있다`() = runTest {
-        val auth = FakeAuthRepository.google(user.uid, user.displayName)
-        val vm = newViewModel(auth, FakeSaveSnapshotStore(clock)).vm
-
-        vm.onEvent(AccountUiEvent.EditNicknameClicked)
-        assertEquals(AccountDialog.EditNickname(current = null), vm.uiState.value.dialog)
-        vm.onEvent(AccountUiEvent.NicknameConfirmed("티라노대장"))
-        advanceUntilIdle()
-        assertNull(vm.uiState.value.dialog)
-        assertEquals("티라노대장", (vm.uiState.value.account as AccountUi.Google).nickname)
-        runCurrent() // 업로드는 앱 스코프(backgroundScope)에서 돈다
-        assertEquals("티라노대장", cloud.documents.getValue(user.uid).nickname)
-
-        auth.failNicknameSave = true
-        vm.onEvent(AccountUiEvent.EditNicknameClicked)
-        vm.onEvent(AccountUiEvent.NicknameConfirmed("공룡왕"))
-        advanceUntilIdle()
-        assertEquals(AccountDialog.EditNickname(current = "티라노대장", saveFailed = true), vm.uiState.value.dialog)
-        assertEquals("티라노대장", auth.state.value.nickname)
-
-        auth.failNicknameSave = false
-        vm.onEvent(AccountUiEvent.NicknameConfirmed("공룡왕"))
-        advanceUntilIdle()
-        assertNull(vm.uiState.value.dialog)
-        assertEquals("공룡왕", auth.state.value.nickname)
-    }
-
-    @Test
-    fun `게스트는 닉네임을 정할 수 없다`() = runTest {
-        val auth = FakeAuthRepository.guest()
-        val vm = newViewModel(auth, FakeSaveSnapshotStore(clock)).vm
-
-        vm.onEvent(AccountUiEvent.EditNicknameClicked)
-
-        assertNull(vm.uiState.value.dialog)
-        assertFalse(auth.saveNickname("티라노대장"))
     }
 
     @Test
