@@ -87,6 +87,21 @@ if (cloudSave && file("google-services.json").exists()) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
 }
 
+// 결정(D-324): Play 에 올릴 AAB 에 "(출시 전에 … 넣어요)" 자리 글자가 남지 않게, 방침 주소가 https:// 가 아니면 bundleRelease 를 멈춘다.
+// 설정 5.3 이 이 주소를 글자로 보여 준다(D-240). 기기 테스트용 assembleRelease 는 막지 않는다.
+val checkPrivacyPolicyUrl = tasks.register("checkPrivacyPolicyUrl") {
+    val strings = file("src/main/res/values/strings.xml")
+    inputs.file(strings)
+    doLast {
+        val url = Regex("""<string name="app_info_privacy_value">([^<]*)</string>""")
+            .find(strings.readText())?.groupValues?.get(1)
+        check(url != null && url.startsWith("https://")) {
+            "strings.xml 의 app_info_privacy_value 에 개인정보처리방침 주소(https://...)를 넣어야 Play 용 AAB 를 만들 수 있어요. 지금 값: $url"
+        }
+    }
+}
+tasks.matching { it.name == "bundleRelease" }.configureEach { dependsOn(checkPrivacyPolicyUrl) }
+
 ksp {
     // Room 스키마는 마이그레이션 검증을 위해 저장소에 남긴다.
     arg("room.schemaLocation", "$projectDir/schemas")
