@@ -5,16 +5,19 @@ import com.dinohatchery.core.haptic.HapticType
 import com.dinohatchery.core.designsystem.dino.GridDinoFrameBounds
 import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.domain.logic.RunnerRewardCalculator
+import com.dinohatchery.domain.logic.runner.ObstacleHintAction
 import com.dinohatchery.domain.logic.runner.RunnerEngine
 import com.dinohatchery.domain.logic.runner.RunnerPose
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.RunnerRunResult
+import com.dinohatchery.domain.model.TutorialHint
 import com.dinohatchery.domain.usecase.GrantRewardUseCase
 import com.dinohatchery.domain.usecase.SettleRunnerGameUseCase
 import com.dinohatchery.testutil.FakeAbilityCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeHapticManager
 import com.dinohatchery.testutil.FakePlayCharacterRepository
+import com.dinohatchery.testutil.FakeTutorialHintRepository
 import com.dinohatchery.testutil.MainDispatcherRule
 import com.dinohatchery.testutil.SoundHarness
 import com.dinohatchery.testutil.newObservePlayCharacter
@@ -53,6 +56,7 @@ class RunnerViewModelTest {
     private val haptic = FakeHapticManager()
     private val playCharacter = FakePlayCharacterRepository()
     private val abilityTips = com.dinohatchery.testutil.FakeAbilityTipRepository()
+    private var tutorialHints = com.dinohatchery.testutil.FakeTutorialHintRepository()
 
     private fun newViewModel() = RunnerViewModel(
         settleRunnerGame = SettleRunnerGameUseCase(
@@ -73,6 +77,7 @@ class RunnerViewModelTest {
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
         gameEventBus = sounds.bus,
         dinosaurCatalog = com.dinohatchery.testutil.FakeCatalogRepository(),
+        tutorialHints = tutorialHints,
     )
 
     private fun TestScope.subscribe(vm: RunnerViewModel) {
@@ -428,6 +433,98 @@ class RunnerViewModelTest {
         subscribe(vm)
 
         assertEquals("velociraptor", vm.uiState.value.characterSpeciesId)
+    }
+
+    // ─── 첫 장애물 손가락 안내 (R-6, D-322) ───
+
+    /** 손가락이 나올 때까지 달린다(최대 10초). */
+    private fun RunnerViewModel.runUntilHint() {
+        repeat(10 * FPS) {
+            if (uiState.value.obstacleHint != null) return
+            frames(1.0 / FPS)
+        }
+    }
+
+    @Test
+    fun `처음 하는 아이에게는 첫 장애물이 다가오면 피하는 버튼에 손가락이 나온다`() = runTest {
+        tutorialHints = FakeTutorialHintRepository(emptySet())
+        val vm = newViewModel()
+        subscribe(vm)
+        vm.onEvent(RunnerUiEvent.Jump) // 시작
+        assertNull(vm.uiState.value.obstacleHint)
+
+        vm.runUntilHint()
+
+        val hint = vm.uiState.value.obstacleHint
+        assertNotNull(hint)
+        val first = vm.world.obstacles.first()
+        assertEquals(if (first.kind.flies) ObstacleHintAction.SLIDE else ObstacleHintAction.JUMP, hint)
+    }
+
+    @Test
+    fun `손가락을 보고 첫 장애물을 넘으면 사라지고 다시 나오지 않는다`() = runTest {
+        tutorialHints = FakeTutorialHintRepository(emptySet())
+        val vm = newViewModel()
+        subscribe(vm)
+        vm.onEvent(RunnerUiEvent.Jump) // 시작
+        vm.runUntilHint()
+        val hint = vm.uiState.value.obstacleHint
+
+        vm.frames(0.6) // 아이가 보고 누르기까지
+        if (hint == ObstacleHintAction.SLIDE) vm.onEvent(RunnerUiEvent.SlidePressed) else vm.onEvent(RunnerUiEvent.Jump)
+        vm.frames(1.2)
+        vm.onEvent(RunnerUiEvent.SlideReleased)
+        runCurrent()
+
+        assertEquals(RunnerPhase.Playing, vm.phase)
+        assertNull(vm.uiState.value.obstacleHint)
+        assertTrue(TutorialHint.RUNNER_OBSTACLE in tutorialHints.state.value)
+        // 다음 장애물이 와도 다시 나오지 않는다.
+        repeat(3 * FPS) {
+            vm.frames(1.0 / FPS)
+            assertNull(vm.uiState.value.obstacleHint)
+        }
+    }
+
+    @Test
+    fun `첫 장애물에 부딪히면 해냄이 아니라 다음 판에도 손가락이 나온다`() = runTest {
+        tutorialHints = FakeTutorialHintRepository(emptySet())
+        val vm = newViewModel()
+        subscribe(vm)
+
+        crashAndShowResult(vm)
+        assertNull(vm.uiState.value.obstacleHint) // 결과 팝업에는 없다
+        assertTrue(TutorialHint.RUNNER_OBSTACLE !in tutorialHints.state.value)
+
+        vm.onEvent(RunnerUiEvent.RetryClicked)
+        vm.onEvent(RunnerUiEvent.Jump)
+        vm.runUntilHint()
+        assertNotNull(vm.uiState.value.obstacleHint)
+    }
+
+    @Test
+    fun `일시정지 중에는 손가락을 숨긴다`() = runTest {
+        tutorialHints = FakeTutorialHintRepository(emptySet())
+        val vm = newViewModel()
+        subscribe(vm)
+        vm.onEvent(RunnerUiEvent.Jump)
+        vm.runUntilHint()
+
+        vm.onEvent(RunnerUiEvent.PauseClicked)
+
+        assertNull(vm.uiState.value.obstacleHint)
+    }
+
+    @Test
+    fun `이미 해낸 아이에게는 손가락이 나오지 않는다`() = runTest {
+        val vm = newViewModel() // 기본 = 모두 해냄
+        subscribe(vm)
+        vm.onEvent(RunnerUiEvent.Jump)
+
+        repeat(4 * FPS) {
+            vm.frames(1.0 / FPS)
+            assertNull(vm.uiState.value.obstacleHint)
+        }
     }
 
     private companion object {

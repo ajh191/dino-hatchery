@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -41,10 +42,14 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
+import com.dinohatchery.core.designsystem.component.TapHintFinger
+import com.dinohatchery.core.designsystem.component.tipAt
+import com.dinohatchery.domain.logic.runner.ObstacleHintAction
 
 /** 테스트에서 조작 버튼을 찾을 때 쓰는 태그. */
 const val RUNNER_JUMP_BUTTON_TAG = "runner_jump_button"
@@ -57,6 +62,7 @@ const val RUNNER_SLIDE_BUTTON_TAG = "runner_slide_button"
  * [점프] 도 뗌([onJumpRelease])을 알린다 — 활공(GLIDE) 능력은 누르고 있는 동안만 천천히 내려온다.
  *
  * @param enabled false 면 흐리게 보이고 눌러도 아무 일도 없다(카운트다운·일시정지·결과 팝업 동안).
+ * @param hint 첫 장애물 손가락 안내(R-6, D-322): 이 버튼 위에서 손가락이 톡톡. 그림만이라 버튼은 그대로 눌린다.
  */
 @Composable
 fun RunnerControls(
@@ -67,28 +73,33 @@ fun RunnerControls(
     onJumpRelease: () -> Unit = {},
     modifier: Modifier = Modifier,
     jumpOnLeft: Boolean = true,
+    hint: ObstacleHintAction? = null,
 ) {
     val jump: @Composable (Modifier) -> Unit = { buttonModifier ->
-        RunnerControlButton(
-            label = stringResource(R.string.action_jump),
-            iconRes = R.drawable.ic_control_jump,
-            color = MaterialTheme.colorScheme.primary,
-            enabled = enabled,
-            onPress = onJump,
-            onRelease = onJumpRelease,
-            modifier = buttonModifier.testTag(RUNNER_JUMP_BUTTON_TAG),
-        )
+        HintedButton(showHint = hint == ObstacleHintAction.JUMP, modifier = buttonModifier) {
+            RunnerControlButton(
+                label = stringResource(R.string.action_jump),
+                iconRes = R.drawable.ic_control_jump,
+                color = MaterialTheme.colorScheme.primary,
+                enabled = enabled,
+                onPress = onJump,
+                onRelease = onJumpRelease,
+                modifier = Modifier.fillMaxWidth().testTag(RUNNER_JUMP_BUTTON_TAG),
+            )
+        }
     }
     val slide: @Composable (Modifier) -> Unit = { buttonModifier ->
-        RunnerControlButton(
-            label = stringResource(R.string.action_slide),
-            iconRes = R.drawable.ic_control_slide,
-            color = MaterialTheme.colorScheme.tertiary,
-            enabled = enabled,
-            onPress = onSlidePress,
-            onRelease = onSlideRelease,
-            modifier = buttonModifier.testTag(RUNNER_SLIDE_BUTTON_TAG),
-        )
+        HintedButton(showHint = hint == ObstacleHintAction.SLIDE, modifier = buttonModifier) {
+            RunnerControlButton(
+                label = stringResource(R.string.action_slide),
+                iconRes = R.drawable.ic_control_slide,
+                color = MaterialTheme.colorScheme.tertiary,
+                enabled = enabled,
+                onPress = onSlidePress,
+                onRelease = onSlideRelease,
+                modifier = Modifier.fillMaxWidth().testTag(RUNNER_SLIDE_BUTTON_TAG),
+            )
+        }
     }
     Row(
         modifier = modifier
@@ -103,6 +114,24 @@ fun RunnerControls(
         } else {
             slide(Modifier.weight(1f))
             jump(Modifier.weight(1f))
+        }
+    }
+}
+
+/**
+ * 버튼 위에 손가락 안내를 겹친다. 손가락은 버튼 아래로 조금 삐져나오므로 버튼(둥글게 잘림) 바깥 칸에 그린다.
+ * 손가락 끝은 가운데보다 오른쪽([HintTip]) → 손이 버튼 이름("점프", "슬라이딩")과 화살표를 가리지 않는다.
+ */
+@Composable
+private fun HintedButton(showHint: Boolean, modifier: Modifier, button: @Composable () -> Unit) {
+    Box(modifier) {
+        button()
+        if (showHint) {
+            val offset = tipAt(HintTip)
+            TapHintFinger(
+                modifier = Modifier.align(Alignment.Center).offset(x = offset.x, y = offset.y),
+                rippleColor = Color.White,
+            )
         }
     }
 }
@@ -190,6 +219,9 @@ private fun RunnerControlButton(
 
 /** 명세 8절 최소 56dp 보다 훨씬 크게: 게임 중에는 화면을 보느라 버튼을 정확히 노리기 어렵다. */
 private val ButtonHeight = 104.dp
+
+/** 손가락 안내 끝: 버튼 가운데에서 오른쪽으로(가장 긴 이름 "슬라이딩" 의 반 폭보다 멀리), 살짝 아래. */
+private val HintTip = DpOffset(60.dp, 8.dp)
 private val ButtonDepth = 6.dp
 private val IconSize = 36.dp
 private const val EDGE_SHADE = 0.25f
@@ -209,5 +241,35 @@ private fun RunnerControlsPreview() {
 private fun RunnerControlsDisabledPreview() {
     DinoTheme {
         RunnerControls(enabled = false, onJump = {}, onSlidePress = {}, onSlideRelease = {}, modifier = Modifier.padding(vertical = DinoDimens.SpaceL))
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFEBCB91, widthDp = 360)
+@Composable
+private fun RunnerControlsJumpHintPreview() {
+    DinoTheme {
+        RunnerControls(
+            enabled = true,
+            onJump = {},
+            onSlidePress = {},
+            onSlideRelease = {},
+            hint = ObstacleHintAction.JUMP,
+            modifier = Modifier.padding(vertical = DinoDimens.SpaceL),
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFEBCB91, widthDp = 360)
+@Composable
+private fun RunnerControlsSlideHintPreview() {
+    DinoTheme {
+        RunnerControls(
+            enabled = true,
+            onJump = {},
+            onSlidePress = {},
+            onSlideRelease = {},
+            hint = ObstacleHintAction.SLIDE,
+            modifier = Modifier.padding(vertical = DinoDimens.SpaceL),
+        )
     }
 }

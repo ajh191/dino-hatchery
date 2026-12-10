@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -35,6 +38,8 @@ import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
 import com.dinohatchery.core.designsystem.component.DinoSecondaryButton
 import com.dinohatchery.core.designsystem.component.GradeBadge
+import com.dinohatchery.core.designsystem.component.TapHintFinger
+import com.dinohatchery.core.designsystem.component.tipAt
 import com.dinohatchery.core.designsystem.component.primaryButtonWidth
 import com.dinohatchery.core.designsystem.eggLabelRes
 import com.dinohatchery.core.designsystem.formatAmount
@@ -177,6 +182,7 @@ fun HatcheryContent(
                     egg = egg,
                     isHatching = uiState.isHatching,
                     hatchFailed = uiState.hatchFailed,
+                    showTapHint = uiState.showTapHint,
                     feedbackState = feedbackState,
                     onTap = { x, y -> onEvent(HatcheryUiEvent.EggTapped(x, y)) },
                     modifier = Modifier.weight(1f),
@@ -250,6 +256,7 @@ private fun IncubatorEggSection(
     egg: IncubatorEggUi,
     isHatching: Boolean,
     hatchFailed: Boolean,
+    showTapHint: Boolean,
     feedbackState: EggTapFeedbackState,
     onTap: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -289,6 +296,11 @@ private fun IncubatorEggSection(
                 autoHammerActive = egg.isAutoHammerActive && !egg.progress.isComplete,
                 modifier = Modifier.aspectRatio(EGG_ASPECT_RATIO),
             )
+            // R-6 손가락 안내(D-322): 처음 보는 알 위에서 톡톡. 그림만 그려서 손가락 위를 눌러도 알이 눌린다.
+            if (showTapHint) {
+                val offset = tipAt(EggHintTip)
+                TapHintFinger(Modifier.align(Alignment.Center).offset(x = offset.x, y = offset.y))
+            }
         }
         Text(
             text = stringResource(hintRes(egg, isHatching, hatchFailed)),
@@ -319,6 +331,9 @@ private const val EGG_ASPECT_RATIO = 0.8f
 /** 빈칸(제목 아래 / 게이지 아래 / 안내 문구 아래)과 알이 남는 세로 공간을 나누는 비율. */
 private const val GAP_WEIGHT = 1f
 private const val EGG_WEIGHT = 10f
+
+/** 손가락 안내(D-322)의 손가락 끝 = 알 가운데보다 조금 아래(알이 가장 넓은 곳). 손은 알 아래쪽으로 내려온다. */
+private val EggHintTip = DpOffset(0.dp, 16.dp)
 
 // ─── 미리보기 (가짜 UiState) ───
 
@@ -357,6 +372,25 @@ private fun HatcheryIncubatingPreview() {
             ),
             inventoryEggs = PreviewInventory,
             items = PreviewItems,
+        ),
+    )
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun HatcheryTapHintPreview() {
+    HatcheryPreview(
+        HatcheryUiState(
+            isLoading = false,
+            incubatorEgg = IncubatorEggUi(
+                eggId = 1,
+                grade = EggGrade.COMMON,
+                colorVariant = 0,
+                progress = HatchProgress(totalTaps = 100, remainingTaps = 100),
+            ),
+            inventoryEggs = PreviewInventory,
+            items = PreviewItems,
+            showTapHint = true,
         ),
     )
 }

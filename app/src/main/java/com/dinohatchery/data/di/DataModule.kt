@@ -41,6 +41,8 @@ import com.dinohatchery.data.repository.RoomProfileRepository
 import com.dinohatchery.data.repository.RoomWalletRepository
 import com.dinohatchery.data.repository.SettingsRepository
 import com.dinohatchery.data.repository.TransactionRunner
+import com.dinohatchery.data.repository.DataStoreTutorialHintRepository
+import com.dinohatchery.data.repository.TutorialHintRepository
 import com.dinohatchery.data.repository.WalletRepository
 import com.dinohatchery.data.sync.LocalChangeSource
 import com.dinohatchery.data.sync.RoomLocalChangeSource
@@ -112,6 +114,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindAbilityTipRepository(impl: DataStoreAbilityTipRepository): AbilityTipRepository
+
+    @Binds
+    abstract fun bindTutorialHintRepository(impl: DataStoreTutorialHintRepository): TutorialHintRepository
 
     @Binds
     abstract fun bindSettingsRepository(impl: DataStoreSettingsRepository): SettingsRepository

@@ -9,6 +9,7 @@ import com.dinohatchery.core.haptic.HapticType
 import com.dinohatchery.data.repository.EggRepository
 import com.dinohatchery.data.repository.IncubatorRepository
 import com.dinohatchery.data.repository.ItemRepository
+import com.dinohatchery.data.repository.TutorialHintRepository
 import com.dinohatchery.domain.logic.AutoHammerEngine
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.HatchResult
@@ -18,6 +19,7 @@ import com.dinohatchery.domain.model.ItemType
 import com.dinohatchery.domain.model.PlaceEggResult
 import com.dinohatchery.domain.model.SelectProfileResult
 import com.dinohatchery.domain.model.TapOutcome
+import com.dinohatchery.domain.model.TutorialHint
 import com.dinohatchery.domain.usecase.HatchEggUseCase
 import com.dinohatchery.domain.usecase.PlaceEggUseCase
 import com.dinohatchery.domain.usecase.SaveHatchProgressUseCase
@@ -84,7 +86,20 @@ class HatcheryViewModel @Inject constructor(
     private val hapticManager: HapticManager,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
     private val gameEventBus: GameEventBus,
+    private val tutorialHints: TutorialHintRepository,
 ) : ViewModel() {
+
+    /**
+     * 손가락 안내(D-322): 알을 한 번도 두드린 적이 없으면 알 위에 손가락을 보여 준다. 처음 두드리면 바로 숨기고 저장한다.
+     * 저장한 값이 오기 전(앱을 켠 직후 아주 짧은 순간)에는 "이미 해냄" 으로 본다 → 해 본 아이에게 손가락이 깜빡이지 않는다.
+     */
+    private val eggHintDone = MutableStateFlow(true)
+
+    /** 이 화면에서 이미 두드렸다 → 저장한 값이 늦게 와도 손가락을 다시 보이지 않는다. */
+    private var eggTappedHere = false
+
+    /** 저장된 "해냄" 값. null = 아직 읽는 중. 이미 저장돼 있으면 다시 쓰지 않는다. */
+    private var eggHintSaved: Boolean? = null
 
     /**
      * FN-ECON-002 "알 200번 두드리기": 아이가 직접 두드려 줄어든 탭 수. 탭마다 보내지 않고 디바운스 저장·화면 멈춤·부화 때
@@ -137,9 +152,12 @@ class HatcheryViewModel @Inject constructor(
         eggRepository.inventoryEggs,
         itemRepository.items,
         screen,
-    ) { memory, inventory, itemCounts, s ->
+        eggHintDone,
+    ) { memory, inventory, itemCounts, s, hintDone ->
         val eggUi = memory?.toUi()
         HatcheryUiState(
+            showTapHint = !hintDone && eggUi != null && !eggUi.isAutoHammerActive && !eggUi.progress.isComplete &&
+                !s.isHatching && s.hatchResult == null,
             isLoading = !s.isLoaded,
             incubatorEgg = eggUi,
             inventoryEggs = inventory,
@@ -165,6 +183,13 @@ class HatcheryViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             incubatorRepository.incubator.collect(::onIncubatorChanged)
+        }
+        viewModelScope.launch {
+            tutorialHints.done.collect { done ->
+                val saved = TutorialHint.EGG_TAP in done
+                eggHintSaved = saved
+                eggHintDone.value = saved || eggTappedHere
+            }
         }
     }
 
@@ -242,9 +267,21 @@ class HatcheryViewModel @Inject constructor(
                 val outcome = result.outcome
                 egg.value = current.copy(state = current.state.copy(progress = outcome.after))
                 unreportedTaps += outcome.appliedTaps
+                markEggHintDone()
                 playTapFeedback(outcome, x, y)
                 if (outcome.hatched) startHatch(current.eggId) else scheduleSave()
             }
+        }
+    }
+
+    /** 손가락 안내(D-322): 처음 두드린 순간 숨기고 한 번만 저장한다. 저장에 실패해도 이번에는 숨긴 채로 둔다. */
+    private fun markEggHintDone() {
+        if (eggTappedHere) return
+        eggTappedHere = true
+        eggHintDone.value = true
+        if (eggHintSaved == true) return
+        applicationScope.launch {
+            runCatching { tutorialHints.markDone(TutorialHint.EGG_TAP) }
         }
     }
 

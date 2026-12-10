@@ -1,5 +1,6 @@
 package com.dinohatchery.feature.minigame.runner
 
+import com.dinohatchery.domain.logic.runner.ObstacleHintAction
 import com.dinohatchery.core.designsystem.component.AffectionGainUi
 import com.dinohatchery.domain.ability.BonusItemKind
 import com.dinohatchery.domain.ability.RunnerAbilityType
@@ -67,6 +68,8 @@ data class RunnerUiState(
     val revives: Int = 0,
     /** 이 공룡으로 처음 플레이할 때 한 번만 보이는 능력 안내 말풍선(명세 12-2). 시작 전에만 true. */
     val showAbilityTip: Boolean = false,
+    /** 첫 장애물 손가락 안내(R-6, D-322): 장애물이 다가오는 동안 손가락을 올려 둘 버튼. 달리는 중에만, 처음 피해 넘기기 전까지. */
+    val obstacleHint: ObstacleHintAction? = null,
     /** 16-2 이번 판으로 오른 호감도(결과 팝업 한 줄). 정산 직후 채워진다. */
     val affectionGains: List<AffectionGainUi> = emptyList(),
 ) {

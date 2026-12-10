@@ -76,6 +76,18 @@ class SettingsDataStore @Inject constructor(
         dataStore.edit { it[Keys.SEEN_ABILITY_TIPS] = it[Keys.SEEN_ABILITY_TIPS].orEmpty() + speciesId }
     }
 
+    /**
+     * 아이가 한 번 해내서 다시 보이지 않는 손가락 안내의 저장 이름(TutorialHint.storageKey, D-322).
+     * D-229 와 같은 이유로 설정 DataStore 에 둔다(진행 기록이 아니라 "이 기기에서 해 봤다" 기억).
+     */
+    val doneTutorialHints: Flow<Set<String>> = dataStore.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { it[Keys.DONE_TUTORIAL_HINTS].orEmpty() }
+
+    suspend fun markTutorialHintDone(storageKey: String) {
+        dataStore.edit { it[Keys.DONE_TUTORIAL_HINTS] = it[Keys.DONE_TUTORIAL_HINTS].orEmpty() + storageKey }
+    }
+
     suspend fun setBgmEnabled(enabled: Boolean) = put(Keys.BGM_ENABLED, enabled)
 
     suspend fun setBgmVolume(volume: Float) = put(Keys.BGM_VOLUME, volume.coerceVolume())
@@ -104,6 +116,7 @@ class SettingsDataStore @Inject constructor(
         val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
         val PLAY_CHARACTER_ID = stringPreferencesKey("play_character_id")
         val SEEN_ABILITY_TIPS = stringSetPreferencesKey("seen_ability_tips")
+        val DONE_TUTORIAL_HINTS = stringSetPreferencesKey("done_tutorial_hints")
     }
 
     companion object {

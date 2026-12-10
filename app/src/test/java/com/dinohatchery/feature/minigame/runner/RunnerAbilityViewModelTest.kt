@@ -43,6 +43,7 @@ class RunnerAbilityViewModelTest {
     private val sounds = SoundHarness(mainDispatcherRule.testDispatcher)
     private val sound = sounds.sound
     private val abilityTips = com.dinohatchery.testutil.FakeAbilityTipRepository()
+    private var tutorialHints = com.dinohatchery.testutil.FakeTutorialHintRepository()
 
     /** [debugSpeciesId] 를 주면 디버그 메뉴에서 그 공룡을 고른 것과 같다. */
     private fun newViewModel(debugSpeciesId: String? = null) = RunnerViewModel(
@@ -64,6 +65,7 @@ class RunnerAbilityViewModelTest {
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
         gameEventBus = sounds.bus,
         dinosaurCatalog = com.dinohatchery.testutil.FakeCatalogRepository(),
+        tutorialHints = tutorialHints,
         savedStateHandle = SavedStateHandle(
             debugSpeciesId?.let { mapOf(RunnerRoute.DEBUG_SPECIES_ID_KEY to it) } ?: emptyMap(),
         ),

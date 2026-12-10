@@ -168,6 +168,7 @@ fun RunnerContent(
             onJumpRelease = { onEvent(RunnerUiEvent.JumpReleased) },
             onSlidePress = { onEvent(RunnerUiEvent.SlidePressed) },
             onSlideRelease = { onEvent(RunnerUiEvent.SlideReleased) },
+            hint = uiState.obstacleHint,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = DinoDimens.SpaceXL),

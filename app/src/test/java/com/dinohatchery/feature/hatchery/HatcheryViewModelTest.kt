@@ -6,9 +6,11 @@ import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.domain.model.DinosaurSpecies
 import com.dinohatchery.domain.model.EggGrade
+import com.dinohatchery.domain.model.TutorialHint
 import com.dinohatchery.testutil.FakeCatalogRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeHapticManager
+import com.dinohatchery.testutil.FakeTutorialHintRepository
 import com.dinohatchery.testutil.FixedRandom
 import com.dinohatchery.testutil.MainDispatcherRule
 import com.dinohatchery.testutil.SoundHarness
@@ -73,6 +75,8 @@ class HatcheryViewModelTest {
 
     private val gameEventBus = sounds.bus
 
+    private var tutorialHints = FakeTutorialHintRepository()
+
     private fun newViewModel(catalog: DinosaurCatalogRepository = FakeCatalogRepository()) = newHatcheryViewModel(
         data = data,
         applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
@@ -80,6 +84,7 @@ class HatcheryViewModelTest {
         random = random,
         haptic = haptic,
         gameEventBus = gameEventBus,
+        tutorialHints = tutorialHints,
     )
 
     /** uiState 는 구독자가 있어야 흐른다. */
@@ -103,6 +108,40 @@ class HatcheryViewModelTest {
         assertEquals(100, state.incubatorEgg!!.totalTaps)
         assertEquals(listOf(2L), state.inventoryEggs.map { it.eggId })
         assertFalse(state.canPlaceEgg)
+    }
+
+    // ─── 알 손가락 안내 (R-6, D-322) ───
+
+    @Test
+    fun `알을 두드린 적이 없으면 손가락이 나오고 처음 두드리면 사라지며 저장된다`() = runTest {
+        tutorialHints = FakeTutorialHintRepository(emptySet())
+        val vm = newViewModel()
+        subscribe(vm)
+        assertTrue(vm.uiState.value.showTapHint)
+
+        vm.tap()
+        runCurrent()
+
+        assertFalse(vm.uiState.value.showTapHint)
+        assertEquals(setOf(TutorialHint.EGG_TAP), tutorialHints.state.value)
+    }
+
+    @Test
+    fun `이미 두드려 본 아이에게는 손가락이 나오지 않는다`() = runTest {
+        val vm = newViewModel() // 기본 = 모두 해냄
+        subscribe(vm)
+
+        assertFalse(vm.uiState.value.showTapHint)
+    }
+
+    @Test
+    fun `부화대가 비어 있으면 손가락이 나오지 않는다`() = runTest {
+        tutorialHints = FakeTutorialHintRepository(emptySet())
+        data.incubatorState.value = null
+        val vm = newViewModel()
+        subscribe(vm)
+
+        assertFalse(vm.uiState.value.showTapHint)
     }
 
     @Test

@@ -55,6 +55,8 @@ data class HatcheryUiState(
     val dialog: HatcheryDialog? = null,
     /** 아이템을 쓰는 중(저장 중). 이 동안 탭·아이템 버튼은 무시한다. */
     val isUsingItem: Boolean = false,
+    /** 알 위의 손가락 안내(D-322). 알을 한 번도 두드린 적이 없을 때만. 자동 망치가 두드리는 동안·부화 중에는 숨긴다. */
+    val showTapHint: Boolean = false,
 ) {
     /** 1.2.1: 부화대가 비어 있을 때만 알을 올릴 수 있다. */
     val canPlaceEgg: Boolean get() = !isLoading && incubatorEgg == null && !isHatching

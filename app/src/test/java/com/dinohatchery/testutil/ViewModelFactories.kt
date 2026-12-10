@@ -76,6 +76,7 @@ fun newHatcheryViewModel(
     scheduler: HatchReadyNotificationScheduler = FakeHatchReadyScheduler(),
     permissionChecker: NotificationPermissionChecker = FakeNotificationPermissionChecker(),
     gameEventBus: GameEventBus = GameEventBus(),
+    tutorialHints: FakeTutorialHintRepository = FakeTutorialHintRepository(),
 ): HatcheryViewModel {
     val clock = data.clock
     return HatcheryViewModel(
@@ -105,6 +106,7 @@ fun newHatcheryViewModel(
         hapticManager = haptic,
         applicationScope = applicationScope,
         gameEventBus = gameEventBus,
+        tutorialHints = tutorialHints,
     )
 }
 

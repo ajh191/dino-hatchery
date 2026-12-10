@@ -11,6 +11,7 @@ import com.dinohatchery.core.haptic.HapticManager
 import com.dinohatchery.core.haptic.HapticType
 import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.AbilityTipRepository
+import com.dinohatchery.data.repository.TutorialHintRepository
 import com.dinohatchery.data.repository.DinosaurCatalogRepository
 import com.dinohatchery.core.designsystem.component.AffectionGainUi
 import com.dinohatchery.core.designsystem.component.toGainUi
@@ -19,6 +20,8 @@ import com.dinohatchery.data.repository.MiniGameRecordRepository
 import com.dinohatchery.domain.ability.DinoAbilities
 import com.dinohatchery.domain.ability.RunnerAbilityEngine
 import com.dinohatchery.domain.logic.FixedTimestep
+import com.dinohatchery.domain.logic.runner.ObstacleHintAction
+import com.dinohatchery.domain.logic.runner.ObstacleHintRules
 import com.dinohatchery.domain.logic.runner.RunnerCharacter
 import com.dinohatchery.domain.logic.runner.RunnerEngine
 import com.dinohatchery.domain.logic.runner.RunnerEvent
@@ -27,6 +30,7 @@ import com.dinohatchery.domain.logic.runner.RunnerWorldView
 import com.dinohatchery.domain.mission.MiniGame
 import com.dinohatchery.domain.model.MiniGameType
 import com.dinohatchery.domain.model.RunnerRunResult
+import com.dinohatchery.domain.model.TutorialHint
 import com.dinohatchery.domain.usecase.ObservePlayCharacterUseCase
 import com.dinohatchery.domain.usecase.SettleRunnerGameUseCase
 import com.dinohatchery.domain.mission.GameEvent
@@ -80,8 +84,16 @@ class RunnerViewModel @Inject constructor(
     @param:ApplicationScope private val applicationScope: CoroutineScope,
     private val gameEventBus: GameEventBus,
     private val dinosaurCatalog: DinosaurCatalogRepository,
+    private val tutorialHints: TutorialHintRepository,
     savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
+
+    /**
+     * 첫 장애물 손가락 안내(R-6, D-322)를 이미 해냈다. 저장한 값이 오기 전에는 "해냄" 으로 본다
+     * → 해 본 아이에게 손가락이 깜빡이지 않는다. 이 화면에서 해냈으면 저장 값이 늦게 와도 다시 보이지 않는다.
+     */
+    private var obstacleHintDone = true
+    private var obstacleClearedHere = false
 
     /** 플레이 공룡 모양. 그림을 불러오기 전에는 보통 크기 공룡. */
     private var character: RunnerCharacter = RunnerCharacter.Fallback
@@ -117,6 +129,7 @@ class RunnerViewModel @Inject constructor(
         val shields: Int = 0,
         val revives: Int = 0,
         val affectionGains: List<AffectionGainUi> = emptyList(),
+        val obstacleHint: ObstacleHintAction? = null,
     )
 
     private val session = MutableStateFlow(Session())
@@ -148,6 +161,7 @@ class RunnerViewModel @Inject constructor(
             // 명세 12-2: 그 공룡으로 처음 할 때 한 번만, 시작 전에.
             showAbilityTip = s.phase == RunnerPhase.Ready && s.ability != null &&
                 characterId != null && characterId !in seenTips,
+            obstacleHint = s.obstacleHint.takeIf { s.phase == RunnerPhase.Playing },
         )
     }.stateIn(
         scope = viewModelScope,
@@ -165,6 +179,11 @@ class RunnerViewModel @Inject constructor(
     val abilityRunningProgress: Float get() = engine.abilities.runningProgress.toFloat()
 
     init {
+        viewModelScope.launch {
+            tutorialHints.done.collect { done ->
+                obstacleHintDone = TutorialHint.RUNNER_OBSTACLE in done || obstacleClearedHere
+            }
+        }
         // 16-2 함께 놀기: 정산 뒤 AffectionTracker 가 호감도를 올리면 결과 팝업에 "○○와 더 친해졌어요! ♥ +1".
         viewModelScope.launch {
             gameEventBus.events.filterIsInstance<GameEvent.AffectionGained>()
@@ -237,6 +256,7 @@ class RunnerViewModel @Inject constructor(
         }
         renderAlpha = if (engine.isOver) 1f else timestep.alpha.toFloat()
         playEvents()
+        updateObstacleHint()
         updateHud()
         if (engine.isOver) finishRun(crashed = true)
     }
@@ -345,6 +365,23 @@ class RunnerViewModel @Inject constructor(
             revives = a.revives,
         )
         if (next != session.value) session.value = next
+    }
+
+    /** 첫 장애물 손가락 안내(R-6, D-322): 다가오는 장애물에 맞는 버튼을 가리키고, 처음 피해 넘기면 끝낸다. */
+    private fun updateObstacleHint() {
+        if (obstacleHintDone) {
+            if (session.value.obstacleHint != null) session.update { it.copy(obstacleHint = null) }
+            return
+        }
+        if (ObstacleHintRules.clearedObstacle(engine)) {
+            obstacleHintDone = true
+            obstacleClearedHere = true
+            session.update { it.copy(obstacleHint = null) }
+            applicationScope.launch { runCatching { tutorialHints.markDone(TutorialHint.RUNNER_OBSTACLE) } }
+            return
+        }
+        val hint = ObstacleHintRules.hintFor(engine)
+        if (hint != session.value.obstacleHint) session.update { it.copy(obstacleHint = hint) }
     }
 
     private fun setPhase(phase: RunnerPhase) = session.update { it.copy(phase = phase) }

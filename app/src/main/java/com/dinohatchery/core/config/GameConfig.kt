@@ -330,6 +330,16 @@ object GameConfig {
         /** 일시정지에서 [계속하기] 를 누르면 3, 2, 1 을 센 뒤 다시 달린다. */
         const val RESUME_COUNTDOWN = 3
         const val RESUME_COUNTDOWN_STEP_MILLIS = 600L
+
+        /** 첫 장애물 손가락 안내(R-6, D-322). */
+        object Hint {
+            /**
+             * 결정(D-322): 장애물이 공룡에 닿기 이 시간 전부터 손가락을 보여 준다.
+             * 점프로 넘으려면 닿기 0~0.3초 전에 눌러야 한다(ObstacleHintRulesTest 로 잰 값). 아이가 손가락을 보고 누르기까지
+             * 0.5~0.8초 걸린다고 보면 그 구간에 들어간다. 더 이르면 보자마자 눌러 장애물 앞에 착지해 부딪힌다.
+             */
+            const val LEAD_SECONDS = 0.8
+        }
     }
 
     /**
