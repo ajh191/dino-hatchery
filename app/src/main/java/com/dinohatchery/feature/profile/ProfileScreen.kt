@@ -82,8 +82,11 @@ fun NavController.navigateToProfile() {
     navigate(ProfileRoute) { launchSingleTop = true }
 }
 
-/** @param onManageAccount [계정 관리] → 설정 5.2. 프로필 화면 위에 쌓여서, 설정에서 뒤로 가면 프로필로 돌아온다. */
-fun NavGraphBuilder.profileScreen(onBackClick: () -> Unit, onManageAccount: () -> Unit) {
+/**
+ * @param onManageAccount [계정 관리] → 설정 5.2. 프로필 화면 위에 쌓여서, 설정에서 뒤로 가면 프로필로 돌아온다.
+ *   null 이면 [계정 관리] 를 그리지 않는다(게스트 빌드에는 계정 관리가 없다, D-320).
+ */
+fun NavGraphBuilder.profileScreen(onBackClick: () -> Unit, onManageAccount: (() -> Unit)?) {
     composable<ProfileRoute> { ProfileScreen(onBackClick = onBackClick, onManageAccount = onManageAccount) }
 }
 
@@ -102,7 +105,7 @@ object ProfileTags {
 @Composable
 fun ProfileScreen(
     onBackClick: () -> Unit,
-    onManageAccount: () -> Unit,
+    onManageAccount: (() -> Unit)?,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -124,7 +127,7 @@ fun ProfileScreenContent(
     uiState: ProfileUiState,
     onEvent: (ProfileUiEvent) -> Unit,
     onBackClick: () -> Unit,
-    onManageAccount: () -> Unit,
+    onManageAccount: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -158,7 +161,7 @@ fun ProfileScreenContent(
 fun ProfileContent(
     uiState: ProfileUiState,
     onEvent: (ProfileUiEvent) -> Unit,
-    onManageAccount: () -> Unit,
+    onManageAccount: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val roster = uiState.roster ?: return
@@ -225,7 +228,7 @@ private fun ProfileHeader(
     uiState: ProfileUiState,
     current: DinosaurSpecies?,
     onEditNickname: () -> Unit,
-    onManageAccount: () -> Unit,
+    onManageAccount: (() -> Unit)?,
 ) {
     val account = uiState.account
     Column(verticalArrangement = Arrangement.spacedBy(DinoDimens.SpaceS)) {
@@ -258,14 +261,16 @@ private fun ProfileHeader(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                DinoSecondaryButton(
-                    text = stringResource(R.string.profile_manage_account),
-                    onClick = onManageAccount,
-                    iconRes = R.drawable.ic_account,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(ProfileTags.MANAGE_ACCOUNT),
-                )
+                if (onManageAccount != null) {
+                    DinoSecondaryButton(
+                        text = stringResource(R.string.profile_manage_account),
+                        onClick = onManageAccount,
+                        iconRes = R.drawable.ic_account,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag(ProfileTags.MANAGE_ACCOUNT),
+                    )
+                }
             }
         }
         if (uiState.canEditNickname) {

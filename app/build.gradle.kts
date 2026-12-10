@@ -6,6 +6,11 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// 결정(D-320, docs/RELEASE_CHECKLIST.md R-1): v1 은 게스트 전용. gradle.properties 의 dinohatchery.cloudSave 가 false 면
+// Google 로그인·클라우드 저장(FN-SYS-003·004)을 빌드에서 뺀다 → Firebase 가 기기에 아무것도 만들지 않고 아무것도 보내지 않는다.
+// Firebase·Credential Manager 를 직접 쓰는 코드는 src/cloud/java 에만 있고, 게스트 빌드는 같은 이름의 빈 구현(src/guest/java)을 쓴다.
+val cloudSave = providers.gradleProperty("dinohatchery.cloudSave").map(String::toBoolean).getOrElse(false)
+
 android {
     namespace = "com.dinohatchery"
     compileSdk {
@@ -20,6 +25,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // 화면이 로그인·계정 관리를 보여 줄지(D-320).
+        buildConfigField("boolean", "CLOUD_SAVE", cloudSave.toString())
     }
 
     buildTypes {
@@ -42,12 +50,16 @@ android {
     sourceSets {
         // Room 마이그레이션 연결 테스트(MigrationTestHelper)가 app/schemas 의 스키마 JSON 을 읽는다.
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
+        // D-320: 클라우드 저장 구현(Firebase) 또는 게스트 빌드의 빈 구현 중 하나만 컴파일한다.
+        // AGP 내장 Kotlin 은 java.srcDir 로 더한 폴더의 .kt 를 컴파일하지 않아서 kotlin 쪽에 더한다.
+        getByName("main").kotlin.srcDir(if (cloudSave) "src/cloud/java" else "src/guest/java")
     }
 }
 
 // FN-SYS-003·004: Firebase 콘솔에서 받은 app/google-services.json 이 있을 때만 플러그인을 적용한다(docs/FIREBASE_SETUP.md).
 // 결정(D-163): 파일이 없어도 빌드되고 게스트로 모든 기능을 할 수 있다. 그때 [Google로 로그인] 은 "지금은 로그인할 수 없어요" 안내만 한다.
-if (file("google-services.json").exists()) {
+// D-320: 게스트 빌드(cloudSave=false)에서는 파일이 있어도 적용하지 않는다.
+if (cloudSave && file("google-services.json").exists()) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
 }
 
@@ -94,13 +106,16 @@ dependencies {
 
     // FN-SYS-003·004: Sign in with Google(Credential Manager) → Firebase Auth, 클라우드 저장(Firestore).
     // 분석(Analytics)·광고 SDK 는 넣지 않는다(명세 9절).
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.auth)
-    implementation(libs.firebase.firestore)
-    implementation(libs.kotlinx.coroutines.play.services)
-    implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play.services.auth)
-    implementation(libs.googleid)
+    // D-320: 게스트 빌드(cloudSave=false)에는 넣지 않는다 → 데이터 보안 양식 "수집 없음".
+    if (cloudSave) {
+        implementation(platform(libs.firebase.bom))
+        implementation(libs.firebase.auth)
+        implementation(libs.firebase.firestore)
+        implementation(libs.kotlinx.coroutines.play.services)
+        implementation(libs.androidx.credentials)
+        implementation(libs.androidx.credentials.play.services.auth)
+        implementation(libs.googleid)
+    }
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

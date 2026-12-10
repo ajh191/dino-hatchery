@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dinohatchery.BuildConfig
 import com.dinohatchery.DinoHatcheryApp
 import com.dinohatchery.MainActivity
 import com.dinohatchery.R
@@ -104,6 +105,20 @@ class DinoAppNavigationTest {
         assertScreen(R.string.screen_dex)
     }
 
+    /** D-320: 게스트 빌드(v1)에는 프로필의 [계정 관리] 도, 설정 5.2 계정 관리도 없다. */
+    @Test
+    fun 게스트_빌드에는_계정_관리가_보이지_않는다() {
+        assumeTrue("클라우드 빌드에는 계정 관리가 있다", !BuildConfig.CLOUD_SAVE)
+        openProfile()
+        composeRule.onNodeWithTag(ProfileTags.MANAGE_ACCOUNT).assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_settings)).performClick()
+        assertScreen(R.string.screen_settings)
+        composeRule.onNodeWithTag(SettingsTags.ACCOUNT_TITLE).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.app_info_privacy_body_guest)).performScrollTo().assertIsDisplayed()
+    }
+
     /** 상단 바 프로필 → "프로필" 화면(D-317: 탭 밖 전체 화면 → 하단 탭이 없다). */
     private fun openProfile() {
         composeRule.onNodeWithTag(PROFILE_BUTTON_TAG).performClick()
@@ -120,6 +135,7 @@ class DinoAppNavigationTest {
      */
     @Test
     fun 프로필_화면의_계정_관리를_누르면_계정_칸이_바로_보이고_뒤로_가면_프로필_그다음_원래_탭이다() {
+        assumeTrue("게스트 빌드에는 계정 관리가 없다(D-320)", BuildConfig.CLOUD_SAVE)
         tab(R.string.tab_dex).performClick()
 
         composeRule.onNodeWithContentDescription("계정: 게스트").assertIsDisplayed()
@@ -168,7 +184,8 @@ class DinoAppNavigationTest {
      */
     @Test
     fun 상단_바_프로필은_계정_연결과_로그아웃을_바로_따라간다() {
-        val auth = (composeRule.activity.application as DinoHatcheryApp).authRepository
+        assumeTrue("게스트 빌드에는 계정 연결·로그아웃이 없다(D-320)", BuildConfig.CLOUD_SAVE)
+        val auth =(composeRule.activity.application as DinoHatcheryApp).authRepository
         try {
             composeRule.onNodeWithContentDescription("계정: 게스트").assertIsDisplayed()
 

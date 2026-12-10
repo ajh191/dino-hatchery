@@ -2,6 +2,7 @@ package com.dinohatchery.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dinohatchery.core.config.BuildFeatures
 import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.SoundManager
 import com.dinohatchery.core.sound.SoundScene
@@ -14,9 +15,11 @@ import com.dinohatchery.domain.model.ProfileRoster
 import com.dinohatchery.domain.model.Wallet
 import com.dinohatchery.domain.model.toProfile
 import com.dinohatchery.domain.model.toProfileDino
+import com.dinohatchery.domain.usecase.ContinueAsGuestUseCase
 import com.dinohatchery.domain.usecase.ObserveDailyMissionsUseCase
 import com.dinohatchery.domain.usecase.ObserveProfileUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -64,12 +67,18 @@ class DinoAppViewModel @Inject constructor(
     observeDailyMissions: ObserveDailyMissionsUseCase,
     observeProfile: ObserveProfileUseCase,
     private val soundManager: SoundManager,
+    continueAsGuest: ContinueAsGuestUseCase,
+    features: BuildFeatures,
 ) : ViewModel() {
 
     val uiState: StateFlow<DinoAppUiState> = combine(
         walletRepository.wallet.map<Wallet, Wallet?> { it }.onStart { emit(null) },
         // 로그인·로그아웃·계정 연결이 저장되는 즉시 프로필과 시작 화면 여부가 함께 바뀐다(FN-SYS-003·005).
-        authRepository.account.map<AccountState, AccountState?> { it }.onStart { emit(null) },
+        // 결정(D-320): 게스트 빌드에는 시작 화면이 없다 → 늘 "고른 뒤" 로 본다. 아래 startDestination 이 게스트로 저장하기 전의
+        // 값(false)이 흘러와도 앱이 시작 화면으로 옮기지 않는다(DinoAppContent 의 로그아웃 처리).
+        authRepository.account
+            .map<AccountState, AccountState?> { if (features.cloudSave) it else it.copy(startScreenDone = true) }
+            .onStart { emit(null) },
         // 미션을 못 읽어도 상단 바는 그대로(빨간 점만 없음). 자정이 지나면 새 미션 기준으로 바뀐다.
         observeDailyMissions().map { it.hasClaimable }.onStart { emit(false) }.catch { emit(false) },
         // 프로필 공룡을 못 읽어도 프로필 버튼은 남는다(기본 공룡). 고르거나 기록이 바뀌면 바로 바뀐다(FN-SYS-006).
@@ -94,9 +103,25 @@ class DinoAppViewModel @Inject constructor(
      * 앱을 켤 때 첫 화면 (명세 0.2: 한 번 고른 뒤에는 시작 화면 없이 바로 메인). null 이면 아직 계정 상태를 읽는 중.
      * 결정(D-177): 처음 읽은 값으로 한 번만 정한다 → NavHost 그래프가 다시 만들어지지 않는다. 그 뒤의 변화(게스트로 시작, 로그아웃)는
      * 화면 이동으로 처리한다.
+     * 결정(D-320): 게스트 빌드는 시작 화면 대신 [게스트로 시작하기] 를 저절로 누른 것처럼 게스트로 저장하고 메인에서 시작한다.
+     * 저장에 실패해도(저장 공간 부족 등) 시작 화면과 똑같이 게임은 시작한다 → 다음 실행 때 다시 저장한다.
      */
     val startDestination: StateFlow<AppStart?> = flow {
-        emit(if (authRepository.account.first().startScreenDone) AppStart.MAIN else AppStart.START)
+        val start = when {
+            authRepository.account.first().startScreenDone -> AppStart.MAIN
+            features.cloudSave -> AppStart.START
+            else -> {
+                try {
+                    continueAsGuest()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // 무시
+                }
+                AppStart.MAIN
+            }
+        }
+        emit(start)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
     /**

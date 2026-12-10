@@ -1,12 +1,10 @@
 package com.dinohatchery.data.di
 
 import com.dinohatchery.data.auth.AuthRepository
-import com.dinohatchery.data.auth.FirebaseAuthRepository
+import com.dinohatchery.data.auth.DataStoreAuthRepository
 import com.dinohatchery.data.local.db.RoomTransactionRunner
 import com.dinohatchery.data.local.seed.InitialSeedStore
 import com.dinohatchery.data.local.seed.RoomInitialSeedStore
-import com.dinohatchery.data.remote.CloudSaveDataSource
-import com.dinohatchery.data.remote.FirestoreSaveDataSource
 import com.dinohatchery.data.repository.AbilityCatalogRepository
 import com.dinohatchery.data.repository.AbilityTipRepository
 import com.dinohatchery.data.repository.DataStoreAbilityTipRepository
@@ -56,6 +54,7 @@ import dagger.hilt.components.SingletonComponent
 /**
  * Repository 인터페이스 → 구현 바인딩.
  * 클라우드 저장(FN-SYS-004)도 인터페이스(AuthRepository, CloudSaveDataSource) 뒤에 있어 테스트에서 가짜로 바꿔 끼운다.
+ * 빌드마다 다른 클라우드 구현(CloudAuth, CloudSaveDataSource)은 src/cloud·src/guest 의 CloudModule 이 묶는다(D-320).
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -124,10 +123,7 @@ abstract class DataModule {
     abstract fun bindSaveSnapshotStore(impl: RoomSaveSnapshotStore): SaveSnapshotStore
 
     @Binds
-    abstract fun bindAuthRepository(impl: FirebaseAuthRepository): AuthRepository
-
-    @Binds
-    abstract fun bindCloudSaveDataSource(impl: FirestoreSaveDataSource): CloudSaveDataSource
+    abstract fun bindAuthRepository(impl: DataStoreAuthRepository): AuthRepository
 
     @Binds
     abstract fun bindLocalChangeSource(impl: RoomLocalChangeSource): LocalChangeSource

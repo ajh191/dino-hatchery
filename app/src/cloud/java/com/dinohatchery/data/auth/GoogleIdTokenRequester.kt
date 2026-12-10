@@ -11,17 +11,10 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.CancellationException
 
-/** Sign in with Google 결과. */
-sealed interface GoogleIdTokenResult {
-    data class Success(val idToken: String) : GoogleIdTokenResult
-
-    /** 취소·기기에 계정 없음·네트워크 없음·설정 오류. 아이에게는 모두 같은 안내를 보여 준다(FN-SYS-003). */
-    data object Failed : GoogleIdTokenResult
-}
-
 /**
  * Credential Manager 의 Sign in with Google 로 Google ID 토큰을 받는다 (FN-SYS-003).
  * 토큰은 곧바로 Firebase Auth 로 넘기고([AuthRepository.signInWithGoogleToken]) 저장하지 않는다.
+ * 클라우드 빌드(D-320)에만 있다. 게스트 빌드는 src/guest/java 의 같은 이름 클래스가 늘 [GoogleIdTokenResult.Failed] 를 준다.
  *
  * 결정(D-166): [GetSignInWithGoogleOption] 을 쓴다 → 아이가 [Google로 로그인] 을 눌렀을 때만 계정 고르기 창이 뜬다
  * (앱을 켤 때 저절로 로그인 창을 띄우거나 자동으로 계정을 고르지 않는다). 창은 Activity 위에 떠야 하므로 화면(Composable)이 부른다.

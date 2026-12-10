@@ -173,6 +173,7 @@ fun SettingsScreen(
         showAccount = showAccount,
         onOpenDebugMenu = onOpenDebugMenu,
         onOpenSoundTest = onOpenSoundTest,
+        accountEnabled = BuildConfig.CLOUD_SAVE,
     )
 }
 
@@ -187,6 +188,8 @@ fun SettingsContent(
     showAccount: Boolean = false,
     onOpenDebugMenu: () -> Unit = {},
     onOpenSoundTest: () -> Unit = {},
+    /** false 면 5.2 계정 관리를 그리지 않는다(게스트 빌드, D-320). */
+    accountEnabled: Boolean = true,
 ) {
     // [showAccount] 로 열면 계정 칸이 놓인 뒤 그 자리로 한 번만 옮긴다(불러오기가 끝나야 위치를 안다).
     // 옮겼는지 저장해 두므로 디버그 화면에 다녀와도 아이가 옮겨 둔 자리를 다시 바꾸지 않는다.
@@ -280,7 +283,7 @@ fun SettingsContent(
                 }
             }
 
-            if (accountUiState.account != null) {
+            if (accountEnabled && accountUiState.account != null) {
                 SectionTitle(
                     text = stringResource(R.string.settings_section_account),
                     modifier = Modifier

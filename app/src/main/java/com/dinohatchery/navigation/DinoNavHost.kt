@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import com.dinohatchery.BuildConfig
 import com.dinohatchery.debug.debugMenuScreen
 import com.dinohatchery.debug.navigateToDebugMenu
 import com.dinohatchery.debug.navigateToSoundTest
@@ -128,10 +129,10 @@ fun DinoNavHost(
         // 4.2.1 탐험 준비: 출발하거나 뒤로 가면 탐험 탭으로 돌아간다.
         expeditionSetupScreen(onBackClick = { navController.navigateUp() })
         // FN-SYS-006 프로필(상단 바 프로필, D-317): 고르는 순간 저장되므로 뒤로 가기는 돌아가기만 한다.
-        // [계정 관리] → 설정 5.2(프로필 위에 쌓인다 → 설정에서 뒤로 가면 프로필).
+        // [계정 관리] → 설정 5.2(프로필 위에 쌓인다 → 설정에서 뒤로 가면 프로필). 게스트 빌드에는 계정 관리가 없다(D-320).
         profileScreen(
             onBackClick = { navController.navigateUp() },
-            onManageAccount = navController::navigateToAccountSettings,
+            onManageAccount = if (BuildConfig.CLOUD_SAVE) navController::navigateToAccountSettings else null,
         )
         // navigateUp 은 시작 화면에서 더 뒤로 가지 않아 뒤로 가기 연타에도 안전하다.
         settingsScreen(

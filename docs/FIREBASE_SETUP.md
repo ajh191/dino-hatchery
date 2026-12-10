@@ -1,7 +1,11 @@
 # Firebase 설정 (FN-SYS-003 로그인 · FN-SYS-004 클라우드 저장)
 
+> **v1 은 게스트 전용이다(D-320, `docs/RELEASE_CHECKLIST.md` R-1).** `gradle.properties` 의 `dinohatchery.cloudSave=false` 가 기본값이라
+> json 이 있어도 Firebase 가 빌드에 들어가지 않는다. 이 문서의 설정을 쓰려면 `dinohatchery.cloudSave=true` 로 바꾸거나
+> 한 번만 `./gradlew -Pdinohatchery.cloudSave=true assembleDebug` 로 빌드한다(Android Studio 는 gradle.properties 값을 바꾼 뒤 Sync).
+
 Google 로그인과 클라우드 저장을 켜려면 Firebase 콘솔에서 아래 순서대로 한 번만 설정하면 된다.
-**코드는 고칠 필요가 없다.** `app/google-services.json` 파일을 넣고 다시 빌드하면 로그인이 켜진다.
+**코드는 고칠 필요가 없다.** 클라우드 빌드(`dinohatchery.cloudSave=true`)에서 `app/google-services.json` 파일을 넣고 다시 빌드하면 로그인이 켜진다.
 
 - 파일이 없어도 앱은 빌드되고, 게스트로 모든 게임을 할 수 있다. 그때 [Google로 로그인] 을 누르면
   "지금은 로그인할 수 없어요. 게스트로 먼저 놀아 볼까요?" 안내만 나온다(D-163).
@@ -126,5 +130,9 @@ Google 로그인과 클라우드 저장을 켜려면 Firebase 콘솔에서 아�
 - **출시 키 SHA-1** 과 Play Console **앱 서명 키 SHA-1**(Play Console → 설정 → 앱 서명)도 2단계처럼 디지털 지문에 더하고 json 을 다시 받는다.
 - Google Cloud 콘솔 **OAuth 동의 화면** 에 앱 이름·로고·개인정보처리방침 주소를 넣는다(로그인 창에 보이는 이름).
 - 개인정보처리방침·Play Console **데이터 보안** 양식에 "Google 로그인 시 계정 식별자(uid)·표시 이름, 사용자가 정한 닉네임, 게임 저장 데이터를 Firebase 에 저장" 을 적는다.
-  앱은 이메일·사진 등 다른 계정 정보는 쓰지 않는다(명세 9절).
+  앱은 이메일·사진 등 다른 계정 정보는 쓰지 않는다(명세 9절). **하지만 Firebase Auth 는 Google 로그인만으로 계정의 이메일(과 사진 URL)을
+  Firebase 프로젝트에 저장하므로, 이메일도 수집 항목으로 신고해야 한다**(2026-12-10 grill, `docs/RELEASE_CHECKLIST.md`).
+- 로그인을 다시 켜기 전에 고칠 것(2026-12-10 release 빌드 확인): `default_web_client_id` 가 release 빌드의 리소스 축소로 빠져
+  Google 로그인이 늘 실패한다. `res/raw/keep.xml` 에 `@string/default_web_client_id` 를 더한다.
+- Play 는 계정을 만들 수 있는 앱에 앱 안 계정 삭제와 웹 삭제 링크를 요구한다. 아동 대상이면 로그인 앞에 부모 확인 단계도 둔다.
 - 아동 대상(가족 정책) 앱의 로그인 기능 요건을 Play Console 정책 안내에서 한 번 더 확인한다.

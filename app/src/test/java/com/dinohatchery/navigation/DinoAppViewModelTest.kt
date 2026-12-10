@@ -1,15 +1,18 @@
 package com.dinohatchery.navigation
 
 import app.cash.turbine.test
+import com.dinohatchery.core.config.BuildFeatures
 import com.dinohatchery.core.sound.SoundKey
 import com.dinohatchery.core.sound.SoundScene
 import com.dinohatchery.data.repository.WalletRepository
+import com.dinohatchery.domain.model.AccountMode
 import com.dinohatchery.domain.model.AccountProfile
 import com.dinohatchery.domain.model.CloudUser
 import com.dinohatchery.domain.model.CurrencyAmount
 import com.dinohatchery.domain.model.EggGrade
 import com.dinohatchery.domain.model.ProfileDino
 import com.dinohatchery.domain.model.Wallet
+import com.dinohatchery.domain.usecase.ContinueAsGuestUseCase
 import com.dinohatchery.testutil.FakeAuthRepository
 import com.dinohatchery.testutil.FakeGameData
 import com.dinohatchery.testutil.FakeSoundManager
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -34,11 +38,21 @@ class DinoAppViewModelTest {
     private val data = FakeGameData().seedNewUser().own("triceratops")
     private val missions = newObserveDailyMissions(data)
 
+    /** [cloudSave] 기본값 true = 클라우드 빌드(시작 화면 있음). 게스트 빌드(D-320)는 false 로 따로 본다. */
     private fun newViewModel(
         wallet: WalletRepository = FakeWalletRepository(),
         auth: FakeAuthRepository = FakeAuthRepository.guest(),
         sound: FakeSoundManager = FakeSoundManager(),
-    ) = DinoAppViewModel(wallet, auth, missions, newObserveProfile(data), sound)
+        cloudSave: Boolean = true,
+    ) = DinoAppViewModel(
+        wallet,
+        auth,
+        missions,
+        newObserveProfile(data),
+        sound,
+        ContinueAsGuestUseCase(auth),
+        BuildFeatures(cloudSave = cloudSave),
+    )
 
     private class FakeWalletRepository : WalletRepository {
         override val wallet = MutableSharedFlow<Wallet>(replay = 1)
@@ -141,5 +155,37 @@ class DinoAppViewModelTest {
             assertEquals(false, awaitItem().startScreenDone)
         }
         assertEquals(AppStart.MAIN, viewModel.startDestination.value)
+    }
+
+    @Test
+    fun `게스트 빌드는 처음 실행해도 시작 화면 없이 게스트로 저장하고 메인에서 시작한다`() = runTest {
+        val auth = FakeAuthRepository()
+        val viewModel = newViewModel(auth = auth, cloudSave = false)
+
+        assertEquals(AppStart.MAIN, viewModel.startDestination.filterNotNull().first())
+        assertEquals(AccountMode.GUEST, auth.state.value.mode)
+        assertTrue(auth.state.value.startScreenDone)
+    }
+
+    @Test
+    fun `게스트 빌드는 게스트 저장이 실패해도 메인에서 시작한다`() = runTest {
+        val auth = FakeAuthRepository().apply { failGuestSave = true }
+        val viewModel = newViewModel(auth = auth, cloudSave = false)
+
+        assertEquals(AppStart.MAIN, viewModel.startDestination.filterNotNull().first())
+        assertEquals(false, auth.state.value.startScreenDone)
+    }
+
+    @Test
+    fun `게스트 빌드는 계정이 지워져도 시작 화면으로 보내지 않고 프로필은 게스트다`() = runTest {
+        // 게스트로 저장하기 전의 값(시작 화면 미완료)이 흘러와도 DinoAppContent 가 시작 화면으로 옮기면 안 된다.
+        val auth = FakeAuthRepository().apply { failGuestSave = true }
+        val viewModel = newViewModel(auth = auth, cloudSave = false)
+
+        viewModel.uiState.test {
+            val state = expectMostRecentItem()
+            assertEquals(true, state.startScreenDone)
+            assertEquals(AccountProfile.Guest, state.profile)
+        }
     }
 }

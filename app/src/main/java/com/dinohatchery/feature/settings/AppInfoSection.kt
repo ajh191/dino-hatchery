@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.dinohatchery.BuildConfig
 import com.dinohatchery.R
 import com.dinohatchery.core.designsystem.DinoDimens
 import com.dinohatchery.core.designsystem.DinoTheme
@@ -30,7 +31,8 @@ fun AppInfoSection(versionName: String, modifier: Modifier = Modifier) {
         InfoCard(
             title = stringResource(R.string.app_info_privacy_title),
             lines = listOf(
-                stringResource(R.string.app_info_privacy_body),
+                // 게스트 빌드(D-320)에는 로그인·닉네임이 없으니 그 이야기를 빼고 안내한다.
+                stringResource(if (BuildConfig.CLOUD_SAVE) R.string.app_info_privacy_body else R.string.app_info_privacy_body_guest),
                 stringResource(R.string.app_info_privacy_link, stringResource(R.string.app_info_privacy_value)),
             ),
         )

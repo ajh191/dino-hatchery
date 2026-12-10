@@ -136,6 +136,9 @@ class FakeAuthRepository(initial: AccountState = AccountState()) : AuthRepositor
     /** true 면 닉네임 저장이 예외를 던진다(저장 공간 부족 등). */
     var failNicknameSave = false
 
+    /** true 면 게스트 저장이 예외를 던진다(저장 공간 부족 등). */
+    var failGuestSave = false
+
     var signOutFirebaseCount = 0
         private set
 
@@ -147,6 +150,7 @@ class FakeAuthRepository(initial: AccountState = AccountState()) : AuthRepositor
     override fun currentFirebaseUid(): String? = firebaseUid
 
     override suspend fun saveGuest() = state.update {
+        if (failGuestSave) throw IllegalStateException("저장 공간 부족")
         it.copy(
             mode = AccountMode.GUEST,
             uid = null,

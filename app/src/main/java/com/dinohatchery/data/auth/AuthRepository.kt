@@ -1,13 +1,9 @@
 package com.dinohatchery.data.auth
 
-import android.util.Log
 import com.dinohatchery.data.local.datastore.AccountDataStore
 import com.dinohatchery.domain.model.AccountState
 import com.dinohatchery.domain.model.CloudUser
-import com.google.firebase.auth.GoogleAuthProvider
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 /**
@@ -53,30 +49,30 @@ interface AuthRepository {
     suspend fun clearAccount()
 }
 
-class FirebaseAuthRepository @Inject constructor(
+/**
+ * Firebase Auth 로그인 세션 (FN-SYS-003). 결정(D-320): 클라우드 빌드는 Firebase 구현(src/cloud/java), 게스트 빌드는
+ * 늘 로그아웃된 빈 구현(src/guest/java)을 쓴다 → 계정 상태(DataStore)를 다루는 [DataStoreAuthRepository] 는 두 빌드가 같다.
+ */
+interface CloudAuth {
+    /** Google ID 토큰으로 로그인한다. 실패하거나 Firebase 가 없으면 null. */
+    suspend fun signInWithGoogleToken(idToken: String): CloudUser?
+
+    /** 지금 로그인된 uid. 로그인 전이거나 Firebase 가 없으면 null. */
+    fun currentUid(): String?
+
+    fun signOut()
+}
+
+class DataStoreAuthRepository @Inject constructor(
     private val accountDataStore: AccountDataStore,
-    private val firebase: FirebaseServices,
+    private val cloudAuth: CloudAuth,
 ) : AuthRepository {
 
     override val account: Flow<AccountState> = accountDataStore.account
 
-    override suspend fun signInWithGoogleToken(idToken: String): CloudUser? {
-        val auth = firebase.auth() ?: run {
-            Log.w(TAG, "Firebase 가 설정되지 않았어요(app/google-services.json 없음). docs/FIREBASE_SETUP.md 참고")
-            return null
-        }
-        return try {
-            val user = auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await().user
-            user?.let { CloudUser(uid = it.uid, displayName = it.displayName) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Firebase 로그인 실패", e)
-            null
-        }
-    }
+    override suspend fun signInWithGoogleToken(idToken: String): CloudUser? = cloudAuth.signInWithGoogleToken(idToken)
 
-    override fun currentFirebaseUid(): String? = firebase.auth()?.currentUser?.uid
+    override fun currentFirebaseUid(): String? = cloudAuth.currentUid()
 
     override suspend fun saveGuest() = accountDataStore.setGuest()
 
@@ -91,13 +87,7 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun recordPlayed(at: Long) = accountDataStore.setLastPlayedAt(at)
 
-    override fun signOutFirebase() {
-        firebase.auth()?.signOut()
-    }
+    override fun signOutFirebase() = cloudAuth.signOut()
 
     override suspend fun clearAccount() = accountDataStore.clear()
-
-    private companion object {
-        const val TAG = "AuthRepository"
-    }
 }
