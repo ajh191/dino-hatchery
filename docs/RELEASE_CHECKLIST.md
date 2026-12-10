@@ -23,19 +23,48 @@
 - [x] 로그인·시작 화면·닉네임 숨기기 + v1 빌드에서 Firebase 의존성 빼기 (2026-12-10, R-1 → D-320). `gradle.properties` 의 `dinohatchery.cloudSave=false`. release APK 13.6MB → 9.1MB, Firebase·GMS 없음. 처음 실행하면 바로 부화장, 기기에 Firebase 파일이 생기지 않는다.
 - [ ] 실제 휴대폰에서 release 빌드 콜드 스타트 시간 재기 (에뮬레이터: 설치 직후 11.2초, 두 번째 4.9초. 에뮬레이터가 느린 탓일 수 있다)
 - [x] 손가락 안내 2개 (R-6, D-322) — 플레이 테스트에서 아이가 손가락을 보고 누르는지, 러닝 안내 시점(0.8초 전)이 맞는지 볼 것
-- [ ] release 서명 설정(업로드 키, 키는 저장소에 넣지 않는다)과 versionCode 올리는 규칙
+- [x] release 서명 설정과 versionCode 올리는 규칙 (2026-12-10, D-323): 아래 "release 서명과 버전". 업로드 키 만들기는 직접 한다(코드 밖 할 일).
 - [ ] 개인정보처리방침 문구 초안 + `strings.xml` 의 `app_info_privacy_value` 채우기
 - [x] 개인정보처리방침·설정 5.2 문구에서 로그인·닉네임 이야기 빼기 (2026-12-10, D-320): 게스트 빌드는 5.2 계정 관리를 그리지 않고 5.3 안내는 `app_info_privacy_body_guest`
 
 ### 코드 밖
 
 - [ ] 개발자용 이메일 만들기 (R-5)
+- [ ] 업로드 키 만들고 `keystore.properties` 채우기 + 키·비밀번호를 저장소 밖 두 곳에 백업하기 (아래 "release 서명과 버전")
 - [ ] Play 개발자 계정(개인) 만들기: 신원 확인에 며칠 걸릴 수 있어서 먼저 시작한다 (R-2)
 - [ ] 정책 페이지용 공개 저장소 + GitHub Pages (개인 GitHub 사용자 이름을 주소에 남기기 싫으면 새 이메일로 GitHub 계정도 따로 만든다)
 - [ ] 비공개 테스트: 테스터 12명 이상 × 14일 이상 (어른 누구나 가능. 개인 계정의 출시 조건이니 Play Console 에서 현재 기준을 확인한다)
 - [ ] 아이 플레이 테스트: 나이가 다른 아이 2~3명, 설명 없이 15분 지켜보고 막힌 곳·지루해한 곳·물어본 말만 적는다
 - [ ] 스토어 등록 정보: 스크린샷, 그래픽 이미지(1024×500), 짧은 설명·긴 설명, 아이콘(`docs/store/icon_512.png`)
 - [ ] Play Console 설문: 콘텐츠 등급, 대상 연령, 데이터 보안("수집 없음"), 가족 정책
+
+## release 서명과 버전 (D-323)
+
+### 업로드 키 (한 번만)
+
+Play 앱 서명(Play App Signing)을 쓴다. 기기에 설치되는 앱은 Google 이 가진 **앱 서명 키**로 서명되고, 우리는 **업로드 키**로 서명한 AAB 를 올린다.
+
+1. 키 만들기: Android Studio 의 jbr 에 있는 keytool 을 쓴다. 비밀번호는 직접 정하고, 키 파일은 저장소 밖에 둔다.
+   ```
+   "C:/Program Files/Android/Android Studio/jbr/bin/keytool" -genkeypair -v -keystore C:/Users/<사용자>/keys/dino-hatchery-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+   이름(CN)·조직은 무엇을 적어도 되고 앱에는 보이지 않는다. 다만 인증서 정보는 APK 를 풀어 보면 누구나 볼 수 있으므로, 실명·주소를 적기 싫으면 비워 둔다.
+2. 저장소 맨 위에서 `keystore.properties.example` 을 `keystore.properties` 로 복사하고 경로·비밀번호를 채운다. 이 파일과 `*.jks`, `*.keystore` 는 `.gitignore` 에 있다.
+3. **백업:** `.jks` 파일과 비밀번호를 저장소 밖 두 곳(예: 비밀번호 관리자 + 개인 클라우드)에 둔다. 업로드 키를 잃으면 Play Console 에서 재설정을 요청할 수 있지만 며칠 걸리고 그동안 업데이트를 못 올린다.
+4. 확인: `./gradlew :app:signingReport` 의 `Variant: release` 가 `Config: upload` 이면 된다.
+
+`keystore.properties` 가 없으면 release 는 서명 없이 만들어진다(`app-release-unsigned.apk`). 키가 없는 컴퓨터에서도 빌드·테스트는 되고, 기기 테스트는 지금처럼 debug 키로 따로 서명한다.
+
+### Play 에 올릴 파일
+
+- `./gradlew :app:bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`(업로드 키로 서명됨).
+- 올리기 전에 `gradle.properties` 의 `dinohatchery.cloudSave=false` 인지 확인한다(v1 은 게스트 전용, R-1).
+
+### versionCode · versionName 규칙
+
+- `versionCode`(`app/build.gradle.kts`): Play 에 올릴 때마다(내부·비공개 테스트 포함) **1 올린다**. 한 번 올린 번호는 다시 쓸 수 없다. 처음 올리는 v1 은 1.
+- `versionName`: 사람이 보는 이름(설정 5.3 앱 정보). 기능을 더한 업데이트는 `1.1`, 고치기만 한 업데이트는 `1.0.1`. 같은 이름으로 테스트 빌드를 여러 번 올려도 된다(versionCode 만 다르면 된다).
+- 올린 뒤 바꾼 번호를 커밋하고 `v<versionName>-<versionCode>` 태그를 단다(예: `v1.0-1`) → 어떤 코드가 올라갔는지 찾을 수 있다.
 
 ## release 빌드 확인 목록
 

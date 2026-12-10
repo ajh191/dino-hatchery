@@ -17,6 +17,11 @@ local.properties
 # Firebase 설정 파일(FN-SYS-003, docs/FIREBASE_SETUP.md). 각자 Firebase 콘솔에서 받아 app/ 에 둔다.
 app/google-services.json
 
+# release 서명(D-323): 업로드 키와 비밀번호는 절대 저장소에 넣지 않는다. 모양은 keystore.properties.example.
+keystore.properties
+*.jks
+*.keystore
+
 # tools/soundgen (개발용 Python 도구): 가상환경·캐시·그림 출력
 tools/soundgen/.venv/
 # tools/icongen (개발용 Python 도구): 가상환경

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -11,6 +13,13 @@ plugins {
 // Firebase·Credential Manager 를 직접 쓰는 코드는 src/cloud/java 에만 있고, 게스트 빌드는 같은 이름의 빈 구현(src/guest/java)을 쓴다.
 val cloudSave = providers.gradleProperty("dinohatchery.cloudSave").map(String::toBoolean).getOrElse(false)
 
+// 결정(D-323): release 서명 = Play 업로드 키. 키 파일과 비밀번호는 저장소에 넣지 않고, 저장소 맨 위의
+// keystore.properties(gitignore, 모양은 keystore.properties.example)에서 읽는다. 파일이 없으면 release 는 서명 없이 만들어진다
+// → 키가 없는 컴퓨터에서도 빌드·테스트는 되고, Play 에 올릴 파일(bundleRelease)만 키가 있는 컴퓨터에서 만든다.
+val uploadKeyProperties = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
+    Properties().apply { file.inputStream().use(::load) }
+}
+
 android {
     namespace = "com.dinohatchery"
     compileSdk {
@@ -21,6 +30,8 @@ android {
         applicationId = "com.dinohatchery"
         minSdk = 26
         targetSdk = 37
+        // 결정(D-323): Play 에 올릴 때마다(비공개 테스트 포함) versionCode 를 1 올린다. 한 번 올린 번호는 다시 쓸 수 없다.
+        // versionName 은 사람이 보는 이름(설정 5.3): 기능 업데이트 1.1, 고치기만 한 업데이트 1.0.1. 같은 이름으로 다시 올려도 된다.
         versionCode = 1
         versionName = "1.0"
 
@@ -30,8 +41,21 @@ android {
         buildConfigField("boolean", "CLOUD_SAVE", cloudSave.toString())
     }
 
+    signingConfigs {
+        if (uploadKeyProperties != null) {
+            create("upload") {
+                storeFile = rootProject.file(uploadKeyProperties.getProperty("storeFile"))
+                storePassword = uploadKeyProperties.getProperty("storePassword")
+                keyAlias = uploadKeyProperties.getProperty("keyAlias")
+                keyPassword = uploadKeyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // D-323: keystore.properties 가 있을 때만 업로드 키로 서명한다.
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
